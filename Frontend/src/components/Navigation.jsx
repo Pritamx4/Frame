@@ -290,7 +290,7 @@ const Navigation = () => {
                         >
                             {user.username?.slice(0, 2) ?? "U"}
                         </div>
-                        <span className="text-[9px] font-mono uppercase tracking-wide truncate max-w-[56px]">
+                        <span className="text-[9px] font-mono uppercase tracking-wide truncate max-w-14">
                             Profile
                         </span>
                     </button>
