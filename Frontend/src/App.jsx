@@ -3,6 +3,7 @@ import Navigation from "./components/Navigation";
 import CreatePost from "./screens/CreatePost";
 import Feed from "./screens/Feed";
 import Auth from "./screens/Auth";
+import UserProfile from "./screens/UserProfile";
 
 const App = () => {
     return (
@@ -16,6 +17,7 @@ const App = () => {
                         <Route path="/feed" element={<Feed />} />
                         <Route path="/create-post" element={<CreatePost />} />
                         <Route path="/auth" element={<Auth />} />
+                        <Route path="/profile" element={<UserProfile />} />
                         <Route path="*" element={<Feed />} />
                     </Routes>
                 </div>

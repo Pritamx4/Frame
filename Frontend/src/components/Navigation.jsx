@@ -188,7 +188,7 @@ const Navigation = () => {
                             }}
                         >
                             <button
-                                onClick={() => setShowProfileModal(true)}
+                                onClick={() => navigate("/profile")}
                                 className="flex items-center gap-2.5 min-w-0 bg-transparent border-none p-0 cursor-pointer text-left flex-1"
                                 title="View Profile"
                             >
@@ -277,7 +277,7 @@ const Navigation = () => {
                 {/* Profile Drawer Opener (or Sign In) */}
                 {user ? (
                     <button
-                        onClick={() => setShowProfileModal(true)}
+                        onClick={() => navigate("/profile")}
                         className={`flex flex-col items-center gap-1 w-14 py-1 bg-transparent border-none cursor-pointer transition-colors ${
                             showProfileModal ? "text-[#EDEDED]" : "text-[#777777]"
                         }`}
