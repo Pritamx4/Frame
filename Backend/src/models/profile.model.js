@@ -22,9 +22,29 @@ const profileSchema = new mongoose.Schema({
         type: String,
         default: "",
     },
+    banner: {
+        type: String,
+        default: "",
+    },
+    location: {
+        type: String,
+        trim: true,
+    },
     posts: {
         type: Number,
         default: 0,
+    },
+    followers: {
+        type: Number,
+        default: 0,
+    },
+    following: {
+        type: Number,
+        default: 0,
+    },
+    skills: {
+        type: [String],
+        default: [],
     },
 });
 
