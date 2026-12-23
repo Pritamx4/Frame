@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import axios from "axios";
 import { getApiUrl } from "../config/api";
 import BrandIcon from "../components/BrandIcon";
+import Loading from "../components/Loading";
 
 const Auth = () => {
     const navigate = useNavigate();
@@ -72,18 +73,20 @@ const Auth = () => {
     const iconStyle = { position: "absolute", left: 14, pointerEvents: "none", color: "#555555" };
 
     return (
-        <div
-            style={{
-                minHeight: "100vh",
-                backgroundColor: "#0A0A0A",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                padding: "24px 16px",
-                position: "relative",
-                overflow: "hidden",
-            }}
-        >
+        <>
+            {loading && <Loading label={isLogin ? "Signing in..." : "Creating account..."} />}
+            <div
+                style={{
+                    minHeight: "100vh",
+                    backgroundColor: "#0A0A0A",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    padding: "24px 16px",
+                    position: "relative",
+                    overflow: "hidden",
+                }}
+            >
             {/* ── SCATTERED STUDIO SILHOUETTES IN BACKGROUND (Same as Empty Canvas, Pure Minimalist) ── */}
 
             {/* 1. Top-Left: Tilted Folder */}
@@ -395,13 +398,7 @@ const Auth = () => {
                         onMouseEnter={(e) => !loading && (e.currentTarget.style.backgroundColor = "#FFFFFF")}
                         onMouseLeave={(e) => !loading && (e.currentTarget.style.backgroundColor = "#EDEDED")}
                     >
-                        {loading ? (
-                            <>
-                                <div style={{ width: 13, height: 13, borderRadius: "50%", border: "2px solid rgba(0,0,0,0.2)", borderTopColor: "#0A0A0A", animation: "spin 0.8s linear infinite" }} />
-                                <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
-                                Please wait…
-                            </>
-                        ) : isLogin ? (
+                        {loading ? "Please wait…" : isLogin ? (
                             "Sign In"
                         ) : (
                             "Create Account"
@@ -433,7 +430,8 @@ const Auth = () => {
                     </p>
                 </div>
             </div>
-        </div>
+            </div>
+        </>
     );
 };
 
