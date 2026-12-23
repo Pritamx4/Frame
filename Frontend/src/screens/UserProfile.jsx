@@ -1,6 +1,7 @@
 import axios from "axios";
 import { useEffect, useState } from "react";
 import { getApiUrl } from "../config/api";
+import Loading from "../components/Loading";
 
 const UserProfile = () => {
     const [user, setUser] = useState(null);
@@ -24,9 +25,7 @@ const UserProfile = () => {
         fetchUserProfile();
     }, []);
 
-    if(loading) {
-        return <div>Loading...</div>;
-    }
+    if (loading) return <Loading />;
     if(!user || !profile) {
         return <div>{error || "Profile Not Found"}</div>;
     }

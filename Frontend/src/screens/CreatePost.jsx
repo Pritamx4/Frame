@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { getApiUrl } from "../config/api";
+import Loading from "../components/Loading";
 
 const CreatePost = () => {
     const navigate = useNavigate();
@@ -41,7 +42,7 @@ const CreatePost = () => {
         }
     };
 
-    if (!authChecked) return null;
+    if (!authChecked) return <Loading />;
 
     return (
         <main style={{ minHeight: "100vh", backgroundColor: "#0A0A0A", display: "flex", alignItems: "center", justifyContent: "center", padding: "40px 20px" }}>
@@ -200,11 +201,7 @@ const CreatePost = () => {
                             onMouseLeave={e => (e.currentTarget.style.backgroundColor = "#EDEDED")}
                         >
                             {loading ? (
-                                <>
-                                    <div style={{ width: 13, height: 13, borderRadius: "50%", border: "2px solid rgba(0,0,0,0.2)", borderTopColor: "#0A0A0A", animation: "spin 0.8s linear infinite" }} />
-                                    <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
-                                    Publishing…
-                                </>
+                                "Publishing…"
                             ) : (
                                 <>
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -218,6 +215,7 @@ const CreatePost = () => {
                     </div>
                 </form>
             </div>
+            {loading && <Loading />}
         </main>
     );
 };

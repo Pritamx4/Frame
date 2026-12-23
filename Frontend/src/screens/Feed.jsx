@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import axios from "axios";
 import { getApiUrl } from "../config/api";
 import BrandIcon from "../components/BrandIcon";
+import Loading from "../components/Loading";
 
 // Dynamic editorial Bento pattern (36 distinct rhythms before repeating, ~5-6 viewport scroll cycles)
 const BENTO_CYCLE = [
@@ -258,26 +259,7 @@ const Feed = () => {
                 </div>
 
                 {/* Loading State */}
-                {isLoading && (
-                    <div style={{ padding: "112px 0", textAlign: "center" }}>
-                        <div
-                            style={{
-                                display: "inline-block",
-                                width: 22,
-                                height: 22,
-                                borderRadius: "50%",
-                                border: "2px solid #222",
-                                borderTopColor: "#EDEDED",
-                                animation: "spin 0.8s linear infinite",
-                                marginBottom: 12,
-                            }}
-                        />
-                        <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
-                        <p style={{ fontSize: 10, fontFamily: "monospace", textTransform: "uppercase", letterSpacing: "0.12em", color: "#555" }}>
-                            Accessing Archive…
-                        </p>
-                    </div>
-                )}
+                {isLoading && <Loading />}
 
                 {/* Error State */}
                 {!isLoading && error && (

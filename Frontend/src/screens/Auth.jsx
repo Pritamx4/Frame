@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import axios from "axios";
 import { getApiUrl } from "../config/api";
 import BrandIcon from "../components/BrandIcon";
+import Loading from "../components/Loading";
 
 const Auth = () => {
     const navigate = useNavigate();
@@ -396,11 +397,7 @@ const Auth = () => {
                         onMouseLeave={(e) => !loading && (e.currentTarget.style.backgroundColor = "#EDEDED")}
                     >
                         {loading ? (
-                            <>
-                                <div style={{ width: 13, height: 13, borderRadius: "50%", border: "2px solid rgba(0,0,0,0.2)", borderTopColor: "#0A0A0A", animation: "spin 0.8s linear infinite" }} />
-                                <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
-                                Please wait…
-                            </>
+                            "Please wait…"
                         ) : isLogin ? (
                             "Sign In"
                         ) : (
@@ -433,6 +430,7 @@ const Auth = () => {
                     </p>
                 </div>
             </div>
+            {loading && <Loading />}
         </div>
     );
 };
