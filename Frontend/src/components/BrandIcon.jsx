@@ -1,4 +1,11 @@
-const BrandIcon = ({ size = 24, strokeWidth = 1.6, className = "", ...props }) => {
+const BrandIcon = ({
+    size = 24,
+    strokeWidth = 2.6,
+    className = "",
+    dotColor = "#00F0FF",
+    animate = true,
+    ...props
+}) => {
     return (
         <svg
             width={size}
@@ -8,24 +15,11 @@ const BrandIcon = ({ size = 24, strokeWidth = 1.6, className = "", ...props }) =
             stroke="currentColor"
             strokeLinecap="round"
             strokeLinejoin="round"
-            className={className}
+            aria-hidden={!props["aria-label"]}
+            className={`shrink-0 ${animate ? "group cursor-pointer" : ""} ${className}`}
             {...props}
         >
-            {/* Subtle angled background shadow frame */}
-            <rect
-                x="13"
-                y="10"
-                width="40"
-                height="45"
-                rx="7"
-                transform="rotate(-5 33 32)"
-                stroke="currentColor"
-                strokeWidth={strokeWidth * 0.75}
-                opacity="0.3"
-                strokeDasharray="3 3"
-            />
-
-            {/* Primary Foreground Film Card Frame */}
+            {/* Main camera / film-card frame */}
             <rect
                 x="11"
                 y="9"
@@ -36,37 +30,74 @@ const BrandIcon = ({ size = 24, strokeWidth = 1.6, className = "", ...props }) =
                 strokeWidth={strokeWidth}
             />
 
-            {/* Inner Photo Aperture Window */}
+            {/* Inner aperture window */}
             <rect
                 x="16"
                 y="14"
                 width="32"
-                height="28"
+                height="27"
                 rx="4"
                 stroke="currentColor"
-                strokeWidth={strokeWidth * 0.75}
+                strokeWidth={strokeWidth * 0.77}
             />
 
-            {/* Viewfinder Corner Ticks */}
-            <path d="M19 18h-1.5v-1.5" stroke="currentColor" strokeWidth={strokeWidth * 0.8} />
-            <path d="M43 18h1.5v-1.5" stroke="currentColor" strokeWidth={strokeWidth * 0.8} />
-            <path d="M19 38h-1.5v1.5" stroke="currentColor" strokeWidth={strokeWidth * 0.8} />
-            <path d="M43 38h1.5v1.5" stroke="currentColor" strokeWidth={strokeWidth * 0.8} />
+            {/* Lens + reticle group: rotates on hover like autofocus */}
+            <g
+                style={{ transformOrigin: "32px 27.5px" }}
+                className={
+                    animate
+                        ? "transition-transform duration-300 ease-out group-hover:rotate-45 group-hover:scale-95"
+                        : ""
+                }
+            >
+                <circle
+                    cx="32"
+                    cy="27.5"
+                    r="7.5"
+                    stroke="currentColor"
+                    strokeWidth={strokeWidth * 0.77}
+                />
+                <circle
+                    cx="32"
+                    cy="27.5"
+                    r="2.5"
+                    stroke="currentColor"
+                    strokeWidth={strokeWidth * 0.7}
+                    fill="none"
+                />
+                <line x1="32" y1="18" x2="32" y2="21.5" stroke="currentColor" strokeWidth={strokeWidth * 0.77} />
+                <line x1="32" y1="33.5" x2="32" y2="37" stroke="currentColor" strokeWidth={strokeWidth * 0.77} />
+                <line x1="22.5" y1="27.5" x2="26" y2="27.5" stroke="currentColor" strokeWidth={strokeWidth * 0.77} />
+                <line x1="38" y1="27.5" x2="41.5" y2="27.5" stroke="currentColor" strokeWidth={strokeWidth * 0.77} />
+            </g>
 
-            {/* Center Optical Focus Ring / Reticle */}
-            <circle cx="32" cy="28" r="7.5" stroke="currentColor" strokeWidth={strokeWidth * 0.7} strokeDasharray="3 2" />
-            <circle cx="32" cy="28" r="2.5" stroke="currentColor" strokeWidth={strokeWidth * 0.7} />
+            {/* Bottom film-card chin bar */}
+            <line
+                x1="17"
+                y1="47.5"
+                x2="36"
+                y2="47.5"
+                stroke="currentColor"
+                strokeWidth={strokeWidth * 0.85}
+                opacity="0.8"
+            />
 
-            {/* Precision Integrated Center Plus (+) */}
-            <line x1="32" y1="21.5" x2="32" y2="34.5" stroke="currentColor" strokeWidth={strokeWidth * 1.15} />
-            <line x1="25.5" y1="28" x2="38.5" y2="28" stroke="currentColor" strokeWidth={strokeWidth * 1.15} />
-
-            {/* Bottom Film Card Chin Details */}
-            <line x1="16" y1="47.5" x2="36" y2="47.5" stroke="currentColor" strokeWidth={strokeWidth * 0.75} opacity="0.6" />
-            <circle cx="43" cy="47.5" r="1.5" fill="currentColor" opacity="0.6" />
+            {/* Cyan indicator dot: pops on hover */}
+            <circle
+                cx="43.5"
+                cy="47.5"
+                r="2.2"
+                fill={dotColor}
+                stroke="none"
+                style={{ transformOrigin: "43.5px 47.5px" }}
+                className={
+                    animate
+                        ? "transition-transform duration-200 ease-out group-hover:scale-125"
+                        : ""
+                }
+            />
         </svg>
     );
 };
 
 export default BrandIcon;
-
