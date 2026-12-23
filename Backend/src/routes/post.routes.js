@@ -1,7 +1,7 @@
 import express from "express";
 import postController from "../controllers/post.controller.js";
 import authMiddleware from "../middleware/auth.middleware.js";
-import {upload} from "../middleware/upload.middleware.js";
+import uploadMiddleware from "../middleware/upload.middleware.js";
 
 const router = express.Router();
 
@@ -19,7 +19,7 @@ const router = express.Router();
  *
  */
 
-router.post("/", authMiddleware.verifyJWT, upload.single("image"), postController.createPost);
+router.post("/", authMiddleware.verifyJWT, uploadMiddleware.upload.single("image"), postController.createPost);
 router.get("/", postController.getAllPosts); //currently i add middleware,in future i will remove it
 router.get("/me/",authMiddleware.verifyJWT,postController.getPostsByUser,);
 router.get("/user/:username/",postController.getPostsByUsername,);
