@@ -1,14 +1,9 @@
-const express = require("express");
-const postModel = require("./models/post.model");
-const multer = require("multer");
-const { uploadFile, deleteFile } = require("./services/storage.service"); //call both func.
-const cors = require("cors");
-const userModel = require("./models/user.model");
-const authRoutes = require("./routes/auth.routes");
-const userRoutes = require("./routes/user.routes");
-const postRoutes = require("./routes/post.routes");
-const cookieParser = require("cookie-parser");
-require("dotenv").config();
+import express from "express";
+import cors from "cors";
+import cookieParser from "cookie-parser";
+import authRoutes from "./routes/auth.routes.js";
+import userRoutes from "./routes/user.routes.js";
+import postRoutes from "./routes/post.routes.js";
 
 const app = express();
 
@@ -59,4 +54,4 @@ app.use((err, req, res, next) => {
     });
 });
 
-module.exports = app;
+export default app;

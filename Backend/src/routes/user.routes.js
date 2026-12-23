@@ -1,6 +1,6 @@
-const express = require('express');
-const userController = require("../controllers/user.controller");
-const authMiddleware = require('../middleware/auth.middleware');
+import express from "express";
+import userController from "../controllers/user.controller.js";
+import authMiddleware from "../middleware/auth.middleware.js";
 
 
 const router = express.Router();
@@ -26,4 +26,4 @@ router.patch("/me/password", authMiddleware.verifyJWT, userController.updateUser
 router.delete("/me", authMiddleware.verifyJWT, userController.deleteUserProfile);
 router.get("/username/:username", authMiddleware.verifyJWT, userController.getUserByUsername);
 
-module.exports = router;
+export default router;

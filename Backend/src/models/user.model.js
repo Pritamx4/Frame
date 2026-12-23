@@ -1,5 +1,5 @@
-const mongoose = require("mongoose");
-const bcrypt = require("bcrypt");
+import mongoose from "mongoose";
+import bcrypt from "bcrypt";
 
 const userSchema = new mongoose.Schema({
     username: {
@@ -8,6 +8,8 @@ const userSchema = new mongoose.Schema({
         unique: true,
         lowercase: true,
         trim: true,
+        minlength: 3,
+        maxlength: 20,
     },
     email: {
         type: String,
@@ -19,14 +21,10 @@ const userSchema = new mongoose.Schema({
     password: {
         type: String,
         required: true,
-        trim: true,
         select: false, // Exclude password field from query results by default
-    },
-    createdAt: {
-        type: Date,
-        default: Date.now,
-    },
-});
+        minlength: 6,
+    }
+}, { timestamps: true });
 
 // Hash the password before saving the user
 userSchema.pre("save", async function () {
@@ -39,4 +37,4 @@ userSchema.pre("save", async function () {
 
 const userModel = mongoose.model("user", userSchema);
 
-module.exports = userModel;
+export default userModel;

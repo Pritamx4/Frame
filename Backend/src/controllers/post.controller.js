@@ -1,9 +1,6 @@
-const express = require("express");
-const postModel = require("../models/post.model");
-const userModel = require("../models/user.model");
-const multer = require("multer");
-const { uploadFile, deleteFile } = require("../services/storage.service"); //call both func.
-const authMiddleware = require("../middleware/auth.middleware");
+import postModel from "../models/post.model.js";
+import userModel from "../models/user.model.js";
+import { uploadFile, deleteFile } from "../services/storage.service.js";
 
 async function createPost(req, res) {
     const username = req.username; // Assuming the username is stored in req.username after authentication
@@ -143,7 +140,7 @@ async function getPostsByUsername(req, res) {
  * get /posts/user/:username - get posts by username
  */
 
-module.exports = {
+export default {
     createPost,
     getAllPosts,
     getPostById,

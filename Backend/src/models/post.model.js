@@ -1,4 +1,4 @@
-const mongoose = require("mongoose");
+import mongoose from "mongoose";
 
 const postSchema = new mongoose.Schema({
     image:{
@@ -22,4 +22,4 @@ const postSchema = new mongoose.Schema({
 
 const postModel = mongoose.model("post", postSchema);
 
-module.exports = postModel;
+export default postModel;

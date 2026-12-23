@@ -1,10 +1,9 @@
-const express = require("express");
-const userModel = require("../models/user.model");
-const postModel = require("../models/post.model");
-const profileModel = require("../models/profile.model");
-const { deleteFile } = require("../services/storage.service");
-const bcrypt = require("bcrypt");
-const cookieParser = require("cookie-parser");
+import express from "express";
+import userModel from "../models/user.model.js";
+import postModel from "../models/post.model.js";
+import profileModel from "../models/profile.model.js";
+import { deleteFile } from "../services/storage.service.js";
+import bcrypt from "bcrypt";
 
 const router = express.Router();
 
@@ -194,7 +193,7 @@ async function getUserByUsername(req, res) {
     });
 }
 
-module.exports = {
+export default {
     getUserProfile,
     updateUserProfile,
     updateUserPassword,

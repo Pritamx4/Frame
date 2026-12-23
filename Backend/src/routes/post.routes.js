@@ -1,8 +1,7 @@
-const express = require("express");
-const postController = require("../controllers/post.controller");
-const authMiddleware = require("../middleware/auth.middleware");
-const { uploadFile , deleteFile} = require("../services/storage.service");
-const { upload } = require("../middleware/upload.middleware");
+import express from "express";
+import postController from "../controllers/post.controller.js";
+import authMiddleware from "../middleware/auth.middleware.js";
+import {upload} from "../middleware/upload.middleware.js";
 
 const router = express.Router();
 
@@ -29,4 +28,4 @@ router.patch("/:id", authMiddleware.verifyJWT, postController.updatePost);
 router.delete("/:id", authMiddleware.verifyJWT, postController.deletePost);
 
 
-module.exports = router;
+export default router;

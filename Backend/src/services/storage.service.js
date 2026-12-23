@@ -1,5 +1,5 @@
-const { ImageKit } = require("@imagekit/nodejs");
-require("dotenv").config();
+import { ImageKit } from "@imagekit/nodejs";
+import "dotenv/config";
 
 const imagekit = new ImageKit({
     privateKey: process.env.IMAGEKIT_PRIVATE_KEY,
@@ -21,7 +21,7 @@ async function deleteFile(fileId) {
     return result;
 }
 
-module.exports = {
+export {
     uploadFile,
     deleteFile,
 };

@@ -1,56 +1,118 @@
-const userModel = require("../models/user.model");
-const jwt = require("jsonwebtoken");
-const cookieParser = require("cookie-parser");
-const bcrypt = require("bcrypt");
+import mongoose from "mongoose";
+import userModel from "../models/user.model.js";
+import Profile from "../models/profile.model.js";
+import jwt from "jsonwebtoken";
+import bcrypt from "bcrypt";
 
 const isProd = process.env.NODE_ENV === "production";
 
-async function registerUser(req, res) {
+// Register User
+async function registerUser(req, res, next) {
     const { username, email, password } = req.body;
 
-    const isUserAlreadyExists = await userModel.findOne({
-        $or: [{ email }, { username }],
-    });
-    if (isUserAlreadyExists) {
-        return res.status(409).json({
-            message: isUserAlreadyExists.email === email ? "Email already registered" : "Username already taken",
+    // Normalize input
+    const normalizedUsername = username?.trim().toLowerCase();
+    const normalizedEmail = email?.trim().toLowerCase();
+
+    let session;
+
+    try {
+        // Start database session
+        session = await mongoose.startSession();
+
+        // Check existing user
+        const isUserAlreadyExists = await userModel.findOne({
+            $or: [
+                { email: normalizedEmail },
+                { username: normalizedUsername },
+            ],
         });
+
+        if (isUserAlreadyExists) {
+            return res.status(409).json({
+                message:
+                    isUserAlreadyExists.email === normalizedEmail
+                        ? "Email already registered"
+                        : "Username already taken",
+            });
+        }
+
+        let user;
+
+        // Start transaction
+        await session.withTransaction(async () => {
+
+            // Create User
+            const [newUser] = await userModel.create(
+                [{
+                    username: normalizedUsername,
+                    email: normalizedEmail,
+                    password,
+                }],
+                { session }
+            );
+
+            user = newUser;
+
+            // Create Profile
+            await Profile.create(
+                [{
+                    user: user._id,
+                }],
+                { session }
+            );
+        });
+
+        // Generate JWT after successful transaction
+        const token = jwt.sign(
+            {
+                userId: user._id,
+                email: user.email,
+            },
+            process.env.JWT_SECRET,
+            {
+                expiresIn: "24h",
+            }
+        );
+
+        // Set authentication cookie
+        res.cookie("token", token, {
+            httpOnly: true,
+            maxAge: 24 * 60 * 60 * 1000,
+            sameSite: isProd ? "none" : "lax",
+            secure: isProd,
+        });
+
+        res.status(201).json({
+            message: "User registered successfully",
+            token,
+            user: {
+                username: user.username,
+                email: user.email,
+            },
+        });
+
+    } catch (error) {
+
+        // Handle duplicate key error
+        if (error.code === 11000) {
+            return res.status(409).json({
+                message: "Username or email already exists",
+            });
+        }
+
+        next(error);
+
+    } finally {
+        // Always close database session
+        if (session) {
+            await session.endSession();
+        }
     }
-
-    const user = await userModel.create({
-        username,
-        email,
-        password,
-    });
-
-    const token = jwt.sign(
-        {
-            userId: user._id,
-            email: user.email,
-        },
-        process.env.JWT_SECRET,
-        {
-            expiresIn: "24h",
-        },
-    );
-
-    res.cookie("token", token, {
-        httpOnly: true,
-        maxAge: 24 * 60 * 60 * 1000, // 24 hours
-        sameSite: isProd ? "none" : "lax",
-        secure: isProd,
-    });
-
-    res.status(201).json({
-        message: "User registered successfully",
-        token,
-        user: {
-            username: user.username,
-            email: user.email,
-        },
-    });
 }
 
+
+// Login User
 async function loginUser(req, res) {
     const { username, email, password } = req.body;
 
@@ -60,9 +122,15 @@ async function loginUser(req, res) {
         });
     }
 
+    const normalizedUsername = username?.trim().toLowerCase();
+    const normalizedEmail = email?.trim().toLowerCase();
+
     const user = await userModel.findOne({
-        $or: [{ username }, { email }],
-    }).select("+password"); // Include password field in the query result
+        $or: [
+            { username: normalizedUsername },
+            { email: normalizedEmail },
+        ],
+    }).select("+password");
 
     if (!user) {
         return res.status(401).json({
@@ -70,7 +138,10 @@ async function loginUser(req, res) {
         });
     }
 
-    const isPasswordValid = await bcrypt.compare(password, user.password);
+    const isPasswordValid = await bcrypt.compare(
+        password,
+        user.password
+    );
 
     if (!isPasswordValid) {
         return res.status(401).json({
@@ -86,12 +157,12 @@ async function loginUser(req, res) {
         process.env.JWT_SECRET,
         {
             expiresIn: "24h",
-        },
+        }
     );
 
     res.cookie("token", token, {
         httpOnly: true,
-        maxAge: 24 * 60 * 60 * 1000, // 24 hours
+        maxAge: 24 * 60 * 60 * 1000,
         sameSite: isProd ? "none" : "lax",
         secure: isProd,
     });
@@ -106,18 +177,22 @@ async function loginUser(req, res) {
     });
 }
 
+
+// Logout User
 async function logoutUser(req, res) {
     res.clearCookie("token", {
         httpOnly: true,
         sameSite: isProd ? "none" : "lax",
         secure: isProd,
     });
+
     res.status(200).json({
         message: "Logout successful",
     });
 }
 
-module.exports = {
+
+export default {
     registerUser,
     loginUser,
     logoutUser,

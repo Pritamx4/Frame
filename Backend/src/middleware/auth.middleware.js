@@ -1,4 +1,4 @@
-const jwt = require("jsonwebtoken");
+import jwt from "jsonwebtoken";
 
 async function verifyJWT(req, res, next) {
     let token = req.cookies?.token;
@@ -25,6 +25,6 @@ async function verifyJWT(req, res, next) {
     }
 }
 
-module.exports = {
+export default {
     verifyJWT,
 };
