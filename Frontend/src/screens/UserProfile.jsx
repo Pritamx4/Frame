@@ -1,10 +1,42 @@
+import axios from "axios";
+import { useEffect, useState } from "react";
+import { getApiUrl } from "../config/api";
+
 const UserProfile = () => {
+    const [user, setUser] = useState(null);
+    const [profile, setProfile] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+    useEffect(() => {
+        const fetchUserProfile = async () => {
+            try {
+                const response = await axios.get(getApiUrl("/api/users/me"));
+                setUser(response.data.user);
+                setProfile(response.data.profile);
+            } catch (error) {
+                console.error("Error fetching user profile:", error);
+                setError("Failed to fetch user profile");
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchUserProfile();
+    }, []);
+
+    if(loading) {
+        return <div>Loading...</div>;
+    }
+    if(!user || !profile) {
+        return <div>{error || "Profile Not Found"}</div>;
+    }
+
     return (
         <div className="w-full">
             {/* Banner */}
             <div className="relative">
                 <img
-                    src="./mclarenw1.jpeg"
+                    src={profile.banner || "./mclarenw1.jpeg"}
                     alt="Banner"
                     className="w-full h-64 object-cover"
                 />
@@ -15,7 +47,7 @@ const UserProfile = () => {
                 <div className="absolute -top-20 left-8">
                     <div className="w-44 h-44 rounded-full border-8 border-black bg-gray-100">
                         <img
-                            src="./mclarenw1.jpeg"
+                            src={profile.avatar || "./mclarenw1.jpeg"}
                             alt="Profile"
                             className="w-full h-full rounded-full object-cover"
                         />
@@ -41,23 +73,22 @@ const UserProfile = () => {
 
                 <div className="mt-8 flex flex-col gap-8 md:flex-row md:items-start md:justify-between ">
                     <div className="min-w-0 md:w-1/2">
-                        <h1 className="text-3xl font-bold">Pritamx4</h1>
+                        <h1 className="text-3xl font-bold">{profile.nickname || user.username}</h1>
                         <p className="mt-1 font-semibold text-gray-600">
-                            @Pritamx4
+                            @{user.username || "Unknown"}
                         </p>
                         <p className="mt-4">
-                            Wandering with a camera. Drawn to wild places, soft
-                            light, and the quiet moments in between.
+                                    {profile.bio || "No bio available."}
                         </p>
                         <p className="mt-2 text-gray-600">
-                            Rewari, Haryana · Travel &amp; Nature
+                           {profile.location || "No location available."} · {profile.skill || "No skill available."}
                         </p>
                     </div>
 
                     <div className="flex h-20 w-full max-w-100 items-center rounded-2xl border border-white/20 bg-white/6 md:mt-16 md:w-100 md:justify-end">
                         <div className="flex h-12 flex-1 flex-col items-center justify-center border-r border-white/20">
                             <p className="text-xl font-bold leading-none text-[#3b9b8f]">
-                                6
+                                {profile.posts || 0}
                             </p>
                             <p className="mt-2 text-sm leading-none text-white/70">
                                 Posts
@@ -65,7 +96,7 @@ const UserProfile = () => {
                         </div>
                         <div className="flex h-12 flex-1 flex-col items-center justify-center border-r border-white/20">
                             <p className="text-xl font-bold leading-none text-[#3b9b8f]">
-                                1,284
+                                {profile.followers || 0}
                             </p>
                             <p className="mt-2 text-sm leading-none text-white/70">
                                 Followers
@@ -73,7 +104,7 @@ const UserProfile = () => {
                         </div>
                         <div className="flex h-12 flex-1 flex-col items-center justify-center">
                             <p className="text-xl font-bold leading-none text-[#3b9b8f]">
-                                386
+                                {profile.following || 0}
                             </p>
                             <p className="mt-2 text-sm leading-none text-white/70">
                                 Following

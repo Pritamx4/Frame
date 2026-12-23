@@ -1,6 +1,7 @@
 const express = require("express");
 const userModel = require("../models/user.model");
 const postModel = require("../models/post.model");
+const profileModel = require("../models/profile.model");
 const { deleteFile } = require("../services/storage.service");
 const bcrypt = require("bcrypt");
 const cookieParser = require("cookie-parser");
@@ -8,18 +9,41 @@ const cookieParser = require("cookie-parser");
 const router = express.Router();
 
 async function getUserProfile(req, res) {
-    const userId = req.userId;
-    const user = await userModel.findById(userId);
-    if (!user) {
-        return res.status(404).json({
-            message: "User not found",
+    try {
+        const userId = req.userId;
+
+        const user = await userModel.findById(userId)
+            .select("username email");
+
+        if (!user) {
+            return res.status(404).json({
+                message: "User not found",
+            });
+        }
+
+        const profile = await profileModel.findOne({
+            user: userId,
+        });
+
+        // Actual posts count from database
+        const postCount = await postModel.countDocuments({
+            author: userId,
+        });
+
+        res.status(200).json({
+            message: "User profile retrieved successfully",
+            user,
+            profile: {
+                ...profile?.toObject(),
+                posts: postCount,
+            },
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            message: error.message,
         });
     }
-
-    res.status(200).json({
-        message: "User profile retrieved successfully",
-        user,
-    });
 }
 
 async function updateUserProfile(req, res) {
