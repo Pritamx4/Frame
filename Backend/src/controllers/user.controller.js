@@ -176,73 +176,72 @@ async function deleteUserAccount(req, res) {
 
     try {
         const userId = req.userId;
-
         const user = await userModel.findById(userId).select("+password");
-
         if (!user) {
             return res.status(404).json({
                 message: "User not found",
             });
         }
-
         const { password } = req.body;
-
         if (typeof password !== "string" || !password) {
             return res.status(400).json({
                 message: "Password is required",
             });
         }
-
         const isPasswordValid = await bcrypt.compare(password, user.password);
-
         if (!isPasswordValid) {
             return res.status(401).json({
                 message: "Password is incorrect",
             });
         }
-
         session = await mongoose.startSession();
-
         // Delete database records inside transaction.
         const imageFileIds = await session.withTransaction(async () => {
+            // Get user's posts
             const userPosts = await postModel
                 .find({ author: userId })
                 .select("imageFileId")
                 .session(session);
+            // Get user's profile
+            const profile = await profileModel
+                .findOne({ user: userId })
+                .select("avatarFileId bannerFileId")
+                .session(session);
 
-            const fileIds = userPosts
-                .map((post) => post.imageFileId)
-                .filter(Boolean);
-
+            // Collect all ImageKit file IDs
+            const fileIds = [
+                ...userPosts.map((post) => post.imageFileId),
+                profile?.avatarFileId,
+                profile?.bannerFileId,
+            ].filter(Boolean);
+            // Delete database records
             await postModel.deleteMany({ author: userId }, { session });
-
             await profileModel.deleteOne({ user: userId }, { session });
-
             await userModel.deleteOne({ _id: userId }, { session });
-
-            return fileIds;
+            // Remove duplicate file IDs
+            return [...new Set(fileIds)];
         });
+        // Delete ImageKit files after transaction commits.
+        const deletionResults = await Promise.allSettled(
+            (imageFileIds ?? []).map((fileId) => deleteFile(fileId)),
+        );
 
-        // Delete external storage files after transaction commits.
-        for (const fileId of imageFileIds ?? []) {
-            try {
-                await deleteFile(fileId);
-            } catch (error) {
+        deletionResults.forEach((result, index) => {
+            if (result.status === "rejected") {
                 console.error(
-                    `Failed to delete storage file ${fileId}:`,
-                    error.message,
+                    `Failed to delete storage file ${imageFileIds[index]}:`,
+                    result.reason,
                 );
             }
-        }
+        });
 
-        // Use the same cookie options as cookie creation if needed.
         res.clearCookie("token");
 
         return res.status(200).json({
             message: "User account deleted successfully",
         });
     } catch (error) {
-        console.error("deleteUserProfile error:", error);
+        console.error("deleteUserAccount error:", error);
 
         return res.status(500).json({
             message: "Failed to delete user account",
