@@ -12,7 +12,7 @@ const profileSchema = new mongoose.Schema(
         nickname: {
             type: String,
             trim: true,
-            maxlength: 50,
+            maxlength: 15,
             default: "",
         },
         bio: {

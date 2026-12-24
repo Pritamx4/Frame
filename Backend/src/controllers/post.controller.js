@@ -3,7 +3,6 @@ import userModel from "../models/user.model.js";
 import { uploadFile, deleteFile } from "../services/storage.service.js";
 
 async function createPost(req, res) {
-    const username = req.username; // Assuming the username is stored in req.username after authentication
 
     const { caption } = req.body;
     if (!req.file) {
