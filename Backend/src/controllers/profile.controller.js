@@ -1,7 +1,8 @@
 import profileModel from "../models/profile.model.js";
-import { uploadFile, deleteFile } from "../services/storage.service.js";
 import userModel from "../models/user.model.js";
+import { uploadFile, deleteFile } from "../services/storage.service.js";
 import postModel from "../models/post.model.js";
+import { DEFAULT_AVATAR, DEFAULT_BANNER } from "../constants/defaultImages.js";
 
 async function getMyProfile(req, res) {
     try {
@@ -19,7 +20,7 @@ async function getMyProfile(req, res) {
         const postCount = await postModel.countDocuments({
             author: userId,
         });
-        res.status(200).json({
+        return res.status(200).json({
             message: "Profile fetched successfully.",
             user: profile.user,
             profile: {
@@ -42,6 +43,11 @@ async function getMyProfile(req, res) {
 
 async function updateMyProfile(req, res) {
     try {
+        if (!req.body || typeof req.body !== "object") {
+            return res.status(400).json({
+                message: "Request body is required.",
+            });
+        }
         const userId = req.userId;
         const { nickname, bio, location, skills } = req.body;
 
@@ -79,10 +85,10 @@ async function updateMyProfile(req, res) {
 
         // 4. Validate nickname
         if (nickname !== undefined) {
-            if (typeof nickname !== "string" || nickname.trim().length > 50) {
+            if (typeof nickname !== "string" || nickname.trim().length > 15) {
                 return res.status(400).json({
                     message:
-                        "Nickname must be a string with maximum 50 characters.",
+                        "Nickname must be a string with maximum 15 characters.",
                 });
             }
 
@@ -97,7 +103,6 @@ async function updateMyProfile(req, res) {
                         "Bio must be a string with maximum 200 characters.",
                 });
             }
-
             profile.bio = bio.trim();
         }
 
@@ -108,7 +113,6 @@ async function updateMyProfile(req, res) {
                     message: "Location must be a string.",
                 });
             }
-
             profile.location = location.trim();
         }
 
@@ -166,26 +170,34 @@ async function updateAvatar(req, res) {
             });
         }
         const userId = req.userId;
-        const profile = await profileModel.findOne({ user: userId });
+        const profile = await profileModel.findOne({
+            user: userId,
+        });
         if (!profile) {
             return res.status(404).json({
                 message: "Profile not found.",
             });
         }
 
-        const oldAvatarFileId = profile.avatar?.fileId;
+        // Store old avatar file ID
+        const oldAvatarFileId = profile.avatarFileId;
+
+        // Upload new avatar
         const result = await uploadFile(
             req.file.buffer,
-            "avatar_" + userId + "_" + Date.now() + ".jpg",
+            `avatar_${userId}_${Date.now()}.jpg`,
             "avatars",
         );
-        profile.avatar = {
-            url: result.url,
-            fileId: result.fileId,
-        };
+
+        newAvatarFileId = result.fileId;
+
+        // Update profile
+        profile.avatar = result.url;
         profile.avatarFileId = result.fileId;
+
         await profile.save();
 
+        // Delete old avatar after successful save
         if (oldAvatarFileId) {
             try {
                 await deleteFile(oldAvatarFileId);
@@ -193,6 +205,7 @@ async function updateAvatar(req, res) {
                 console.error("Delete Old Avatar Error:", error);
             }
         }
+
         return res.status(200).json({
             message: "Avatar updated successfully.",
             avatar: profile.avatar,
@@ -211,8 +224,253 @@ async function updateAvatar(req, res) {
         });
     }
 }
+
+async function updateBanner(req, res) {
+    let newBannerFileId = null;
+    try {
+        if (!req.file) {
+            return res.status(400).json({
+                message: "No file uploaded.",
+            });
+        }
+        const userId = req.userId;
+        const profile = await profileModel.findOne({ user: userId });
+        if (!profile) {
+            return res.status(404).json({
+                message: "Profile not found.",
+            });
+        }
+
+        const oldBannerFileId = profile.bannerFileId;
+
+        const result = await uploadFile(
+            req.file.buffer,
+            `banner_${userId}_${Date.now()}.jpg`,
+            "banners",
+        );
+
+        newBannerFileId = result.fileId;
+
+        profile.banner = result.url;
+        profile.bannerFileId = result.fileId;
+
+        await profile.save();
+
+        if (oldBannerFileId) {
+            try {
+                await deleteFile(oldBannerFileId);
+            } catch (error) {
+                console.error("Delete Old Banner Error:", error);
+            }
+        }
+        return res.status(200).json({
+            message: "Banner updated successfully.",
+            banner: profile.banner,
+        });
+    } catch (error) {
+        if (newBannerFileId) {
+            try {
+                await deleteFile(newBannerFileId);
+            } catch (deleteError) {
+                console.error("Delete New Banner Error:", deleteError);
+            }
+        }
+        console.error("Update Banner Error:", error);
+        return res.status(500).json({
+            message: "Internal server error.",
+        });
+    }
+}
+
+async function removeAvatar(req, res) {
+    try {
+        const userId = req.userId;
+        const profile = await profileModel.findOne({
+            user: userId,
+        });
+        if (!profile) {
+            return res.status(404).json({
+                message: "Profile not found.",
+            });
+        }
+        const oldAvatarFileId = profile.avatarFileId;
+
+        if (!oldAvatarFileId && profile.avatar === DEFAULT_AVATAR) {
+            return res.status(200).json({
+                message: "Avatar is already set to default.",
+            });
+        }
+        profile.avatar = DEFAULT_AVATAR;
+        profile.avatarFileId = "";
+
+        await profile.save();
+
+        if (oldAvatarFileId) {
+            try {
+                await deleteFile(oldAvatarFileId);
+            } catch (error) {
+                console.error("old avatar delete error : ", error);
+            }
+        }
+        return res.status(200).json({
+            message: "Avatar Removed Successfully.",
+            avatar: profile.avatar,
+        });
+    } catch (error) {
+        console.error("Remove Avatar Error : ", error);
+        return res.status(500).json({
+            message: "Internal Server Error.",
+        });
+    }
+}
+
+async function removeBanner(req, res) {
+    try {
+        const userId = req.userId;
+        const profile = await profileModel.findOne({
+            user: userId,
+        });
+        if (!profile) {
+            return res.status(404).json({
+                message: "Profile not found.",
+            });
+        }
+        const oldBannerFileId = profile.bannerFileId;
+
+        if (!oldBannerFileId && profile.banner === DEFAULT_BANNER) {
+            return res.status(200).json({
+                message: "Banner is already set to default.",
+            });
+        }
+
+        profile.banner = DEFAULT_BANNER;
+        profile.bannerFileId = "";
+
+        await profile.save();
+
+        if (oldBannerFileId) {
+            try {
+                await deleteFile(oldBannerFileId);
+            } catch (error) {
+                console.error("old banner delete error : ", error);
+            }
+        }
+        return res.status(200).json({
+            message: "Banner Removed Successfully.",
+            banner: profile.banner,
+        });
+    } catch (error) {
+        console.error("Remove Banner Error : ", error);
+        return res.status(500).json({
+            message: "Internal Server Error.",
+        });
+    }
+}
+
+async function getPublicProfile(req, res) {
+    try {
+        const { username } = req.params;
+        const user = await userModel
+            .findOne({ username })
+            .select("_id username");
+        if (!user) {
+            return res.status(404).json({
+                message: "User not found.",
+            });
+        }
+
+        const profile = await profileModel.findOne({ user: user._id });
+        if (!profile) {
+            return res.status(404).json({
+                message: "Profile not found.",
+            });
+        }
+        const postCount = await postModel.countDocuments({ author: user._id });
+        return res.status(200).json({
+            message: "Profile fetched successfully.",
+            user: user.username,
+            profile: {
+                nickname: profile.nickname,
+                bio: profile.bio,
+                avatar: profile.avatar,
+                banner: profile.banner,
+                location: profile.location,
+                skills: profile.skills,
+                postsCount: postCount,
+            },
+        });
+    } catch (error) {
+        console.error("Get Public Profile Error : ", error);
+        return res.status(500).json({
+            message: "Internal Server Error.",
+        });
+    }
+}
+// get post with pagination
+async function getUserPosts(req, res) {
+    try {
+        const page = req.query.page === undefined ? 1 : Number(req.query.page);
+
+        const limit =
+            req.query.limit === undefined ? 10 : Number(req.query.limit);
+
+        if (!Number.isInteger(page) || page < 1) {
+            return res.status(400).json({
+                message: "Page must be a positive integer.",
+            });
+        }
+        if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
+            return res.status(400).json({
+                message: "Limit must be between 1 to 50",
+            });
+        }
+        const skip = (page - 1) * limit; // this is the formula for skip the posts
+        const { username } = req.params;
+        const user = await userModel.findOne({ username }).select("_id");
+        if (!user) {
+            return res.status(404).json({
+                message: "User not found.",
+            });
+        }
+        const totalPosts = await postModel.countDocuments({ author: user._id });
+
+        const totalPages = Math.ceil(totalPosts / limit);
+
+        const posts = await postModel
+            .find({ author: user._id })
+            .sort({ createdAt: -1 })
+            .skip(skip)
+            .limit(limit)
+            .populate("author", "username")
+            .select("-__v")
+            .lean();
+        return res.status(200).json({
+            message: "User Posts Fetched successfully.",
+            pagination: {
+                currentPage: page,
+                totalPages,
+                totalPosts,
+                limit,
+                hasNextPage: page < totalPages,
+                hasPrevPage: page > 1 && page <= totalPages,
+            },
+            posts,
+        });
+    } catch (error) {
+        console.error("Error while fetching posts :", error);
+        return res.status(500).json({
+            message: "Internal Server Error",
+        });
+    }
+}
+
 export default {
     getMyProfile,
     updateMyProfile,
     updateAvatar,
+    updateBanner,
+    removeAvatar,
+    removeBanner,
+    getPublicProfile,
+    getUserPosts,
 };

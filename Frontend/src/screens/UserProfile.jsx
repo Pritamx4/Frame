@@ -80,7 +80,7 @@ const UserProfile = () => {
                                     {profile.bio || "No bio available."}
                         </p>
                         <p className="mt-2 text-gray-600">
-                           {profile.location || "No location available."} · {profile.skill || "No skill available."}
+                           {profile.location || "No location available."} · {profile.skills || "No skill available."}
                         </p>
                     </div>
 

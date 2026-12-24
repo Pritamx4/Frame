@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { DEFAULT_AVATAR, DEFAULT_BANNER } from "../constants/defaultImages.js";
 
 const profileSchema = new mongoose.Schema(
     {
@@ -23,7 +24,7 @@ const profileSchema = new mongoose.Schema(
         // Profile picture
         avatar: {
             type: String,
-            default: "",
+            default: DEFAULT_AVATAR,
         },
         avatarFileId: {
             type: String,
@@ -32,7 +33,7 @@ const profileSchema = new mongoose.Schema(
         // Profile banner / cover image
         banner: {
             type: String,
-            default: "",
+            default: DEFAULT_BANNER,
         },
         bannerFileId: {
             type: String,
