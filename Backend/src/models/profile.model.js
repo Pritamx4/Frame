@@ -43,10 +43,21 @@ const profileSchema = new mongoose.Schema(
             type: String,
             trim: true,
             default: "",
+            maxlength: 30,
         },
         skills: {
-            type: [String],
+            type: [
+                {
+                    type: String,
+                    trim: true,
+                    maxlength: 20,
+                },
+            ],
             default: [],
+            validate: {
+                validator: (skills) => skills.length <= 3,
+                message: "Maximum 3 skills are allowed.",
+            },
         },
     },
     { timestamps: true },

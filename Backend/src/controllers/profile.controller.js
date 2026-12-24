@@ -4,22 +4,31 @@ import { uploadFile, deleteFile } from "../services/storage.service.js";
 import postModel from "../models/post.model.js";
 import { DEFAULT_AVATAR, DEFAULT_BANNER } from "../constants/defaultImages.js";
 
+const IMAGE_EXTENSIONS = {
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp",
+};
+
+const extension = IMAGE_EXTENSIONS[req.file.mimetype];
+
 async function getMyProfile(req, res) {
     try {
         const userId = req.userId;
+        const [profile, postCount] = await Promise.all([
+            profileModel
+                .findOne({ user: userId })
+                .populate("user", "username email"),
 
-        const profile = await profileModel
-            .findOne({ user: userId })
-            .populate("user", "username email");
-
+            postModel.countDocuments({
+                author: userId,
+            }),
+        ]);
         if (!profile) {
             return res.status(404).json({
-                message: "User Not found",
+                message: "User not found.",
             });
         }
-        const postCount = await postModel.countDocuments({
-            author: userId,
-        });
         return res.status(200).json({
             message: "Profile fetched successfully.",
             user: profile.user,
@@ -33,10 +42,10 @@ async function getMyProfile(req, res) {
                 postsCount: postCount,
             },
         });
-    } catch (err) {
-        console.log(err);
+    } catch (error) {
+        console.error("Get My Profile Error:", error);
         return res.status(500).json({
-            message: "Internal server error",
+            message: "Internal server error.",
         });
     }
 }
@@ -108,11 +117,13 @@ async function updateMyProfile(req, res) {
 
         // 6. Validate location
         if (location !== undefined) {
-            if (typeof location !== "string") {
+            if (typeof location !== "string" || location.trim().length > 30) {
                 return res.status(400).json({
-                    message: "Location must be a string.",
+                    message:
+                        "Location must be a string with maximum 30 characters.",
                 });
             }
+
             profile.location = location.trim();
         }
 
@@ -123,18 +134,24 @@ async function updateMyProfile(req, res) {
                     message: "Skills must be an array.",
                 });
             }
-
+            if (skills.length > 3) {
+                return res.status(400).json({
+                    message: "You can add maximum 3 skills.",
+                });
+            }
             if (!skills.every((skill) => typeof skill === "string")) {
                 return res.status(400).json({
                     message: "Every skill must be a string.",
                 });
             }
+            const cleanedSkills = skills.map((skill) => skill.trim());
 
-            const cleanedSkills = skills
-                .map((skill) => skill.trim())
-                .filter(Boolean);
-
-            profile.skills = [...new Set(cleanedSkills)];
+            if (cleanedSkills.some((skill) => skill.length > 20)) {
+                return res.status(400).json({
+                    message: "Each skill can have maximum 20 characters.",
+                });
+            }
+            profile.skills = [...new Set(cleanedSkills.filter(Boolean))];
         }
 
         // 8. Save updated profile
@@ -185,12 +202,14 @@ async function updateAvatar(req, res) {
         // Upload new avatar
         const result = await uploadFile(
             req.file.buffer,
-            `avatar_${userId}_${Date.now()}.jpg`,
+            `avatar_${userId}_${Date.now()}.${extension}`,
             "avatars",
         );
 
         newAvatarFileId = result.fileId;
-
+        if (!result.url || !result.fileId) {
+            throw new Error("Invalid ImageKit upload response.");
+        }
         // Update profile
         profile.avatar = result.url;
         profile.avatarFileId = result.fileId;
@@ -245,11 +264,15 @@ async function updateBanner(req, res) {
 
         const result = await uploadFile(
             req.file.buffer,
-            `banner_${userId}_${Date.now()}.jpg`,
+            `banner_${userId}_${Date.now()}.${extension}`,
             "banners",
         );
 
         newBannerFileId = result.fileId;
+
+        if (!result.url || !result.fileId) {
+            throw new Error("Invalid ImageKit upload response.");
+        }
 
         profile.banner = result.url;
         profile.bannerFileId = result.fileId;
@@ -372,20 +395,25 @@ async function getPublicProfile(req, res) {
         const { username } = req.params;
         const user = await userModel
             .findOne({ username })
-            .select("_id username");
+            .select("_id username")
+            .lean();
         if (!user) {
             return res.status(404).json({
                 message: "User not found.",
             });
         }
+        const [profile, postCount] = await Promise.all([
+            profileModel.findOne({ user: user._id }).lean(),
 
-        const profile = await profileModel.findOne({ user: user._id });
+            postModel.countDocuments({
+                author: user._id,
+            }),
+        ]);
         if (!profile) {
             return res.status(404).json({
                 message: "Profile not found.",
             });
         }
-        const postCount = await postModel.countDocuments({ author: user._id });
         return res.status(200).json({
             message: "Profile fetched successfully.",
             user: user.username,
@@ -400,12 +428,14 @@ async function getPublicProfile(req, res) {
             },
         });
     } catch (error) {
-        console.error("Get Public Profile Error : ", error);
+        console.error("Get Public Profile Error:", error);
+
         return res.status(500).json({
             message: "Internal Server Error.",
         });
     }
 }
+
 // get post with pagination
 async function getUserPosts(req, res) {
     try {
@@ -414,6 +444,7 @@ async function getUserPosts(req, res) {
         const limit =
             req.query.limit === undefined ? 10 : Number(req.query.limit);
 
+        // Validate pagination
         if (!Number.isInteger(page) || page < 1) {
             return res.status(400).json({
                 message: "Page must be a positive integer.",
@@ -421,29 +452,34 @@ async function getUserPosts(req, res) {
         }
         if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
             return res.status(400).json({
-                message: "Limit must be between 1 to 50",
+                message: "Limit must be between 1 to 50.",
             });
         }
-        const skip = (page - 1) * limit; // this is the formula for skip the posts
+        const skip = (page - 1) * limit;
         const { username } = req.params;
-        const user = await userModel.findOne({ username }).select("_id");
+        const user = await userModel.findOne({ username }).select("_id").lean();
         if (!user) {
             return res.status(404).json({
                 message: "User not found.",
             });
         }
-        const totalPosts = await postModel.countDocuments({ author: user._id });
+        // Fetch posts and total count in parallel
+        const [totalPosts, posts] = await Promise.all([
+            postModel.countDocuments({
+                author: user._id,
+            }),
 
+            postModel
+                .find({ author: user._id })
+                .sort({ createdAt: -1 })
+                .skip(skip)
+                .limit(limit)
+                .populate("author", "username")
+                .select("-__v")
+                .lean(),
+        ]);
         const totalPages = Math.ceil(totalPosts / limit);
 
-        const posts = await postModel
-            .find({ author: user._id })
-            .sort({ createdAt: -1 })
-            .skip(skip)
-            .limit(limit)
-            .populate("author", "username")
-            .select("-__v")
-            .lean();
         return res.status(200).json({
             message: "User Posts Fetched successfully.",
             pagination: {
@@ -457,9 +493,9 @@ async function getUserPosts(req, res) {
             posts,
         });
     } catch (error) {
-        console.error("Error while fetching posts :", error);
+        console.error("Error while fetching posts:", error);
         return res.status(500).json({
-            message: "Internal Server Error",
+            message: "Internal Server Error.",
         });
     }
 }

@@ -22,7 +22,7 @@ const router = express.Router();
 router.post(
     "/",
     authMiddleware.verifyJWT,
-    uploadMiddleware.upload.single("image"),
+    uploadMiddleware.uploadSingleImage("image"),
     postController.createPost,
 );
 
