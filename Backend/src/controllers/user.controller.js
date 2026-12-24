@@ -13,71 +13,141 @@ async function updateUserAccount(req, res) {
     try {
         const userId = req.userId;
 
+        const { username, email } = req.body;
+
+        if (!req.body || Object.keys(req.body).length === 0) {
+            return res.status(400).json({
+                message: "At least one field is required.",
+            });
+        }
+
+        // Only allow username and email
+        const allowedFields = ["username", "email"];
+
+        const invalidFields = Object.keys(req.body).filter(
+            (field) => !allowedFields.includes(field),
+        );
+
+        if (invalidFields.length > 0) {
+            return res.status(400).json({
+                message: "Invalid fields provided.",
+                invalidFields,
+            });
+        }
+
+        // Validate username
+        if (username !== undefined) {
+            if (typeof username !== "string") {
+                return res.status(400).json({
+                    message: "Username must be a string.",
+                });
+            }
+
+            const normalizedUsername = username.trim().toLowerCase();
+
+            if (
+                normalizedUsername.length < 3 ||
+                normalizedUsername.length > 20
+            ) {
+                return res.status(400).json({
+                    message: "Username must be between 3 and 20 characters.",
+                });
+            }
+        }
+
+        // Validate email
+        if (email !== undefined) {
+            if (typeof email !== "string") {
+                return res.status(400).json({
+                    message: "Email must be a string.",
+                });
+            }
+
+            const normalizedEmail = email.trim().toLowerCase();
+
+            if (
+                normalizedEmail.length === 0 ||
+                normalizedEmail.length > 254 ||
+                !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)
+            ) {
+                return res.status(400).json({
+                    message: "Please provide a valid email address.",
+                });
+            }
+        }
+
         const user = await userModel.findById(userId);
 
         if (!user) {
             return res.status(404).json({
-                message: "User not found",
-            });
-        }
-
-        const { username, email } = req.body;
-
-        if (username !== undefined && typeof username !== "string") {
-            return res.status(400).json({
-                message: "Username must be a string",
-            });
-        }
-
-        if (email !== undefined && typeof email !== "string") {
-            return res.status(400).json({
-                message: "Email must be a string",
+                message: "User not found.",
             });
         }
 
         const normalizedUsername = username?.trim().toLowerCase();
         const normalizedEmail = email?.trim().toLowerCase();
 
-        if (!normalizedUsername && !normalizedEmail) {
+        // Check whether at least one value actually changes
+        const usernameChanged =
+            normalizedUsername !== undefined &&
+            normalizedUsername !== user.username;
+
+        const emailChanged =
+            normalizedEmail !== undefined && normalizedEmail !== user.email;
+
+        if (!usernameChanged && !emailChanged) {
             return res.status(400).json({
-                message: "At least one field is required",
+                message: "No changes detected.",
             });
         }
 
-        if (normalizedUsername && normalizedUsername !== user.username) {
-            const isUsernameTaken = await userModel.findOne({
-                username: normalizedUsername,
-                _id: { $ne: userId },
+        // Check username and email availability in parallel
+        const [existingUsername, existingEmail] = await Promise.all([
+            usernameChanged
+                ? userModel
+                      .findOne({
+                          username: normalizedUsername,
+                          _id: { $ne: userId },
+                      })
+                      .select("_id")
+                      .lean()
+                : null,
+
+            emailChanged
+                ? userModel
+                      .findOne({
+                          email: normalizedEmail,
+                          _id: { $ne: userId },
+                      })
+                      .select("_id")
+                      .lean()
+                : null,
+        ]);
+
+        if (existingUsername) {
+            return res.status(409).json({
+                message: "Username already taken.",
             });
+        }
 
-            if (isUsernameTaken) {
-                return res.status(409).json({
-                    message: "Username already taken",
-                });
-            }
+        if (existingEmail) {
+            return res.status(409).json({
+                message: "Email already taken.",
+            });
+        }
 
+        if (usernameChanged) {
             user.username = normalizedUsername;
         }
 
-        if (normalizedEmail && normalizedEmail !== user.email) {
-            const isEmailTaken = await userModel.findOne({
-                email: normalizedEmail,
-                _id: { $ne: userId },
-            });
-
-            if (isEmailTaken) {
-                return res.status(409).json({
-                    message: "Email already taken",
-                });
-            }
-
+        if (emailChanged) {
             user.email = normalizedEmail;
         }
 
         await user.save();
 
         return res.status(200).json({
-            message: "Profile updated successfully",
+            message: "Account updated successfully.",
             user: {
                 username: user.username,
                 email: user.email,
@@ -86,14 +156,14 @@ async function updateUserAccount(req, res) {
     } catch (error) {
         if (error.code === 11000) {
             return res.status(409).json({
-                message: "Username or email already exists",
+                message: "Username or email already exists.",
             });
         }
 
-        console.error("updateUserProfile error:", error);
+        console.error("Update User Account Error:", error);
 
         return res.status(500).json({
-            message: "Failed to update profile",
+            message: "Failed to update account.",
         });
     }
 }

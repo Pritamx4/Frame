@@ -1,31 +1,63 @@
 import mongoose from "mongoose";
 import userModel from "../models/user.model.js";
 import Profile from "../models/profile.model.js";
+import sessionModel from "../models/session.model.js";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
+import crypto from "crypto";
 
 const isProd = process.env.NODE_ENV === "production";
 
-// Register User
-async function registerUser(req, res, next) {
-    const { username, email, password } = req.body;
+function generateAccessToken(user) {
+    return jwt.sign(
+        {
+            userId: user._id,
+            type: "access",
+        },
+        process.env.JWT_SECRET,
+        {
+            expiresIn: "15m",
+        },
+    );
+}
 
-    // Normalize input
-    const normalizedUsername = username?.trim().toLowerCase();
-    const normalizedEmail = email?.trim().toLowerCase();
+function generateRefreshToken() {
+    return crypto.randomBytes(64).toString("hex");
+}
+
+function hashRefreshToken(token) {
+    return crypto.createHash("sha256").update(token).digest("hex");
+}
+
+// Register User
+
+async function registerUser(req, res, next) {
+    const { username, email, password } = req.body || {};
+
+    const normalizedUsername =
+        typeof username === "string" ? username.trim().toLowerCase() : "";
+
+    const normalizedEmail =
+        typeof email === "string" ? email.trim().toLowerCase() : "";
+
+    if (
+        !normalizedUsername ||
+        !normalizedEmail ||
+        typeof password !== "string" ||
+        !password
+    ) {
+        return res.status(400).json({
+            message: "Username, email and password are required.",
+        });
+    }
 
     let session;
 
     try {
-        // Start database session
         session = await mongoose.startSession();
 
-        // Check existing user
         const isUserAlreadyExists = await userModel.findOne({
-            $or: [
-                { email: normalizedEmail },
-                { username: normalizedUsername },
-            ],
+            $or: [{ email: normalizedEmail }, { username: normalizedUsername }],
         });
 
         if (isUserAlreadyExists) {
@@ -39,62 +71,64 @@ async function registerUser(req, res, next) {
 
         let user;
 
-        // Start transaction
         await session.withTransaction(async () => {
-
-            // Create User
             const [newUser] = await userModel.create(
-                [{
-                    username: normalizedUsername,
-                    email: normalizedEmail,
-                    password,
-                }],
-                { session }
+                [
+                    {
+                        username: normalizedUsername,
+                        email: normalizedEmail,
+                        password,
+                    },
+                ],
+                { session },
             );
 
             user = newUser;
 
-            // Create Profile
             await Profile.create(
-                [{
-                    user: user._id,
-                }],
-                { session }
+                [
+                    {
+                        user: user._id,
+                    },
+                ],
+                { session },
             );
         });
 
-        // Generate JWT after successful transaction
-        const token = jwt.sign(
-            {
-                userId: user._id,
-                email: user.email,
-            },
-            process.env.JWT_SECRET,
-            {
-                expiresIn: "24h",
-            }
-        );
+        // Generate Access Token
+        const accessToken = generateAccessToken(user);
 
-        // Set authentication cookie
-        res.cookie("token", token, {
-            httpOnly: true,
-            maxAge: 24 * 60 * 60 * 1000,
-            sameSite: isProd ? "none" : "lax",
-            secure: isProd,
+        // Generate Refresh Token
+        const refreshToken = generateRefreshToken();
+
+        // Hash Refresh Token
+        const refreshTokenHash = hashRefreshToken(refreshToken);
+
+        // Save Refresh Session
+        await sessionModel.create({
+            user: user._id,
+            refreshTokenHash,
+            expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
         });
 
-        res.status(201).json({
+        // Set Refresh Token Cookie
+        res.cookie("refreshToken", refreshToken, {
+            httpOnly: true,
+            secure: isProd,
+            sameSite: isProd ? "none" : "lax",
+            maxAge: 7 * 24 * 60 * 60 * 1000,
+            path: "/",
+        });
+
+        return res.status(201).json({
             message: "User registered successfully",
-            token,
+            accessToken,
             user: {
                 username: user.username,
                 email: user.email,
             },
         });
-
     } catch (error) {
-
-        // Handle duplicate key error
         if (error.code === 11000) {
             return res.status(409).json({
                 message: "Username or email already exists",
@@ -102,81 +136,94 @@ async function registerUser(req, res, next) {
         }
 
         next(error);
-
     } finally {
-        // Always close database session
         if (session) {
             await session.endSession();
         }
     }
 }
 
-
 // Login User
-async function loginUser(req, res) {
-    const { username, email, password } = req.body;
 
-    if (!username && !email) {
-        return res.status(400).json({
-            message: "Please provide either username or email",
-        });
-    }
+async function loginUser(req, res, next) {
+    try {
+        const { username, email, password } = req.body || {};
 
-    const normalizedUsername = username?.trim().toLowerCase();
-    const normalizedEmail = email?.trim().toLowerCase();
-
-    const user = await userModel.findOne({
-        $or: [
-            { username: normalizedUsername },
-            { email: normalizedEmail },
-        ],
-    }).select("+password");
-
-    if (!user) {
-        return res.status(401).json({
-            message: "Invalid Credentials",
-        });
-    }
-
-    const isPasswordValid = await bcrypt.compare(
-        password,
-        user.password
-    );
-
-    if (!isPasswordValid) {
-        return res.status(401).json({
-            message: "Invalid Credentials",
-        });
-    }
-
-    const token = jwt.sign(
-        {
-            userId: user._id,
-            email: user.email,
-        },
-        process.env.JWT_SECRET,
-        {
-            expiresIn: "24h",
+        if (
+            (!username && !email) ||
+            typeof password !== "string" ||
+            !password
+        ) {
+            return res.status(400).json({
+                message: "Username/email and password are required.",
+            });
         }
-    );
 
-    res.cookie("token", token, {
-        httpOnly: true,
-        maxAge: 24 * 60 * 60 * 1000,
-        sameSite: isProd ? "none" : "lax",
-        secure: isProd,
-    });
+        const normalizedUsername = username?.trim().toLowerCase();
+        const normalizedEmail = email?.trim().toLowerCase();
 
-    res.status(200).json({
-        message: "Login successful",
-        token,
-        user: {
-            username: user.username,
-            email: user.email,
-        },
-    });
+        const user = await userModel
+            .findOne({
+                $or: [
+                    ...(normalizedUsername
+                        ? [{ username: normalizedUsername }]
+                        : []),
+                    ...(normalizedEmail ? [{ email: normalizedEmail }] : []),
+                ],
+            })
+            .select("+password");
+
+        if (!user) {
+            return res.status(401).json({
+                message: "Invalid Credentials",
+            });
+        }
+
+        const isPasswordValid = await bcrypt.compare(password, user.password);
+
+        if (!isPasswordValid) {
+            return res.status(401).json({
+                message: "Invalid Credentials",
+            });
+        }
+
+        // Generate Access Token
+        const accessToken = generateAccessToken(user);
+
+        // Generate Refresh Token
+        const refreshToken = generateRefreshToken();
+
+        // Hash Refresh Token
+        const refreshTokenHash = hashRefreshToken(refreshToken);
+
+        // Create database session
+        const session = await sessionModel.create({
+            user: user._id,
+            refreshTokenHash,
+            expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+        });
+
+        // Set Refresh Token Cookie
+        res.cookie("refreshToken", refreshToken, {
+            httpOnly: true,
+            secure: isProd,
+            sameSite: isProd ? "none" : "lax",
+            maxAge: 7 * 24 * 60 * 60 * 1000,
+            path: "/",
+        });
+
+        return res.status(200).json({
+            message: "Login successful",
+            accessToken,
+            user: {
+                username: user.username,
+                email: user.email,
+            },
+        });
+    } catch (error) {
+        next(error);
+    }
 }
-
 
 // Logout User
 async function logoutUser(req, res) {
@@ -190,7 +237,6 @@ async function logoutUser(req, res) {
         message: "Logout successful",
     });
 }
-
 
 export default {
     registerUser,

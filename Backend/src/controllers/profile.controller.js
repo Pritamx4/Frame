@@ -10,8 +10,6 @@ const IMAGE_EXTENSIONS = {
     "image/webp": "webp",
 };
 
-const extension = IMAGE_EXTENSIONS[req.file.mimetype];
-
 async function getMyProfile(req, res) {
     try {
         const userId = req.userId;
@@ -186,6 +184,12 @@ async function updateAvatar(req, res) {
                 message: "No file uploaded.",
             });
         }
+        const extension = IMAGE_EXTENSIONS[req.file.mimetype];
+        if (!extension) {
+            return res.status(400).json({
+                message: "Only JPEG, PNG and WEBP images are allowed.",
+            });
+        }
         const userId = req.userId;
         const profile = await profileModel.findOne({
             user: userId,
@@ -250,6 +254,12 @@ async function updateBanner(req, res) {
         if (!req.file) {
             return res.status(400).json({
                 message: "No file uploaded.",
+            });
+        }
+        const extension = IMAGE_EXTENSIONS[req.file.mimetype];
+        if (!extension) {
+            return res.status(400).json({
+                message: "Only JPEG, PNG and WEBP images are allowed.",
             });
         }
         const userId = req.userId;
