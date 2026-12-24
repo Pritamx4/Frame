@@ -6,57 +6,10 @@ import { deleteFile } from "../services/storage.service.js";
 import bcrypt from "bcrypt";
 
 // ========================================
-// GET LOGGED-IN USER PROFILE
-// ========================================
-
-async function getUserProfile(req, res) {
-    try {
-        const userId = req.userId;
-
-        const profile = await profileModel
-            .findOne({ user: userId })
-            .populate("user", "username email");
-
-        if (!profile) {
-            return res.status(404).json({
-                message: "Profile not found",
-            });
-        }
-
-        if (!profile.user) {
-            return res.status(404).json({
-                message: "User not found",
-            });
-        }
-
-        const postCount = await postModel.countDocuments({
-            author: userId,
-        });
-
-        const { user: populatedUser, ...profileData } = profile.toObject();
-
-        return res.status(200).json({
-            message: "User profile retrieved successfully",
-            user: populatedUser,
-            profile: {
-                ...profileData,
-                posts: postCount,
-            },
-        });
-    } catch (error) {
-        console.error("getUserProfile error:", error);
-
-        return res.status(500).json({
-            message: "Failed to retrieve user profile",
-        });
-    }
-}
-
-// ========================================
 // UPDATE USER PROFILE
 // ========================================
 
-async function updateUserProfile(req, res) {
+async function updateUserAccount(req, res) {
     try {
         const userId = req.userId;
 
@@ -218,7 +171,7 @@ async function updateUserPassword(req, res) {
 // DELETE USER PROFILE / ACCOUNT
 // ========================================
 
-async function deleteUserProfile(req, res) {
+async function deleteUserAccount(req, res) {
     let session;
 
     try {
@@ -302,52 +255,11 @@ async function deleteUserProfile(req, res) {
 }
 
 // ========================================
-// GET USER BY USERNAME
-// ========================================
-
-async function getUserByUsername(req, res) {
-    try {
-        const { username } = req.params;
-
-        if (typeof username !== "string" || !username.trim()) {
-            return res.status(400).json({
-                message: "Username is required",
-            });
-        }
-
-        const user = await userModel
-            .findOne({
-                username: username.trim().toLowerCase(),
-            })
-            .select("username createdAt");
-
-        if (!user) {
-            return res.status(404).json({
-                message: "User not found",
-            });
-        }
-
-        return res.status(200).json({
-            message: "User retrieved successfully",
-            user,
-        });
-    } catch (error) {
-        console.error("getUserByUsername error:", error);
-
-        return res.status(500).json({
-            message: "Failed to retrieve user",
-        });
-    }
-}
-
-// ========================================
 // EXPORT CONTROLLERS
 // ========================================
 
 export default {
-    getUserProfile,
-    updateUserProfile,
+    updateUserAccount,
     updateUserPassword,
-    deleteUserProfile,
-    getUserByUsername,
+    deleteUserAccount,
 };

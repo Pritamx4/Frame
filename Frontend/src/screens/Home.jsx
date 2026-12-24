@@ -23,7 +23,7 @@ const Home = () => {
             navigate("/feed", { replace: true });
             return;
         }
-        axios.get(getApiUrl("/api/users/me"))
+        axios.get(getApiUrl("/api/profile/me"))
             .then((res) => {
                 if (res.status === 200 && res.data?.user) {
                     localStorage.setItem("isLoggedIn", "true");

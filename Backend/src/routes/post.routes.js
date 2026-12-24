@@ -19,13 +19,29 @@ const router = express.Router();
  *
  */
 
-router.post("/", authMiddleware.verifyJWT, uploadMiddleware.upload.single("image"), postController.createPost);
-router.get("/", postController.getAllPosts); //currently i add middleware,in future i will remove it
-router.get("/me/",authMiddleware.verifyJWT,postController.getPostsByUser,);
-router.get("/user/:username/",postController.getPostsByUsername,);
-router.get("/:id", postController.getPostById); //currently i add middleware,in future i will remove it
-router.patch("/:id", authMiddleware.verifyJWT, postController.updatePost);
-router.delete("/:id", authMiddleware.verifyJWT, postController.deletePost);
+router.post(
+    "/",
+    authMiddleware.verifyJWT,
+    uploadMiddleware.upload.single("image"),
+    postController.createPost,
+);
 
+// Get all posts
+router.get("/", postController.getAllPosts);
+
+// Get logged-in user's posts
+router.get("/me", authMiddleware.verifyJWT, postController.getPostsByUser);
+
+// Get posts by username
+router.get("/user/:username", postController.getPostsByUsername);
+
+// Get post by ID
+router.get("/:id", postController.getPostById);
+
+// Update post
+router.patch("/:id", authMiddleware.verifyJWT, postController.updatePost);
+
+// Delete post
+router.delete("/:id", authMiddleware.verifyJWT, postController.deletePost);
 
 export default router;

@@ -14,7 +14,9 @@ const Navigation = () => {
         let isMounted = true;
         const fetchUser = async () => {
             try {
-                const res = await axios.get(getApiUrl("/api/users/me"));
+                const res = await axios.get(getApiUrl("/api/profile/me"), {
+                    withCredentials: true,
+                });
                 if (isMounted && res.status === 200 && res.data?.user) {
                     setUser(res.data.user);
                     localStorage.setItem("isLoggedIn", "true");

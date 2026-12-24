@@ -11,7 +11,7 @@ const UserProfile = () => {
     useEffect(() => {
         const fetchUserProfile = async () => {
             try {
-                const response = await axios.get(getApiUrl("/api/users/me"));
+                const response = await axios.get(getApiUrl("/api/profile/me"));
                 setUser(response.data.user);
                 setProfile(response.data.profile);
             } catch (error) {

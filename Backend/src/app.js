@@ -4,6 +4,7 @@ import cookieParser from "cookie-parser";
 import authRoutes from "./routes/auth.routes.js";
 import userRoutes from "./routes/user.routes.js";
 import postRoutes from "./routes/post.routes.js";
+import profileRoutes from "./routes/profile.routes.js";
 
 const app = express();
 
@@ -44,6 +45,9 @@ app.use("/api/users", userRoutes);
 
 // post routes
 app.use("/api/posts", postRoutes);
+
+// profile routes
+app.use("/api/profile", profileRoutes);
 
 // Global Error Handler
 app.use((err, req, res, next) => {

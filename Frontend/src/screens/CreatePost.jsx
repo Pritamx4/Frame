@@ -13,7 +13,7 @@ const CreatePost = () => {
     const [authChecked, setAuthChecked] = useState(false);
 
     useEffect(() => {
-        axios.get(getApiUrl("/api/users/me"))
+        axios.get(getApiUrl("/api/profile/me") ,{withCredentials : true})
             .then(() => setAuthChecked(true))
             .catch(() => navigate("/auth?tab=login", { replace: true }));
     }, [navigate]);
