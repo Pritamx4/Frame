@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { getApiUrl } from "../config/api";
 import Loading from "../components/Loading";
 import ImageUploadZone from "../components/create-post/ImageUploadZone";
+import AuthDecorations from "../components/auth/AuthDecorations";
 
 const CreatePost = () => {
   const navigate = useNavigate();
@@ -107,9 +108,17 @@ const CreatePost = () => {
         alignItems: "center",
         justifyContent: "center",
         padding: "40px 20px",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ width: "100%", maxWidth: 480 }}>
+      <div
+        className="pointer-events-none"
+        style={{ position: "absolute", inset: 0 }}
+      >
+        <AuthDecorations />
+      </div>
+      <div style={{ width: "100%", maxWidth: 480, position: "relative", zIndex: 10 }}>
         {/* Header */}
         <div style={{ marginBottom: 28 }}>
           <div

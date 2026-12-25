@@ -6,6 +6,7 @@ import BrandIcon from "../components/BrandIcon";
 import Loading from "../components/Loading";
 import PostCard from "../components/posts/PostCard";
 import StudioEmptyState from "../components/illustrations/StudioEmptyState";
+import SearchBar from "../components/search/SearchBar";
 
 // Dynamic editorial Bento pattern (36 distinct rhythms before repeating, ~5-6 viewport scroll cycles)
 const BENTO_CYCLE = [
@@ -90,6 +91,7 @@ const Feed = () => {
   const [menuOpenId, setMenuOpenId] = useState(null);
   const [updatePostId, setUpdatePostId] = useState(null);
   const [updatedCaptions, setUpdatedCaptions] = useState("");
+  const [searchTerm, setSearchTerm] = useState("");
 
   // Get the currently logged-in user so action buttons appear only on their posts.
   useEffect(() => {
@@ -157,16 +159,62 @@ const Feed = () => {
   const ROW_HEIGHT = isMobile ? 140 : 210;
 
   const isLoggedIn = localStorage.getItem("isLoggedIn") === "true";
+  const normalizedSearchTerm = searchTerm.trim().toLowerCase();
+  const filteredPosts = normalizedSearchTerm
+    ? posts.filter((post) => {
+        const caption = String(post.caption || "").toLowerCase();
+        const authorName = String(
+          getAuthorName(post.author || post.user),
+        ).toLowerCase();
+        return (
+          caption.includes(normalizedSearchTerm) ||
+          authorName.includes(normalizedSearchTerm)
+        );
+      })
+    : posts;
+  const hasSearchQuery = normalizedSearchTerm.length > 0;
+  const isStudioEmpty =
+    !isLoading &&
+    !error &&
+    !hasSearchQuery &&
+    filteredPosts.length === 0;
 
   return (
     <main
       style={{
-        minHeight: "100vh",
+        minHeight: isStudioEmpty
+          ? isMobile
+            ? "calc(100vh - 64px)"
+            : "100vh"
+          : "100vh",
+        height: isStudioEmpty
+          ? isMobile
+            ? "calc(100dvh - 64px)"
+            : "100dvh"
+          : undefined,
+        boxSizing: isStudioEmpty ? "border-box" : undefined,
+        display: isStudioEmpty ? "flex" : undefined,
+        flexDirection: isStudioEmpty ? "column" : undefined,
+        overflow: isStudioEmpty ? "hidden" : undefined,
         backgroundColor: "#0A0A0A",
         padding: isMobile ? "24px 16px 48px" : "28px 32px 56px",
       }}
     >
-      <div style={{ maxWidth: "1380px", margin: "0 auto" }}>
+      <div
+        style={{
+          maxWidth: "1380px",
+          margin: "0 auto",
+          ...(isStudioEmpty
+            ? {
+                width: "100%",
+                flex: 1,
+                display: "flex",
+                flexDirection: "column",
+                minHeight: 0,
+              }
+            : {}),
+        }}
+      >
         {/* ── TOP EDITORIAL HEADER ── */}
         <div
           style={{
@@ -174,6 +222,7 @@ const Feed = () => {
             paddingBottom: 18,
             borderBottom: "1px solid #1A1A1A",
             display: "flex",
+            flexShrink: isStudioEmpty ? 0 : undefined,
             alignItems: "center",
             justifyContent: "space-between",
             flexWrap: "wrap",
@@ -214,8 +263,10 @@ const Feed = () => {
               display: "flex",
               alignItems: "center",
               gap: 12,
+              flexWrap: "wrap",
             }}
           >
+            <SearchBar value={searchTerm} onChange={setSearchTerm} />
             <span
               style={{
                 fontSize: 10,
@@ -228,7 +279,7 @@ const Feed = () => {
                 borderRadius: 0,
               }}
             >
-              {posts.length} {posts.length === 1 ? "EXPOSURE" : "EXPOSURES"}
+              {filteredPosts.length} {filteredPosts.length === 1 ? "EXPOSURE" : "EXPOSURES"}
             </span>
 
             {isLoggedIn ? (
@@ -314,12 +365,12 @@ const Feed = () => {
         )}
 
         {/* ── STITCH BENTO GALLERY HERO (Curator Spotlight) ── */}
-        {!isLoading && !error && posts.length > 0 && (
+        {!isLoading && !error && filteredPosts.length > 0 && (
           <section style={{ marginBottom: 40 }}>
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: isMobile ? "1fr" : posts.length >= 2 ? "7fr 5fr" : "1fr",
+                gridTemplateColumns: isMobile ? "1fr" : filteredPosts.length >= 2 ? "7fr 5fr" : "1fr",
                 gap: 12,
                 minHeight: isMobile ? "auto" : "360px",
               }}
@@ -344,8 +395,8 @@ const Feed = () => {
                 }}
               >
                 <img
-                  src={posts[0].image}
-                  alt={posts[0].caption || "Featured Spotlight"}
+                  src={filteredPosts[0].image}
+                  alt={filteredPosts[0].caption || "Featured Spotlight"}
                   style={{
                     width: "100%",
                     height: "100%",
@@ -420,7 +471,7 @@ const Feed = () => {
                       lineHeight: 1.3,
                     }}
                   >
-                    {posts[0].caption || "Featured Composition"}
+                    {filteredPosts[0].caption || "Featured Composition"}
                   </h2>
                   <div
                     style={{
@@ -445,7 +496,7 @@ const Feed = () => {
                         color: "#EDEDED",
                       }}
                     >
-                      {getAuthorInitial(posts[0].author)}
+                      {getAuthorInitial(filteredPosts[0].author)}
                     </div>
                     <span
                       style={{
@@ -454,14 +505,14 @@ const Feed = () => {
                         color: "#AAAAAA",
                       }}
                     >
-                      Captured by @{getAuthorName(posts[0].author)}
+                      Captured by @{getAuthorName(filteredPosts[0].author)}
                     </span>
                   </div>
                 </div>
               </div>
 
               {/* Secondary Companion Panel (posts[1] or Manifesto Box) */}
-              {posts.length >= 2 ? (
+              {filteredPosts.length >= 2 ? (
                 <div
                   style={{
                     display: "flex",
@@ -491,8 +542,10 @@ const Feed = () => {
                     }}
                   >
                     <img
-                      src={posts[1].image}
-                      alt={posts[1].caption || "Archive spotlight"}
+                      src={filteredPosts[1].image}
+                      alt={
+                        filteredPosts[1].caption || "Archive spotlight"
+                      }
                       style={{
                         width: "100%",
                         height: "100%",
@@ -541,7 +594,7 @@ const Feed = () => {
                           fontWeight: 600,
                         }}
                       >
-                        {posts[1].caption || "Secondary Exhibition"}
+                        {filteredPosts[1].caption || "Secondary Exhibition"}
                       </p>
                       <span
                         style={{
@@ -552,13 +605,13 @@ const Feed = () => {
                           marginTop: 2,
                         }}
                       >
-                        @{getAuthorName(posts[1].author)}
+                        @{getAuthorName(filteredPosts[1].author)}
                       </span>
                     </div>
                   </div>
 
                   {/* Third Card or Manifesto Card */}
-                  {posts.length >= 3 ? (
+                  {filteredPosts.length >= 3 ? (
                     <div
                       style={{
                         flex: 1,
@@ -579,8 +632,10 @@ const Feed = () => {
                       }}
                     >
                       <img
-                        src={posts[2].image}
-                        alt={posts[2].caption || "Archive spotlight"}
+                        src={filteredPosts[2].image}
+                        alt={
+                          filteredPosts[2].caption || "Archive spotlight"
+                        }
                         style={{
                           width: "100%",
                           height: "100%",
@@ -629,7 +684,7 @@ const Feed = () => {
                             fontWeight: 600,
                           }}
                         >
-                          {posts[2].caption || "Tertiary Exhibition"}
+                          {filteredPosts[2].caption || "Tertiary Exhibition"}
                         </p>
                       </div>
                     </div>
@@ -685,7 +740,7 @@ const Feed = () => {
         )}
 
         {/* ── CONTINUOUS BENTO FEED SECTION ── */}
-        {!isLoading && !error && posts.length > 0 && (
+        {!isLoading && !error && filteredPosts.length > 0 && (
           <div>
             {/* Section Divider Bar */}
             <div
@@ -734,7 +789,7 @@ const Feed = () => {
                   color: "#555555",
                 }}
               >
-                ALL ARCHIVED WORKS ({posts.length})
+                ALL ARCHIVED WORKS ({filteredPosts.length})
               </span>
             </div>
 
@@ -748,7 +803,7 @@ const Feed = () => {
                 gap: 10,
               }}
             >
-              {posts.map((post, index) => {
+              {filteredPosts.map((post, index) => {
                 const currentUserId = currentUser?._id || currentUser?.id;
                 const postAuthorId = getAuthorId(post.author || post.user);
                 const isOwnPost = Boolean(
@@ -791,7 +846,34 @@ const Feed = () => {
         )}
 
         {/* ── VS-CODE STYLE SCATTERED WORKBENCH EMPTY STATE ── */}
-        {!isLoading && !error && posts.length === 0 && <StudioEmptyState isLoggedIn={isLoggedIn} />}
+        {!isLoading &&
+          !error &&
+          hasSearchQuery &&
+          filteredPosts.length === 0 && (
+            <p
+              style={{
+                padding: "48px 12px",
+                textAlign: "center",
+                fontSize: 11,
+                fontFamily: "monospace",
+                textTransform: "uppercase",
+                letterSpacing: "0.12em",
+                color: "#666666",
+              }}
+            >
+              No works match "{searchTerm.trim()}"
+            </p>
+          )}
+
+        {!isLoading &&
+          !error &&
+          !hasSearchQuery &&
+          filteredPosts.length === 0 && (
+            <StudioEmptyState
+              isLoggedIn={isLoggedIn}
+              style={{ flex: 1, minHeight: 0 }}
+            />
+          )}
       </div>
     </main>
   );

@@ -1,5 +1,18 @@
 @import "tailwindcss";
 
+html,
+body,
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+*::-webkit-scrollbar {
+  display: none;
+}
+
 @layer base {
   :root {
     /* Render.com style: Neo-grotesque Swiss UI (PP Neue Montreal vibe) + Geometric display + Precision Mono */
