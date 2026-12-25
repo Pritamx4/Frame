@@ -242,7 +242,7 @@ const Feed = () => {
                 marginBottom: 4,
               }}
             >
-              Curated Exhibition & Visual Archive
+              {filteredPosts.length} {filteredPosts.length === 1 ? "SHOT" : "SHOTS"}
             </span>
             <h1
               className="font-masthead"
@@ -253,7 +253,7 @@ const Feed = () => {
                 lineHeight: 1.1,
               }}
             >
-              The Visual Archive
+              Still & Raw
             </h1>
           </div>
 
@@ -267,20 +267,6 @@ const Feed = () => {
             }}
           >
             <SearchBar value={searchTerm} onChange={setSearchTerm} />
-            <span
-              style={{
-                fontSize: 10,
-                fontFamily: "monospace",
-                textTransform: "uppercase",
-                letterSpacing: "0.1em",
-                color: "#555555",
-                padding: "6px 10px",
-                border: "1px solid #1C1C1C",
-                borderRadius: 0,
-              }}
-            >
-              {filteredPosts.length} {filteredPosts.length === 1 ? "EXPOSURE" : "EXPOSURES"}
-            </span>
 
             {isLoggedIn ? (
               <Link
@@ -320,25 +306,21 @@ const Feed = () => {
             ) : (
               <Link
                 to="/auth?tab=login"
+                className="h-9 bg-[#EDEDED] text-[#0A0A0A] hover:bg-white"
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
                   gap: 6,
-                  padding: "8px 14px",
+                  padding: "0 14px",
                   borderRadius: 0,
                   fontSize: 11,
                   fontWeight: 600,
                   fontFamily: "monospace",
                   letterSpacing: "0.08em",
                   textTransform: "uppercase",
-                  backgroundColor: "#141414",
-                  border: "1px solid #242424",
-                  color: "#EDEDED",
                   textDecoration: "none",
                   transition: "all 0.15s ease",
                 }}
-                onMouseEnter={(e) => (e.currentTarget.style.borderColor = "#444444")}
-                onMouseLeave={(e) => (e.currentTarget.style.borderColor = "#242424")}
               >
                 <span>Sign In to Upload</span>
               </Link>

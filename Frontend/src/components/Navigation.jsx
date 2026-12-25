@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { getApiUrl } from "../config/api";
 import BrandIcon from "./BrandIcon";
+import FrameWordmark from "./FrameWordmark";
 import NavItem from "./navigation/NavItem";
 
 const Navigation = () => {
@@ -68,7 +69,7 @@ const Navigation = () => {
         {/* Top Section */}
         <div className="flex flex-col p-5 w-full">
           {/* Brand Header — Borderless, Larger Free-standing Icon, Non-redirecting */}
-          <div className="flex items-center gap-3.5 mb-8 px-1 py-1 select-none">
+          <div className="flex items-center gap-3 mb-8 px-1 py-1 select-none">
             <div
               style={{
                 color: "#EDEDED",
@@ -78,14 +79,12 @@ const Navigation = () => {
                 flexShrink: 0,
               }}
             >
-              <BrandIcon size={34} strokeWidth={1.6} />
+              <BrandIcon size={38} strokeWidth={1.6} />
             </div>
             <div className="flex flex-col">
-              <span className="font-bold text-base tracking-tight leading-tight text-[#EDEDED]">
-                Frame
-              </span>
-              <span className="text-[9px] font-mono uppercase tracking-widest text-[#555555] mt-0.5">
-                Visual Archive
+              <FrameWordmark height={12} className="-ml-2 text-[#EDEDED]" />
+              <span className="text-[8px] font-mono uppercase tracking-[0.18em] text-[#555555] mt-1">
+                Visual Feed
               </span>
             </div>
           </div>

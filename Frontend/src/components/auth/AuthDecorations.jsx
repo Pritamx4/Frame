@@ -223,7 +223,7 @@ const createScatteredLayout = () => {
             ((candidate.top - placed.top) * height) / 100,
           );
           const minimumDistance =
-            (candidate.size + placed.size) / Math.SQRT2 + 8;
+            (candidate.size + placed.size) / 2 + 8;
           return distance >= minimumDistance;
         });
 
