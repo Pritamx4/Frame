@@ -29,6 +29,133 @@ function hashRefreshToken(token) {
     return crypto.createHash("sha256").update(token).digest("hex");
 }
 
+async function refreshAccessToken(req, res, next) {
+    let dbSession;
+
+    try {
+        // 1. Get refresh token from HTTP-only cookie
+        const refreshToken = req.cookies?.refreshToken;
+
+        if (!refreshToken) {
+            return res.status(401).json({
+                message: "Refresh token required.",
+            });
+        }
+
+        // 2. Hash the received refresh token
+        const refreshTokenHash = hashRefreshToken(refreshToken);
+
+        dbSession = await mongoose.startSession();
+
+        const result = await dbSession.withTransaction(async () => {
+            // 3. Find the existing session
+            const oldSession = await sessionModel
+                .findOne({ refreshTokenHash })
+                .session(dbSession);
+
+            if (
+                !oldSession ||
+                oldSession.revokedAt ||
+                oldSession.expiresAt <= new Date()
+            ) {
+                return null;
+            }
+
+            // 4. Revoke old session atomically
+            const revoked = await sessionModel.updateOne(
+                {
+                    _id: oldSession._id,
+                    revokedAt: null,
+                    expiresAt: { $gt: new Date() },
+                },
+                {
+                    $set: {
+                        revokedAt: new Date(),
+                    },
+                },
+                { session: dbSession },
+            );
+
+            if (revoked.modifiedCount !== 1) {
+                return null;
+            }
+
+            // 5. Find the user
+            const user = await userModel
+                .findById(oldSession.user)
+                .session(dbSession);
+
+            if (!user) {
+                return null;
+            }
+
+            // 6. Generate a new refresh token
+            const newRefreshToken = generateRefreshToken();
+
+            const newRefreshTokenHash = hashRefreshToken(newRefreshToken);
+
+            // 7. Create new session
+            const [newSession] = await sessionModel.create(
+                [
+                    {
+                        user: user._id,
+                        refreshTokenHash: newRefreshTokenHash,
+                        expiresAt: new Date(
+                            Date.now() + 7 * 24 * 60 * 60 * 1000,
+                        ),
+                    },
+                ],
+                { session: dbSession },
+            );
+
+            // 8. Link old session with new session
+            await sessionModel.updateOne(
+                { _id: oldSession._id },
+                {
+                    $set: {
+                        replacedBySession: newSession._id,
+                    },
+                },
+                { session: dbSession },
+            );
+
+            return {
+                user,
+                newRefreshToken,
+            };
+        });
+
+        if (!result) {
+            return res.status(401).json({
+                message: "Invalid or expired refresh token.",
+            });
+        }
+
+        // 9. Generate new access token
+        const accessToken = generateAccessToken(result.user);
+
+        // 10. Set new refresh token cookie
+        res.cookie("refreshToken", result.newRefreshToken, {
+            httpOnly: true,
+            secure: isProd,
+            sameSite: isProd ? "none" : "lax",
+            maxAge: 7 * 24 * 60 * 60 * 1000,
+            path: "/",
+        });
+
+        return res.status(200).json({
+            message: "Token refreshed successfully.",
+            accessToken,
+        });
+    } catch (error) {
+        next(error);
+    } finally {
+        if (dbSession) {
+            await dbSession.endSession();
+        }
+    }
+}
+
 // Register User
 
 async function registerUser(req, res, next) {
@@ -150,12 +277,14 @@ async function loginUser(req, res, next) {
         const { username, email, password } = req.body || {};
 
         if (
-            (!username && !email) ||
+            (username !== undefined && typeof username !== "string") ||
+            (email !== undefined && typeof email !== "string") ||
+            (!username?.trim() && !email?.trim()) ||
             typeof password !== "string" ||
             !password
         ) {
             return res.status(400).json({
-                message: "Username/email and password are required.",
+                message: "Valid username/email and password are required.",
             });
         }
 
@@ -226,20 +355,45 @@ async function loginUser(req, res, next) {
 }
 
 // Logout User
-async function logoutUser(req, res) {
-    res.clearCookie("token", {
-        httpOnly: true,
-        sameSite: isProd ? "none" : "lax",
-        secure: isProd,
-    });
 
-    res.status(200).json({
-        message: "Logout successful",
-    });
+async function logoutUser(req, res, next) {
+    try {
+        const refreshToken = req.cookies?.refreshToken;
+
+        if (refreshToken) {
+            const refreshTokenHash = hashRefreshToken(refreshToken);
+
+            await sessionModel.updateOne(
+                {
+                    refreshTokenHash,
+                    revokedAt: null,
+                },
+                {
+                    $set: {
+                        revokedAt: new Date(),
+                    },
+                },
+            );
+        }
+
+        res.clearCookie("refreshToken", {
+            httpOnly: true,
+            secure: isProd,
+            sameSite: isProd ? "none" : "lax",
+            path: "/",
+        });
+
+        return res.status(200).json({
+            message: "Logout successful.",
+        });
+    } catch (error) {
+        next(error);
+    }
 }
 
 export default {
     registerUser,
     loginUser,
     logoutUser,
+    refreshAccessToken,
 };

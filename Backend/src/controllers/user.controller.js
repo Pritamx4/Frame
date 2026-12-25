@@ -3,6 +3,7 @@ import userModel from "../models/user.model.js";
 import postModel from "../models/post.model.js";
 import profileModel from "../models/profile.model.js";
 import { deleteFile } from "../services/storage.service.js";
+import sessionModel from "../models/session.model.js";
 import bcrypt from "bcrypt";
 
 // ========================================
@@ -224,7 +225,18 @@ async function updateUserPassword(req, res) {
 
         // Password hashing happens in the User model pre-save hook.
         await user.save();
-
+        // Revoke all refresh sessions of this user
+        await sessionModel.updateMany(
+            {
+                user: user._id,
+                revokedAt: null,
+            },
+            {
+                $set: {
+                    revokedAt: new Date(),
+                },
+            },
+        );
         return res.status(200).json({
             message: "Password updated successfully",
         });
@@ -287,6 +299,7 @@ async function deleteUserAccount(req, res) {
             // Delete database records
             await postModel.deleteMany({ author: userId }, { session });
             await profileModel.deleteOne({ user: userId }, { session });
+            await sessionModel.deleteMany({ user: userId }, { session });
             await userModel.deleteOne({ _id: userId }, { session });
             // Remove duplicate file IDs
             return [...new Set(fileIds)];
