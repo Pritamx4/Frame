@@ -7,6 +7,7 @@ import bcrypt from "bcrypt";
 import crypto from "crypto";
 
 const isProd = process.env.NODE_ENV === "production";
+const tokenFamily = crypto.randomUUID();
 
 function generateAccessToken(user) {
     return jwt.sign(
@@ -42,26 +43,46 @@ async function refreshAccessToken(req, res, next) {
             });
         }
 
-        // 2. Hash the received refresh token
+        // 2. Hash received refresh token
         const refreshTokenHash = hashRefreshToken(refreshToken);
 
         dbSession = await mongoose.startSession();
 
         const result = await dbSession.withTransaction(async () => {
-            // 3. Find the existing session
+            // 3. Find existing session
             const oldSession = await sessionModel
                 .findOne({ refreshTokenHash })
                 .session(dbSession);
 
-            if (
-                !oldSession ||
-                oldSession.revokedAt ||
-                oldSession.expiresAt <= new Date()
-            ) {
-                return null;
+            if (!oldSession) {
+                return { invalid: true };
             }
 
-            // 4. Revoke old session atomically
+            // 4. Detect refresh token reuse
+            if (oldSession.revokedAt) {
+                await sessionModel.updateMany(
+                    {
+                        user: oldSession.user,
+                        tokenFamily: oldSession.tokenFamily,
+                        revokedAt: null,
+                    },
+                    {
+                        $set: {
+                            revokedAt: new Date(),
+                        },
+                    },
+                    { session: dbSession },
+                );
+
+                return { reuseDetected: true };
+            }
+
+            // 5. Check expiration
+            if (oldSession.expiresAt <= new Date()) {
+                return { invalid: true };
+            }
+
+            // 6. Revoke old session atomically
             const revoked = await sessionModel.updateOne(
                 {
                     _id: oldSession._id,
@@ -77,29 +98,30 @@ async function refreshAccessToken(req, res, next) {
             );
 
             if (revoked.modifiedCount !== 1) {
-                return null;
+                return { invalid: true };
             }
 
-            // 5. Find the user
+            // 7. Find user
             const user = await userModel
                 .findById(oldSession.user)
                 .session(dbSession);
 
             if (!user) {
-                return null;
+                return { invalid: true };
             }
 
-            // 6. Generate a new refresh token
+            // 8. Generate new refresh token
             const newRefreshToken = generateRefreshToken();
 
             const newRefreshTokenHash = hashRefreshToken(newRefreshToken);
 
-            // 7. Create new session
+            // 9. Create new session in same token family
             const [newSession] = await sessionModel.create(
                 [
                     {
                         user: user._id,
                         refreshTokenHash: newRefreshTokenHash,
+                        tokenFamily: oldSession.tokenFamily,
                         expiresAt: new Date(
                             Date.now() + 7 * 24 * 60 * 60 * 1000,
                         ),
@@ -108,7 +130,7 @@ async function refreshAccessToken(req, res, next) {
                 { session: dbSession },
             );
 
-            // 8. Link old session with new session
+            // 10. Link old session to new session
             await sessionModel.updateOne(
                 { _id: oldSession._id },
                 {
@@ -125,16 +147,17 @@ async function refreshAccessToken(req, res, next) {
             };
         });
 
-        if (!result) {
+        // 11. Handle invalid or reused token
+        if (!result || result.invalid || result.reuseDetected) {
             return res.status(401).json({
                 message: "Invalid or expired refresh token.",
             });
         }
 
-        // 9. Generate new access token
+        // 12. Generate new access token
         const accessToken = generateAccessToken(result.user);
 
-        // 10. Set new refresh token cookie
+        // 13. Set rotated refresh token cookie
         res.cookie("refreshToken", result.newRefreshToken, {
             httpOnly: true,
             secure: isProd,
@@ -157,7 +180,6 @@ async function refreshAccessToken(req, res, next) {
 }
 
 // Register User
-
 async function registerUser(req, res, next) {
     const { username, email, password } = req.body || {};
 
@@ -196,9 +218,17 @@ async function registerUser(req, res, next) {
             });
         }
 
+        // Generate tokens before transaction
+        const refreshToken = generateRefreshToken();
+        const refreshTokenHash = hashRefreshToken(refreshToken);
+        const tokenFamily = crypto.randomUUID();
+
+        const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+
         let user;
 
         await session.withTransaction(async () => {
+            // 1. Create User
             const [newUser] = await userModel.create(
                 [
                     {
@@ -212,6 +242,7 @@ async function registerUser(req, res, next) {
 
             user = newUser;
 
+            // 2. Create Profile
             await Profile.create(
                 [
                     {
@@ -220,25 +251,25 @@ async function registerUser(req, res, next) {
                 ],
                 { session },
             );
+
+            // 3. Create Refresh Session
+            await sessionModel.create(
+                [
+                    {
+                        user: user._id,
+                        refreshTokenHash,
+                        tokenFamily,
+                        expiresAt,
+                    },
+                ],
+                { session },
+            );
         });
 
-        // Generate Access Token
+        // Transaction successfully committed
+
         const accessToken = generateAccessToken(user);
 
-        // Generate Refresh Token
-        const refreshToken = generateRefreshToken();
-
-        // Hash Refresh Token
-        const refreshTokenHash = hashRefreshToken(refreshToken);
-
-        // Save Refresh Session
-        await sessionModel.create({
-            user: user._id,
-            refreshTokenHash,
-            expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-        });
-
-        // Set Refresh Token Cookie
         res.cookie("refreshToken", refreshToken, {
             httpOnly: true,
             secure: isProd,
@@ -271,14 +302,13 @@ async function registerUser(req, res, next) {
 }
 
 // Login User
-
 async function loginUser(req, res, next) {
     try {
         const { username, email, password } = req.body || {};
 
         if (
-            (username !== undefined && typeof username !== "string") ||
-            (email !== undefined && typeof email !== "string") ||
+            (username != null && typeof username !== "string") ||
+            (email != null && typeof email !== "string") ||
             (!username?.trim() && !email?.trim()) ||
             typeof password !== "string" ||
             !password
@@ -318,18 +348,22 @@ async function loginUser(req, res, next) {
 
         // Generate Access Token
         const accessToken = generateAccessToken(user);
-
         // Generate Refresh Token
         const refreshToken = generateRefreshToken();
+        const tokenFamily = crypto.randomUUID();
 
         // Hash Refresh Token
         const refreshTokenHash = hashRefreshToken(refreshToken);
 
+        // Set common expiry
+        const refreshTokenExpiry = 7 * 24 * 60 * 60 * 1000;
+
         // Create database session
-        const session = await sessionModel.create({
+        await sessionModel.create({
             user: user._id,
             refreshTokenHash,
-            expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+            tokenFamily,
+            expiresAt: new Date(Date.now() + refreshTokenExpiry),
         });
 
         // Set Refresh Token Cookie
@@ -337,7 +371,7 @@ async function loginUser(req, res, next) {
             httpOnly: true,
             secure: isProd,
             sameSite: isProd ? "none" : "lax",
-            maxAge: 7 * 24 * 60 * 60 * 1000,
+            maxAge: refreshTokenExpiry,
             path: "/",
         });
 

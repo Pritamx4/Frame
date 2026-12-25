@@ -23,7 +23,11 @@ const sessionSchema = new mongoose.Schema(
             type: Date,
             default: null,
         },
-
+        tokenFamily: {
+            type: String,
+            required: true,
+            index: true,
+        },
         replacedBySession: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "sessions",

@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
+
 import authRoutes from "./routes/auth.routes.js";
 import userRoutes from "./routes/user.routes.js";
 import postRoutes from "./routes/post.routes.js";
@@ -8,53 +9,65 @@ import profileRoutes from "./routes/profile.routes.js";
 
 const app = express();
 
+// Allowed frontend origins
+const allowedOrigins = ["http://localhost:5173"];
+
 app.use(
     cors({
         origin: (origin, callback) => {
-            // Allow all origins (local network mobile IPs, vercel, render, localhost) with credentials
-            callback(null, true);
+            // Allow requests without Origin (e.g. Postman)
+            if (!origin) {
+                return callback(null, true);
+            }
+
+            if (allowedOrigins.includes(origin)) {
+                return callback(null, true);
+            }
+
+            return callback(null, false);
         },
-        credentials: true, // Cookie/JWT session allow karne ke liye
-    })
+        credentials: true,
+    }),
 );
+
+// Body and cookie parsers
 app.use(express.json());
 app.use(cookieParser());
 
-// post APIs
-
+// Health checks
 app.get("/", (req, res) => {
-    res.status(200).json({ message: "Post API is running" });
+    res.status(200).json({
+        message: "Post API is running",
+    });
 });
 
 app.get("/health", (req, res) => {
-    res.status(200).json({ status: "ok" });
+    res.status(200).json({
+        status: "ok",
+    });
 });
 
-/**
- * API route prefixes:
- * /api/auth -> register, login, logout
- * /api/users -> me, password, username
- * /api/posts -> CRUD posts
- */
-
-// auth routes
+// API routes
 app.use("/api/auth", authRoutes);
-
-// user routes
 app.use("/api/users", userRoutes);
-
-// post routes
 app.use("/api/posts", postRoutes);
-
-// profile routes
 app.use("/api/profile", profileRoutes);
 
 // Global Error Handler
 app.use((err, req, res, next) => {
     console.error("Global Error Handler:", err.stack || err);
+
+    if (res.headersSent) {
+        return next(err);
+    }
+
     const statusCode = err.status || err.statusCode || 500;
-    res.status(statusCode).json({
-        message: err.message || "Internal Server Error",
+
+    return res.status(statusCode).json({
+        message:
+            statusCode >= 500
+                ? "Internal Server Error"
+                : err.message || "Request failed",
     });
 });
 
