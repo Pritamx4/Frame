@@ -9,8 +9,15 @@ import profileRoutes from "./routes/profile.routes.js";
 
 const app = express();
 
-// Allowed frontend origins
-const allowedOrigins = ["http://localhost:5173"];
+// Allow the configured frontend origin(s) and local development.
+const allowedOrigins = (process.env.FRONTEND_URL || "")
+    .split(",")
+    .map((origin) => origin.trim().replace(/\/+$/, ""))
+    .filter(Boolean);
+
+if (process.env.NODE_ENV !== "production") {
+    allowedOrigins.push("http://localhost:5173");
+}
 
 app.use(
     cors({
@@ -33,6 +40,21 @@ app.use(
 // Body and cookie parsers
 app.use(express.json());
 app.use(cookieParser());
+
+app.use((req, res, next) => {
+    const origin = req.get("origin");
+    const isUnsafeMethod = ["POST", "PUT", "PATCH", "DELETE"].includes(
+        req.method,
+    );
+
+    if (origin && isUnsafeMethod && !allowedOrigins.includes(origin)) {
+        return res.status(403).json({
+            message: "Origin not allowed.",
+        });
+    }
+
+    return next();
+});
 
 // Health checks
 app.get("/", (req, res) => {
