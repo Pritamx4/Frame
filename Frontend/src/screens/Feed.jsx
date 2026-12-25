@@ -58,7 +58,6 @@ const getBentoSpan = (index) => {
     return BENTO_CYCLE[index % BENTO_CYCLE.length];
 };
 
-
 const getAuthorName = (author) => {
     if (!author) return "curator";
     if (typeof author === "string") return author;
@@ -73,13 +72,34 @@ const getAuthorInitial = (author) => {
     return name ? name.charAt(0).toUpperCase() : "C";
 };
 
+// Supports both populated author objects and plain author ID strings.
+const getAuthorId = (author) => {
+    if (!author) return null;
+    if (typeof author === "string") return author;
+    if (typeof author === "object") return author._id || author.id || null;
+    return null;
+};
+
 const Feed = () => {
     const [posts, setPosts] = useState([]);
+    const [currentUser, setCurrentUser] = useState(null);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState(null);
     const [menuOpenId, setMenuOpenId] = useState(null);
     const [updatePostId, setUpdatePostId] = useState(null);
     const [updatedCaptions, setUpdatedCaptions] = useState("");
+
+    // Get the currently logged-in user so action buttons appear only on their posts.
+    useEffect(() => {
+        axios
+            .get(getApiUrl("/api/profile/me"))
+            .then((res) => {
+                setCurrentUser(res.data?.user || null);
+            })
+            .catch(() => {
+                setCurrentUser(null);
+            });
+    }, []);
 
     useEffect(() => {
         axios
@@ -88,8 +108,8 @@ const Feed = () => {
                 const data = Array.isArray(res.data?.posts)
                     ? res.data.posts
                     : Array.isArray(res.data)
-                    ? res.data
-                    : [];
+                      ? res.data
+                      : [];
                 setPosts(data);
                 setIsLoading(false);
             })
@@ -111,8 +131,14 @@ const Feed = () => {
 
     const handleUpdate = async (_id) => {
         try {
-            await axios.patch(getApiUrl(`/api/posts/${_id}`), { caption: updatedCaptions });
-            setPosts((prev) => prev.map((p) => (p._id === _id ? { ...p, caption: updatedCaptions } : p)));
+            await axios.patch(getApiUrl(`/api/posts/${_id}`), {
+                caption: updatedCaptions,
+            });
+            setPosts((prev) =>
+                prev.map((p) =>
+                    p._id === _id ? { ...p, caption: updatedCaptions } : p,
+                ),
+            );
             setUpdatePostId(null);
             setUpdatedCaptions("");
             setMenuOpenId(null);
@@ -185,7 +211,13 @@ const Feed = () => {
                     </div>
 
                     {/* Right-Side Actions (At exact horizontal level) */}
-                    <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                    <div
+                        style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 12,
+                        }}
+                    >
                         <span
                             style={{
                                 fontSize: 10,
@@ -198,7 +230,8 @@ const Feed = () => {
                                 borderRadius: 0,
                             }}
                         >
-                            {posts.length} {posts.length === 1 ? "EXPOSURE" : "EXPOSURES"}
+                            {posts.length}{" "}
+                            {posts.length === 1 ? "EXPOSURE" : "EXPOSURES"}
                         </span>
 
                         {isLoggedIn ? (
@@ -220,10 +253,23 @@ const Feed = () => {
                                     textDecoration: "none",
                                     transition: "all 0.15s ease",
                                 }}
-                                onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#FFFFFF")}
-                                onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "#EDEDED")}
+                                onMouseEnter={(e) =>
+                                    (e.currentTarget.style.backgroundColor =
+                                        "#FFFFFF")
+                                }
+                                onMouseLeave={(e) =>
+                                    (e.currentTarget.style.backgroundColor =
+                                        "#EDEDED")
+                                }
                             >
-                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                                <svg
+                                    width="12"
+                                    height="12"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2.5"
+                                >
                                     <line x1="12" y1="5" x2="12" y2="19" />
                                     <line x1="5" y1="12" x2="19" y2="12" />
                                 </svg>
@@ -249,8 +295,14 @@ const Feed = () => {
                                     textDecoration: "none",
                                     transition: "all 0.15s ease",
                                 }}
-                                onMouseEnter={(e) => (e.currentTarget.style.borderColor = "#444444")}
-                                onMouseLeave={(e) => (e.currentTarget.style.borderColor = "#242424")}
+                                onMouseEnter={(e) =>
+                                    (e.currentTarget.style.borderColor =
+                                        "#444444")
+                                }
+                                onMouseLeave={(e) =>
+                                    (e.currentTarget.style.borderColor =
+                                        "#242424")
+                                }
                             >
                                 <span>Sign In to Upload</span>
                             </Link>
@@ -263,7 +315,15 @@ const Feed = () => {
 
                 {/* Error State */}
                 {!isLoading && error && (
-                    <p style={{ padding: "64px 0", textAlign: "center", fontSize: 13, fontFamily: "monospace", color: "#888" }}>
+                    <p
+                        style={{
+                            padding: "64px 0",
+                            textAlign: "center",
+                            fontSize: 13,
+                            fontFamily: "monospace",
+                            color: "#888",
+                        }}
+                    >
                         {error}
                     </p>
                 )}
@@ -274,7 +334,11 @@ const Feed = () => {
                         <div
                             style={{
                                 display: "grid",
-                                gridTemplateColumns: isMobile ? "1fr" : posts.length >= 2 ? "7fr 5fr" : "1fr",
+                                gridTemplateColumns: isMobile
+                                    ? "1fr"
+                                    : posts.length >= 2
+                                      ? "7fr 5fr"
+                                      : "1fr",
                                 gap: 12,
                                 minHeight: isMobile ? "auto" : "360px",
                             }}
@@ -290,17 +354,22 @@ const Feed = () => {
                                     minHeight: isMobile ? "240px" : "360px",
                                 }}
                                 onMouseEnter={(e) => {
-                                    const img = e.currentTarget.querySelector("img");
-                                    if (img) img.style.transform = "scale(1.03)";
+                                    const img =
+                                        e.currentTarget.querySelector("img");
+                                    if (img)
+                                        img.style.transform = "scale(1.03)";
                                 }}
                                 onMouseLeave={(e) => {
-                                    const img = e.currentTarget.querySelector("img");
+                                    const img =
+                                        e.currentTarget.querySelector("img");
                                     if (img) img.style.transform = "scale(1)";
                                 }}
                             >
                                 <img
                                     src={posts[0].image}
-                                    alt={posts[0].caption || "Featured Spotlight"}
+                                    alt={
+                                        posts[0].caption || "Featured Spotlight"
+                                    }
                                     style={{
                                         width: "100%",
                                         height: "100%",
@@ -311,7 +380,17 @@ const Feed = () => {
                                 />
 
                                 {/* Top Metadata Badges */}
-                                <div style={{ position: "absolute", top: 16, left: 16, zIndex: 10, display: "flex", gap: 8, flexWrap: "wrap" }}>
+                                <div
+                                    style={{
+                                        position: "absolute",
+                                        top: 16,
+                                        left: 16,
+                                        zIndex: 10,
+                                        display: "flex",
+                                        gap: 8,
+                                        flexWrap: "wrap",
+                                    }}
+                                >
                                     <span
                                         style={{
                                             backgroundColor: "#0A0A0A",
@@ -329,7 +408,8 @@ const Feed = () => {
                                     </span>
                                     <span
                                         style={{
-                                            backgroundColor: "rgba(10,10,10,0.75)",
+                                            backgroundColor:
+                                                "rgba(10,10,10,0.75)",
                                             backdropFilter: "blur(6px)",
                                             border: "1px solid rgba(255,255,255,0.08)",
                                             padding: "4px 10px",
@@ -351,7 +431,8 @@ const Feed = () => {
                                         left: 0,
                                         right: 0,
                                         padding: isMobile ? "16px" : "24px",
-                                        background: "linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.4) 65%, transparent 100%)",
+                                        background:
+                                            "linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.4) 65%, transparent 100%)",
                                     }}
                                 >
                                     <h2
@@ -364,9 +445,17 @@ const Feed = () => {
                                             lineHeight: 1.3,
                                         }}
                                     >
-                                        {posts[0].caption || "Featured Composition"}
+                                        {posts[0].caption ||
+                                            "Featured Composition"}
                                     </h2>
-                                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 6 }}>
+                                    <div
+                                        style={{
+                                            display: "flex",
+                                            alignItems: "center",
+                                            gap: 8,
+                                            marginTop: 6,
+                                        }}
+                                    >
                                         <div
                                             style={{
                                                 width: 18,
@@ -384,8 +473,15 @@ const Feed = () => {
                                         >
                                             {getAuthorInitial(posts[0].author)}
                                         </div>
-                                        <span style={{ fontSize: 11, fontFamily: "monospace", color: "#AAAAAA" }}>
-                                            Captured by @{getAuthorName(posts[0].author)}
+                                        <span
+                                            style={{
+                                                fontSize: 11,
+                                                fontFamily: "monospace",
+                                                color: "#AAAAAA",
+                                            }}
+                                        >
+                                            Captured by @
+                                            {getAuthorName(posts[0].author)}
                                         </span>
                                     </div>
                                 </div>
@@ -413,26 +509,46 @@ const Feed = () => {
                                             minHeight: "170px",
                                         }}
                                         onMouseEnter={(e) => {
-                                            const img = e.currentTarget.querySelector("img");
-                                            if (img) img.style.transform = "scale(1.03)";
+                                            const img =
+                                                e.currentTarget.querySelector(
+                                                    "img",
+                                                );
+                                            if (img)
+                                                img.style.transform =
+                                                    "scale(1.03)";
                                         }}
                                         onMouseLeave={(e) => {
-                                            const img = e.currentTarget.querySelector("img");
-                                            if (img) img.style.transform = "scale(1)";
+                                            const img =
+                                                e.currentTarget.querySelector(
+                                                    "img",
+                                                );
+                                            if (img)
+                                                img.style.transform =
+                                                    "scale(1)";
                                         }}
                                     >
                                         <img
                                             src={posts[1].image}
-                                            alt={posts[1].caption || "Archive spotlight"}
+                                            alt={
+                                                posts[1].caption ||
+                                                "Archive spotlight"
+                                            }
                                             style={{
                                                 width: "100%",
                                                 height: "100%",
                                                 objectFit: "cover",
                                                 display: "block",
-                                                transition: "transform 0.5s ease",
+                                                transition:
+                                                    "transform 0.5s ease",
                                             }}
                                         />
-                                        <div style={{ position: "absolute", top: 12, left: 12 }}>
+                                        <div
+                                            style={{
+                                                position: "absolute",
+                                                top: 12,
+                                                left: 12,
+                                            }}
+                                        >
                                             <span
                                                 style={{
                                                     backgroundColor: "#0A0A0A",
@@ -454,14 +570,32 @@ const Feed = () => {
                                                 left: 0,
                                                 right: 0,
                                                 padding: "14px",
-                                                background: "linear-gradient(to top, rgba(0,0,0,0.88) 0%, transparent 100%)",
+                                                background:
+                                                    "linear-gradient(to top, rgba(0,0,0,0.88) 0%, transparent 100%)",
                                             }}
                                         >
-                                            <p style={{ fontSize: 13, color: "#EDEDED", margin: 0, fontWeight: 600 }}>
-                                                {posts[1].caption || "Secondary Exhibition"}
+                                            <p
+                                                style={{
+                                                    fontSize: 13,
+                                                    color: "#EDEDED",
+                                                    margin: 0,
+                                                    fontWeight: 600,
+                                                }}
+                                            >
+                                                {posts[1].caption ||
+                                                    "Secondary Exhibition"}
                                             </p>
-                                            <span style={{ fontSize: 9, fontFamily: "monospace", color: "#888888", display: "block", marginTop: 2 }}>
-                                                @{getAuthorName(posts[1].author)}
+                                            <span
+                                                style={{
+                                                    fontSize: 9,
+                                                    fontFamily: "monospace",
+                                                    color: "#888888",
+                                                    display: "block",
+                                                    marginTop: 2,
+                                                }}
+                                            >
+                                                @
+                                                {getAuthorName(posts[1].author)}
                                             </span>
                                         </div>
                                     </div>
@@ -479,29 +613,50 @@ const Feed = () => {
                                                 minHeight: "170px",
                                             }}
                                             onMouseEnter={(e) => {
-                                                const img = e.currentTarget.querySelector("img");
-                                                if (img) img.style.transform = "scale(1.03)";
+                                                const img =
+                                                    e.currentTarget.querySelector(
+                                                        "img",
+                                                    );
+                                                if (img)
+                                                    img.style.transform =
+                                                        "scale(1.03)";
                                             }}
                                             onMouseLeave={(e) => {
-                                                const img = e.currentTarget.querySelector("img");
-                                                if (img) img.style.transform = "scale(1)";
+                                                const img =
+                                                    e.currentTarget.querySelector(
+                                                        "img",
+                                                    );
+                                                if (img)
+                                                    img.style.transform =
+                                                        "scale(1)";
                                             }}
                                         >
                                             <img
                                                 src={posts[2].image}
-                                                alt={posts[2].caption || "Archive spotlight"}
+                                                alt={
+                                                    posts[2].caption ||
+                                                    "Archive spotlight"
+                                                }
                                                 style={{
                                                     width: "100%",
                                                     height: "100%",
                                                     objectFit: "cover",
                                                     display: "block",
-                                                    transition: "transform 0.5s ease",
+                                                    transition:
+                                                        "transform 0.5s ease",
                                                 }}
                                             />
-                                            <div style={{ position: "absolute", top: 12, left: 12 }}>
+                                            <div
+                                                style={{
+                                                    position: "absolute",
+                                                    top: 12,
+                                                    left: 12,
+                                                }}
+                                            >
                                                 <span
                                                     style={{
-                                                        backgroundColor: "#0A0A0A",
+                                                        backgroundColor:
+                                                            "#0A0A0A",
                                                         border: "1px solid #282828",
                                                         padding: "3px 8px",
                                                         fontSize: 8,
@@ -520,11 +675,20 @@ const Feed = () => {
                                                     left: 0,
                                                     right: 0,
                                                     padding: "14px",
-                                                    background: "linear-gradient(to top, rgba(0,0,0,0.88) 0%, transparent 100%)",
+                                                    background:
+                                                        "linear-gradient(to top, rgba(0,0,0,0.88) 0%, transparent 100%)",
                                                 }}
                                             >
-                                                <p style={{ fontSize: 13, color: "#EDEDED", margin: 0, fontWeight: 600 }}>
-                                                    {posts[2].caption || "Tertiary Exhibition"}
+                                                <p
+                                                    style={{
+                                                        fontSize: 13,
+                                                        color: "#EDEDED",
+                                                        margin: 0,
+                                                        fontWeight: 600,
+                                                    }}
+                                                >
+                                                    {posts[2].caption ||
+                                                        "Tertiary Exhibition"}
                                                 </p>
                                             </div>
                                         </div>
@@ -541,14 +705,40 @@ const Feed = () => {
                                                 justifyContent: "space-between",
                                             }}
                                         >
-                                            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                                                <BrandIcon size={26} strokeWidth={1.5} />
-                                                <span style={{ fontSize: 11, fontFamily: "monospace", letterSpacing: "0.1em", color: "#888888" }}>
+                                            <div
+                                                style={{
+                                                    display: "flex",
+                                                    alignItems: "center",
+                                                    gap: 10,
+                                                }}
+                                            >
+                                                <BrandIcon
+                                                    size={26}
+                                                    strokeWidth={1.5}
+                                                />
+                                                <span
+                                                    style={{
+                                                        fontSize: 11,
+                                                        fontFamily: "monospace",
+                                                        letterSpacing: "0.1em",
+                                                        color: "#888888",
+                                                    }}
+                                                >
                                                     FRAME ARCHIVE
                                                 </span>
                                             </div>
-                                            <p style={{ fontSize: 12, color: "#777777", margin: "12px 0 0", lineHeight: 1.5 }}>
-                                                A minimal sanctuary for pure light and shadow. Preserving visual narratives across space and time.
+                                            <p
+                                                style={{
+                                                    fontSize: 12,
+                                                    color: "#777777",
+                                                    margin: "12px 0 0",
+                                                    lineHeight: 1.5,
+                                                }}
+                                            >
+                                                A minimal sanctuary for pure
+                                                light and shadow. Preserving
+                                                visual narratives across space
+                                                and time.
                                             </p>
                                         </div>
                                     )}
@@ -574,13 +764,40 @@ const Feed = () => {
                                 paddingBottom: 14,
                             }}
                         >
-                            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                                <span style={{ width: 6, height: 6, backgroundColor: "#EDEDED", display: "inline-block" }} />
-                                <span style={{ fontSize: 11, fontFamily: "monospace", textTransform: "uppercase", letterSpacing: "0.14em", color: "#888888" }}>
+                            <div
+                                style={{
+                                    display: "flex",
+                                    alignItems: "center",
+                                    gap: 10,
+                                }}
+                            >
+                                <span
+                                    style={{
+                                        width: 6,
+                                        height: 6,
+                                        backgroundColor: "#EDEDED",
+                                        display: "inline-block",
+                                    }}
+                                />
+                                <span
+                                    style={{
+                                        fontSize: 11,
+                                        fontFamily: "monospace",
+                                        textTransform: "uppercase",
+                                        letterSpacing: "0.14em",
+                                        color: "#888888",
+                                    }}
+                                >
                                     Full Community Stream
                                 </span>
                             </div>
-                            <span style={{ fontSize: 10, fontFamily: "monospace", color: "#555555" }}>
+                            <span
+                                style={{
+                                    fontSize: 10,
+                                    fontFamily: "monospace",
+                                    color: "#555555",
+                                }}
+                            >
                                 ALL ARCHIVED WORKS ({posts.length})
                             </span>
                         </div>
@@ -596,10 +813,28 @@ const Feed = () => {
                             }}
                         >
                             {posts.map((post, index) => {
+                                const currentUserId =
+                                    currentUser?._id || currentUser?.id;
+                                const postAuthorId = getAuthorId(
+                                    post.author || post.user,
+                                );
+                                const isOwnPost = Boolean(
+                                    currentUserId &&
+                                    postAuthorId &&
+                                    String(currentUserId) ===
+                                        String(postAuthorId),
+                                );
+
                                 const span = isMobile
                                     ? index % 7 === 0
-                                        ? { gridColumn: "span 2", gridRow: "span 1" }
-                                        : { gridColumn: "span 1", gridRow: "span 1" }
+                                        ? {
+                                              gridColumn: "span 2",
+                                              gridRow: "span 1",
+                                          }
+                                        : {
+                                              gridColumn: "span 1",
+                                              gridRow: "span 1",
+                                          }
                                     : getBentoSpan(index);
 
                                 return (
@@ -615,20 +850,45 @@ const Feed = () => {
                                             backgroundColor: "#111111",
                                         }}
                                         onMouseEnter={(e) => {
-                                            const img = e.currentTarget.querySelector("img");
-                                            if (img) img.style.transform = "scale(1.04)";
-                                            const overlay = e.currentTarget.querySelector(".caption-overlay");
-                                            if (overlay) overlay.style.opacity = "1";
-                                            const btn = e.currentTarget.querySelector(".menu-btn");
+                                            const img =
+                                                e.currentTarget.querySelector(
+                                                    "img",
+                                                );
+                                            if (img)
+                                                img.style.transform =
+                                                    "scale(1.04)";
+                                            const overlay =
+                                                e.currentTarget.querySelector(
+                                                    ".caption-overlay",
+                                                );
+                                            if (overlay)
+                                                overlay.style.opacity = "1";
+                                            const btn =
+                                                e.currentTarget.querySelector(
+                                                    ".menu-btn",
+                                                );
                                             if (btn) btn.style.opacity = "1";
                                         }}
                                         onMouseLeave={(e) => {
-                                            const img = e.currentTarget.querySelector("img");
-                                            if (img) img.style.transform = "scale(1)";
-                                            const overlay = e.currentTarget.querySelector(".caption-overlay");
-                                            if (overlay) overlay.style.opacity = "0";
-                                            const btn = e.currentTarget.querySelector(".menu-btn");
-                                            if (btn && menuOpenId !== post._id) btn.style.opacity = "0";
+                                            const img =
+                                                e.currentTarget.querySelector(
+                                                    "img",
+                                                );
+                                            if (img)
+                                                img.style.transform =
+                                                    "scale(1)";
+                                            const overlay =
+                                                e.currentTarget.querySelector(
+                                                    ".caption-overlay",
+                                                );
+                                            if (overlay)
+                                                overlay.style.opacity = "0";
+                                            const btn =
+                                                e.currentTarget.querySelector(
+                                                    ".menu-btn",
+                                                );
+                                            if (btn && menuOpenId !== post._id)
+                                                btn.style.opacity = "0";
                                         }}
                                     >
                                         <img
@@ -639,7 +899,8 @@ const Feed = () => {
                                                 height: "100%",
                                                 objectFit: "cover",
                                                 display: "block",
-                                                transition: "transform 0.5s ease",
+                                                transition:
+                                                    "transform 0.5s ease",
                                             }}
                                             loading="lazy"
                                         />
@@ -655,7 +916,8 @@ const Feed = () => {
                                                 alignItems: "center",
                                                 gap: 5,
                                                 padding: "3px 8px",
-                                                backgroundColor: "rgba(10, 10, 10, 0.72)",
+                                                backgroundColor:
+                                                    "rgba(10, 10, 10, 0.72)",
                                                 backdropFilter: "blur(6px)",
                                                 border: "1px solid rgba(255, 255, 255, 0.1)",
                                                 borderRadius: 0,
@@ -699,13 +961,15 @@ const Feed = () => {
                                                 style={{
                                                     position: "absolute",
                                                     inset: "0 0 0 0",
-                                                    background: "linear-gradient(to top, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.2) 55%, transparent 100%)",
+                                                    background:
+                                                        "linear-gradient(to top, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.2) 55%, transparent 100%)",
                                                     padding: "14px",
                                                     display: "flex",
                                                     flexDirection: "column",
                                                     justifyContent: "flex-end",
                                                     opacity: 0,
-                                                    transition: "opacity 0.2s ease",
+                                                    transition:
+                                                        "opacity 0.2s ease",
                                                     pointerEvents: "none",
                                                 }}
                                             >
@@ -716,9 +980,11 @@ const Feed = () => {
                                                             color: "#EDEDED",
                                                             lineHeight: 1.4,
                                                             margin: "0 0 4px",
-                                                            display: "-webkit-box",
+                                                            display:
+                                                                "-webkit-box",
                                                             WebkitLineClamp: 2,
-                                                            WebkitBoxOrient: "vertical",
+                                                            WebkitBoxOrient:
+                                                                "vertical",
                                                             overflow: "hidden",
                                                             fontWeight: 500,
                                                         }}
@@ -726,176 +992,292 @@ const Feed = () => {
                                                         {post.caption}
                                                     </p>
                                                 )}
-                                                <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 2 }}>
-                                                    <span style={{ fontSize: 9, fontFamily: "monospace", color: "#888888" }}>
+                                                <div
+                                                    style={{
+                                                        display: "flex",
+                                                        alignItems: "center",
+                                                        gap: 6,
+                                                        marginTop: 2,
+                                                    }}
+                                                >
+                                                    <span
+                                                        style={{
+                                                            fontSize: 9,
+                                                            fontFamily:
+                                                                "monospace",
+                                                            color: "#888888",
+                                                        }}
+                                                    >
                                                         Captured by
                                                     </span>
-                                                    <span style={{ fontSize: 10, fontFamily: "monospace", color: "#EDEDED", fontWeight: 600 }}>
-                                                        @{getAuthorName(post.author)}
+                                                    <span
+                                                        style={{
+                                                            fontSize: 10,
+                                                            fontFamily:
+                                                                "monospace",
+                                                            color: "#EDEDED",
+                                                            fontWeight: 600,
+                                                        }}
+                                                    >
+                                                        @
+                                                        {getAuthorName(
+                                                            post.author,
+                                                        )}
                                                     </span>
                                                 </div>
                                             </div>
                                         )}
 
                                         {/* Edit caption inline */}
-                                        {updatePostId === post._id && (
-                                            <div
+                                        {isOwnPost &&
+                                            updatePostId === post._id && (
+                                                <div
+                                                    style={{
+                                                        position: "absolute",
+                                                        bottom: 0,
+                                                        left: 0,
+                                                        right: 0,
+                                                        background:
+                                                            "rgba(0,0,0,0.95)",
+                                                        padding: 12,
+                                                    }}
+                                                    onClick={(e) =>
+                                                        e.stopPropagation()
+                                                    }
+                                                >
+                                                    <input
+                                                        value={updatedCaptions}
+                                                        onChange={(e) =>
+                                                            setUpdatedCaptions(
+                                                                e.target.value,
+                                                            )
+                                                        }
+                                                        placeholder="Edit caption…"
+                                                        style={{
+                                                            width: "100%",
+                                                            borderRadius: 0,
+                                                            padding: "6px 10px",
+                                                            fontSize: 12,
+                                                            outline: "none",
+                                                            boxSizing:
+                                                                "border-box",
+                                                            backgroundColor:
+                                                                "#1A1A1A",
+                                                            border: "1px solid #2E2E2E",
+                                                            color: "#EDEDED",
+                                                        }}
+                                                        onFocus={(e) =>
+                                                            (e.target.style.borderColor =
+                                                                "#444")
+                                                        }
+                                                        onBlur={(e) =>
+                                                            (e.target.style.borderColor =
+                                                                "#2E2E2E")
+                                                        }
+                                                    />
+                                                    <div
+                                                        style={{
+                                                            marginTop: 8,
+                                                            display: "flex",
+                                                            gap: 8,
+                                                        }}
+                                                    >
+                                                        <button
+                                                            onClick={() =>
+                                                                handleUpdate(
+                                                                    post._id,
+                                                                )
+                                                            }
+                                                            style={{
+                                                                borderRadius: 0,
+                                                                padding:
+                                                                    "4px 12px",
+                                                                fontSize: 12,
+                                                                fontWeight: 600,
+                                                                backgroundColor:
+                                                                    "#EDEDED",
+                                                                color: "#0A0A0A",
+                                                                border: "none",
+                                                                cursor: "pointer",
+                                                            }}
+                                                        >
+                                                            Save
+                                                        </button>
+                                                        <button
+                                                            onClick={() => {
+                                                                setUpdatePostId(
+                                                                    null,
+                                                                );
+                                                                setUpdatedCaptions(
+                                                                    "",
+                                                                );
+                                                            }}
+                                                            style={{
+                                                                borderRadius: 0,
+                                                                padding:
+                                                                    "4px 12px",
+                                                                fontSize: 12,
+                                                                backgroundColor:
+                                                                    "#1A1A1A",
+                                                                border: "1px solid #2E2E2E",
+                                                                color: "#888",
+                                                                cursor: "pointer",
+                                                            }}
+                                                        >
+                                                            Cancel
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                        {/* Show post actions only on the logged-in user's own post */}
+                                        {isOwnPost && (
+                                            <button
+                                                className="menu-btn"
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    setMenuOpenId(
+                                                        menuOpenId === post._id
+                                                            ? null
+                                                            : post._id,
+                                                    );
+                                                }}
                                                 style={{
                                                     position: "absolute",
-                                                    bottom: 0,
-                                                    left: 0,
-                                                    right: 0,
-                                                    background: "rgba(0,0,0,0.95)",
-                                                    padding: 12,
+                                                    top: 8,
+                                                    right: 8,
+                                                    padding: 6,
+                                                    borderRadius: 0,
+                                                    backgroundColor:
+                                                        "rgba(0,0,0,0.75)",
+                                                    border: "none",
+                                                    color: "#EDEDED",
+                                                    cursor: "pointer",
+                                                    opacity:
+                                                        menuOpenId === post._id
+                                                            ? 1
+                                                            : 0,
+                                                    transition:
+                                                        "opacity 0.15s ease",
+                                                    display: "flex",
+                                                    alignItems: "center",
+                                                    justifyContent: "center",
                                                 }}
-                                                onClick={(e) => e.stopPropagation()}
+                                                aria-label="Post actions"
                                             >
-                                                <input
-                                                    value={updatedCaptions}
-                                                    onChange={(e) => setUpdatedCaptions(e.target.value)}
-                                                    placeholder="Edit caption…"
+                                                <svg
+                                                    width="14"
+                                                    height="14"
+                                                    viewBox="0 0 24 24"
+                                                    fill="currentColor"
+                                                >
+                                                    <circle
+                                                        cx="12"
+                                                        cy="5"
+                                                        r="1.8"
+                                                    />
+                                                    <circle
+                                                        cx="12"
+                                                        cy="12"
+                                                        r="1.8"
+                                                    />
+                                                    <circle
+                                                        cx="12"
+                                                        cy="19"
+                                                        r="1.8"
+                                                    />
+                                                </svg>
+                                            </button>
+                                        )}
+
+                                        {/* Dropdown */}
+                                        {isOwnPost &&
+                                            menuOpenId === post._id && (
+                                                <div
                                                     style={{
-                                                        width: "100%",
+                                                        position: "absolute",
+                                                        top: 38,
+                                                        right: 8,
+                                                        width: 128,
                                                         borderRadius: 0,
-                                                        padding: "6px 10px",
-                                                        fontSize: 12,
-                                                        outline: "none",
-                                                        boxSizing: "border-box",
-                                                        backgroundColor: "#1A1A1A",
+                                                        backgroundColor:
+                                                            "#1A1A1A",
                                                         border: "1px solid #2E2E2E",
-                                                        color: "#EDEDED",
+                                                        overflow: "hidden",
+                                                        zIndex: 30,
+                                                        boxShadow:
+                                                            "0 8px 24px rgba(0,0,0,0.6)",
                                                     }}
-                                                    onFocus={(e) => (e.target.style.borderColor = "#444")}
-                                                    onBlur={(e) => (e.target.style.borderColor = "#2E2E2E")}
-                                                />
-                                                <div style={{ marginTop: 8, display: "flex", gap: 8 }}>
+                                                    onClick={(e) =>
+                                                        e.stopPropagation()
+                                                    }
+                                                >
                                                     <button
-                                                        onClick={() => handleUpdate(post._id)}
+                                                        onClick={() => {
+                                                            setUpdatePostId(
+                                                                post._id,
+                                                            );
+                                                            setUpdatedCaptions(
+                                                                post.caption ||
+                                                                    "",
+                                                            );
+                                                            setMenuOpenId(null);
+                                                        }}
                                                         style={{
-                                                            borderRadius: 0,
-                                                            padding: "4px 12px",
+                                                            display: "block",
+                                                            width: "100%",
+                                                            padding:
+                                                                "10px 14px",
+                                                            textAlign: "left",
                                                             fontSize: 12,
-                                                            fontWeight: 600,
-                                                            backgroundColor: "#EDEDED",
-                                                            color: "#0A0A0A",
+                                                            color: "#EDEDED",
+                                                            background: "none",
                                                             border: "none",
                                                             cursor: "pointer",
                                                         }}
+                                                        onMouseEnter={(e) =>
+                                                            (e.currentTarget.style.backgroundColor =
+                                                                "#222")
+                                                        }
+                                                        onMouseLeave={(e) =>
+                                                            (e.currentTarget.style.backgroundColor =
+                                                                "transparent")
+                                                        }
                                                     >
-                                                        Save
+                                                        Edit Caption
                                                     </button>
                                                     <button
-                                                        onClick={() => {
-                                                            setUpdatePostId(null);
-                                                            setUpdatedCaptions("");
-                                                        }}
+                                                        onClick={() =>
+                                                            handleDelete(
+                                                                post._id,
+                                                            )
+                                                        }
                                                         style={{
-                                                            borderRadius: 0,
-                                                            padding: "4px 12px",
+                                                            display: "block",
+                                                            width: "100%",
+                                                            padding:
+                                                                "10px 14px",
+                                                            textAlign: "left",
                                                             fontSize: 12,
-                                                            backgroundColor: "#1A1A1A",
-                                                            border: "1px solid #2E2E2E",
-                                                            color: "#888",
+                                                            color: "#F87171",
+                                                            background: "none",
+                                                            borderTop:
+                                                                "1px solid #222",
                                                             cursor: "pointer",
                                                         }}
+                                                        onMouseEnter={(e) =>
+                                                            (e.currentTarget.style.backgroundColor =
+                                                                "#1F0A0A")
+                                                        }
+                                                        onMouseLeave={(e) =>
+                                                            (e.currentTarget.style.backgroundColor =
+                                                                "transparent")
+                                                        }
                                                     >
-                                                        Cancel
+                                                        Delete
                                                     </button>
                                                 </div>
-                                            </div>
-                                        )}
-
-                                        {/* 3-dot menu button */}
-                                        <button
-                                            className="menu-btn"
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                setMenuOpenId(menuOpenId === post._id ? null : post._id);
-                                            }}
-                                            style={{
-                                                position: "absolute",
-                                                top: 8,
-                                                right: 8,
-                                                padding: 6,
-                                                borderRadius: 0,
-                                                backgroundColor: "rgba(0,0,0,0.75)",
-                                                border: "none",
-                                                color: "#EDEDED",
-                                                cursor: "pointer",
-                                                opacity: menuOpenId === post._id ? 1 : 0,
-                                                transition: "opacity 0.15s ease",
-                                                display: "flex",
-                                                alignItems: "center",
-                                                justifyContent: "center",
-                                            }}
-                                            aria-label="Post actions"
-                                        >
-                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-                                                <circle cx="12" cy="5" r="1.8" />
-                                                <circle cx="12" cy="12" r="1.8" />
-                                                <circle cx="12" cy="19" r="1.8" />
-                                            </svg>
-                                        </button>
-
-                                        {/* Dropdown */}
-                                        {menuOpenId === post._id && (
-                                            <div
-                                                style={{
-                                                    position: "absolute",
-                                                    top: 38,
-                                                    right: 8,
-                                                    width: 128,
-                                                    borderRadius: 0,
-                                                    backgroundColor: "#1A1A1A",
-                                                    border: "1px solid #2E2E2E",
-                                                    overflow: "hidden",
-                                                    zIndex: 30,
-                                                    boxShadow: "0 8px 24px rgba(0,0,0,0.6)",
-                                                }}
-                                                onClick={(e) => e.stopPropagation()}
-                                            >
-                                                <button
-                                                    onClick={() => {
-                                                        setUpdatePostId(post._id);
-                                                        setUpdatedCaptions(post.caption || "");
-                                                        setMenuOpenId(null);
-                                                    }}
-                                                    style={{
-                                                        display: "block",
-                                                        width: "100%",
-                                                        padding: "10px 14px",
-                                                        textAlign: "left",
-                                                        fontSize: 12,
-                                                        color: "#EDEDED",
-                                                        background: "none",
-                                                        border: "none",
-                                                        cursor: "pointer",
-                                                    }}
-                                                    onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#222")}
-                                                    onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
-                                                >
-                                                    Edit Caption
-                                                </button>
-                                                <button
-                                                    onClick={() => handleDelete(post._id)}
-                                                    style={{
-                                                        display: "block",
-                                                        width: "100%",
-                                                        padding: "10px 14px",
-                                                        textAlign: "left",
-                                                        fontSize: 12,
-                                                        color: "#F87171",
-                                                        background: "none",
-                                                        borderTop: "1px solid #222",
-                                                        cursor: "pointer",
-                                                    }}
-                                                    onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#1F0A0A")}
-                                                    onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
-                                                >
-                                                    Delete
-                                                </button>
-                                            </div>
-                                        )}
+                                            )}
                                     </div>
                                 );
                             })}
@@ -922,7 +1304,11 @@ const Feed = () => {
                     >
                         {/* 1. Center Interactive Architectural Film Slide + Optical Plus (+) SVG */}
                         <Link
-                            to={isLoggedIn ? "/create-post" : "/auth?tab=register"}
+                            to={
+                                isLoggedIn
+                                    ? "/create-post"
+                                    : "/auth?tab=register"
+                            }
                             style={{
                                 position: "relative",
                                 zIndex: 10,
@@ -931,7 +1317,8 @@ const Feed = () => {
                                 justifyContent: "center",
                                 color: "#EDEDED",
                                 opacity: 0.22,
-                                transition: "all 0.3s cubic-bezier(0.16, 1, 0.3, 1)",
+                                transition:
+                                    "all 0.3s cubic-bezier(0.16, 1, 0.3, 1)",
                                 cursor: "pointer",
                                 textDecoration: "none",
                             }}
@@ -960,7 +1347,16 @@ const Feed = () => {
                                 pointerEvents: "none",
                             }}
                         >
-                            <svg width="68" height="68" viewBox="0 0 24 24" fill="none" stroke="#EDEDED" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                            <svg
+                                width="68"
+                                height="68"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="#EDEDED"
+                                strokeWidth="1.5"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                            >
                                 <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
                                 <line x1="2" y1="10" x2="22" y2="10" />
                             </svg>
@@ -977,7 +1373,16 @@ const Feed = () => {
                                 pointerEvents: "none",
                             }}
                         >
-                            <svg width="74" height="74" viewBox="0 0 24 24" fill="none" stroke="#EDEDED" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                            <svg
+                                width="74"
+                                height="74"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="#EDEDED"
+                                strokeWidth="1.5"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                            >
                                 <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
                                 <circle cx="12" cy="13" r="3.5" />
                                 <line x1="18.5" y1="9.5" x2="18.51" y2="9.5" />
@@ -995,8 +1400,23 @@ const Feed = () => {
                                 pointerEvents: "none",
                             }}
                         >
-                            <svg width="78" height="78" viewBox="0 0 24 24" fill="none" stroke="#EDEDED" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                                <rect width="18" height="18" x="3" y="3" rx="2" />
+                            <svg
+                                width="78"
+                                height="78"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="#EDEDED"
+                                strokeWidth="1.5"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                            >
+                                <rect
+                                    width="18"
+                                    height="18"
+                                    x="3"
+                                    y="3"
+                                    rx="2"
+                                />
                                 <circle cx="8.5" cy="8.5" r="1.5" />
                                 <polyline points="21 15 16 10 5 21" />
                             </svg>
@@ -1013,8 +1433,23 @@ const Feed = () => {
                                 pointerEvents: "none",
                             }}
                         >
-                            <svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="#EDEDED" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                                <rect width="18" height="18" x="3" y="3" rx="2" />
+                            <svg
+                                width="72"
+                                height="72"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="#EDEDED"
+                                strokeWidth="1.5"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                            >
+                                <rect
+                                    width="18"
+                                    height="18"
+                                    x="3"
+                                    y="3"
+                                    rx="2"
+                                />
                                 <line x1="7" y1="3" x2="7" y2="21" />
                                 <line x1="17" y1="3" x2="17" y2="21" />
                             </svg>

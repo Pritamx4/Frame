@@ -10,7 +10,11 @@ const Auth = () => {
     const [searchParams, setSearchParams] = useSearchParams();
     const isLogin = searchParams.get("tab") !== "register";
 
-    const [formData, setFormData] = useState({ username: "", email: "", password: "" });
+    const [formData, setFormData] = useState({
+        username: "",
+        email: "",
+        password: "",
+    });
     const [loading, setLoading] = useState(false);
     const [message, setMessage] = useState("");
     const [isError, setIsError] = useState(false);
@@ -29,34 +33,58 @@ const Auth = () => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+
         setLoading(true);
         setMessage("");
         setIsError(false);
-        const endpoint = isLogin ? getApiUrl("/api/auth/login") : getApiUrl("/api/auth/register");
+
+        const endpoint = isLogin
+            ? getApiUrl("/api/auth/login")
+            : getApiUrl("/api/auth/register");
+
         const payload = isLogin
-            ? { username: formData.username, email: formData.username.includes("@") ? formData.username : undefined, password: formData.password }
+            ? {
+                  username: formData.username,
+                  email: formData.username.includes("@")
+                      ? formData.username
+                      : undefined,
+                  password: formData.password,
+              }
             : formData;
+
         try {
             const res = await axios.post(endpoint, payload);
             const data = res.data;
-            if (isLogin) {
-                if (data.token) localStorage.setItem("token", data.token);
-                localStorage.setItem("isLoggedIn", "true");
-                setMessage("Login successful. Redirecting…");
-                setTimeout(() => navigate("/feed"), 800);
-            } else {
-                setMessage("Account created. You can now sign in.");
-                setSearchParams({ tab: "login" });
+
+            if (!data.accessToken) {
+                throw new Error("Access token was not received from server.");
             }
+
+            // Save the access token
+            localStorage.setItem("token", data.accessToken);
+
+            // Update login status
+            localStorage.setItem("isLoggedIn", "true");
+
+            // Login and registration both lead to Feed
+            navigate("/feed");
         } catch (error) {
             setIsError(true);
-            setMessage(error.response?.data?.message || error.message || "Authentication failed.");
+            setMessage(
+                error.response?.data?.message ||
+                    error.message ||
+                    "Authentication failed.",
+            );
         } finally {
             setLoading(false);
         }
     };
 
-    const inputWrap = { position: "relative", display: "flex", alignItems: "center" };
+    const inputWrap = {
+        position: "relative",
+        display: "flex",
+        alignItems: "center",
+    };
     const inputStyle = {
         width: "100%",
         borderRadius: 0, // Laser sharp edgy design as requested
@@ -70,7 +98,12 @@ const Auth = () => {
         transition: "border-color 0.15s ease",
         fontFamily: "inherit",
     };
-    const iconStyle = { position: "absolute", left: 14, pointerEvents: "none", color: "#555555" };
+    const iconStyle = {
+        position: "absolute",
+        left: 14,
+        pointerEvents: "none",
+        color: "#555555",
+    };
 
     return (
         <div
@@ -98,7 +131,16 @@ const Auth = () => {
                     pointerEvents: "none",
                 }}
             >
-                <svg width="74" height="74" viewBox="0 0 24 24" fill="none" stroke="#EDEDED" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round">
+                <svg
+                    width="74"
+                    height="74"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#EDEDED"
+                    strokeWidth="1.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                >
                     <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
                     <line x1="2" y1="10" x2="22" y2="10" />
                 </svg>
@@ -115,7 +157,16 @@ const Auth = () => {
                     pointerEvents: "none",
                 }}
             >
-                <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="#EDEDED" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round">
+                <svg
+                    width="80"
+                    height="80"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#EDEDED"
+                    strokeWidth="1.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                >
                     <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
                     <circle cx="12" cy="13" r="3.5" />
                     <line x1="18.5" y1="9.5" x2="18.51" y2="9.5" />
@@ -133,7 +184,16 @@ const Auth = () => {
                     pointerEvents: "none",
                 }}
             >
-                <svg width="84" height="84" viewBox="0 0 24 24" fill="none" stroke="#EDEDED" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round">
+                <svg
+                    width="84"
+                    height="84"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#EDEDED"
+                    strokeWidth="1.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                >
                     <rect width="18" height="18" x="3" y="3" />
                     <circle cx="8.5" cy="8.5" r="1.5" />
                     <polyline points="21 15 16 10 5 21" />
@@ -151,7 +211,16 @@ const Auth = () => {
                     pointerEvents: "none",
                 }}
             >
-                <svg width="78" height="78" viewBox="0 0 24 24" fill="none" stroke="#EDEDED" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round">
+                <svg
+                    width="78"
+                    height="78"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#EDEDED"
+                    strokeWidth="1.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                >
                     <rect width="18" height="18" x="3" y="3" />
                     <line x1="7" y1="3" x2="7" y2="21" />
                     <line x1="17" y1="3" x2="17" y2="21" />
@@ -178,7 +247,16 @@ const Auth = () => {
                 }}
             >
                 {/* Brand Header — Borderless, Free-standing */}
-                <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", marginBottom: 28, userSelect: "none" }}>
+                <div
+                    style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        alignItems: "center",
+                        textAlign: "center",
+                        marginBottom: 28,
+                        userSelect: "none",
+                    }}
+                >
                     <div
                         style={{
                             color: "#EDEDED",
@@ -190,11 +268,28 @@ const Auth = () => {
                     >
                         <BrandIcon size={44} strokeWidth={1.5} />
                     </div>
-                    <h1 style={{ fontSize: 22, fontWeight: 700, color: "#EDEDED", margin: 0, letterSpacing: "-0.03em" }}>
+                    <h1
+                        style={{
+                            fontSize: 22,
+                            fontWeight: 700,
+                            color: "#EDEDED",
+                            margin: 0,
+                            letterSpacing: "-0.03em",
+                        }}
+                    >
                         {isLogin ? "Welcome back" : "Create an account"}
                     </h1>
-                    <p style={{ fontSize: 13, color: "#666666", marginTop: 6, marginBottom: 0 }}>
-                        {isLogin ? "Sign in to explore your photography feed" : "Join the minimal visual archive"}
+                    <p
+                        style={{
+                            fontSize: 13,
+                            color: "#666666",
+                            marginTop: 6,
+                            marginBottom: 0,
+                        }}
+                    >
+                        {isLogin
+                            ? "Sign in to explore your photography feed"
+                            : "Join the minimal visual archive"}
                     </p>
                 </div>
 
@@ -228,7 +323,9 @@ const Auth = () => {
                                     border: "none",
                                     cursor: "pointer",
                                     transition: "all 0.15s ease",
-                                    backgroundColor: active ? "#1E1E1E" : "transparent",
+                                    backgroundColor: active
+                                        ? "#1E1E1E"
+                                        : "transparent",
                                     color: active ? "#EDEDED" : "#666666",
                                 }}
                             >
@@ -249,7 +346,9 @@ const Auth = () => {
                             display: "flex",
                             alignItems: "center",
                             gap: 8,
-                            backgroundColor: isError ? "rgba(220,38,38,0.08)" : "rgba(34,197,94,0.08)",
+                            backgroundColor: isError
+                                ? "rgba(220,38,38,0.08)"
+                                : "rgba(34,197,94,0.08)",
                             border: `1px solid ${isError ? "#7F1D1D" : "#14532D"}`,
                             color: isError ? "#FCA5A5" : "#86EFAC",
                         }}
@@ -260,15 +359,37 @@ const Auth = () => {
                 )}
 
                 {/* Form Fields */}
-                <form style={{ display: "flex", flexDirection: "column", gap: 16 }} onSubmit={handleSubmit}>
+                <form
+                    style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 16,
+                    }}
+                    onSubmit={handleSubmit}
+                >
                     {/* Username or Email */}
                     <div>
-                        <label style={{ display: "block", fontSize: 11, fontWeight: 500, color: "#777777", marginBottom: 6 }}>
+                        <label
+                            style={{
+                                display: "block",
+                                fontSize: 11,
+                                fontWeight: 500,
+                                color: "#777777",
+                                marginBottom: 6,
+                            }}
+                        >
                             {isLogin ? "Username or Email" : "Username"}
                         </label>
                         <div style={inputWrap}>
                             <span style={iconStyle}>
-                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                                <svg
+                                    width="15"
+                                    height="15"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="1.5"
+                                >
                                     <circle cx="12" cy="8" r="4" />
                                     <path d="M20 21a8 8 0 0 0-16 0" />
                                 </svg>
@@ -276,13 +397,21 @@ const Auth = () => {
                             <input
                                 type="text"
                                 name="username"
-                                placeholder={isLogin ? "Enter your username or email" : "Choose a username"}
+                                placeholder={
+                                    isLogin
+                                        ? "Enter your username or email"
+                                        : "Choose a username"
+                                }
                                 value={formData.username}
                                 onChange={handleChange}
                                 required
                                 style={inputStyle}
-                                onFocus={(e) => (e.target.style.borderColor = "#444444")}
-                                onBlur={(e) => (e.target.style.borderColor = "#222222")}
+                                onFocus={(e) =>
+                                    (e.target.style.borderColor = "#444444")
+                                }
+                                onBlur={(e) =>
+                                    (e.target.style.borderColor = "#222222")
+                                }
                             />
                         </div>
                     </div>
@@ -290,13 +419,33 @@ const Auth = () => {
                     {/* Email (Register only) */}
                     {!isLogin && (
                         <div>
-                            <label style={{ display: "block", fontSize: 11, fontWeight: 500, color: "#777777", marginBottom: 6 }}>
+                            <label
+                                style={{
+                                    display: "block",
+                                    fontSize: 11,
+                                    fontWeight: 500,
+                                    color: "#777777",
+                                    marginBottom: 6,
+                                }}
+                            >
                                 Email Address
                             </label>
                             <div style={inputWrap}>
                                 <span style={iconStyle}>
-                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                                        <rect width="20" height="16" x="2" y="4" />
+                                    <svg
+                                        width="15"
+                                        height="15"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="1.5"
+                                    >
+                                        <rect
+                                            width="20"
+                                            height="16"
+                                            x="2"
+                                            y="4"
+                                        />
                                         <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
                                     </svg>
                                 </span>
@@ -308,8 +457,12 @@ const Auth = () => {
                                     onChange={handleChange}
                                     required
                                     style={inputStyle}
-                                    onFocus={(e) => (e.target.style.borderColor = "#444444")}
-                                    onBlur={(e) => (e.target.style.borderColor = "#222222")}
+                                    onFocus={(e) =>
+                                        (e.target.style.borderColor = "#444444")
+                                    }
+                                    onBlur={(e) =>
+                                        (e.target.style.borderColor = "#222222")
+                                    }
                                 />
                             </div>
                         </div>
@@ -317,12 +470,27 @@ const Auth = () => {
 
                     {/* Password */}
                     <div>
-                        <label style={{ display: "block", fontSize: 11, fontWeight: 500, color: "#777777", marginBottom: 6 }}>
+                        <label
+                            style={{
+                                display: "block",
+                                fontSize: 11,
+                                fontWeight: 500,
+                                color: "#777777",
+                                marginBottom: 6,
+                            }}
+                        >
                             Password
                         </label>
                         <div style={inputWrap}>
                             <span style={iconStyle}>
-                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                                <svg
+                                    width="15"
+                                    height="15"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="1.5"
+                                >
                                     <rect width="18" height="11" x="3" y="11" />
                                     <path d="M7 11V7a5 5 0 0 1 10 0v4" />
                                 </svg>
@@ -335,8 +503,12 @@ const Auth = () => {
                                 onChange={handleChange}
                                 required
                                 style={{ ...inputStyle, paddingRight: 42 }}
-                                onFocus={(e) => (e.target.style.borderColor = "#444444")}
-                                onBlur={(e) => (e.target.style.borderColor = "#222222")}
+                                onFocus={(e) =>
+                                    (e.target.style.borderColor = "#444444")
+                                }
+                                onBlur={(e) =>
+                                    (e.target.style.borderColor = "#222222")
+                                }
                             />
                             <button
                                 type="button"
@@ -352,17 +524,35 @@ const Auth = () => {
                                     display: "flex",
                                     transition: "color 0.15s ease",
                                 }}
-                                onMouseEnter={(e) => (e.currentTarget.style.color = "#EDEDED")}
-                                onMouseLeave={(e) => (e.currentTarget.style.color = "#555555")}
+                                onMouseEnter={(e) =>
+                                    (e.currentTarget.style.color = "#EDEDED")
+                                }
+                                onMouseLeave={(e) =>
+                                    (e.currentTarget.style.color = "#555555")
+                                }
                                 aria-label="Toggle password visibility"
                             >
                                 {showPassword ? (
-                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                                    <svg
+                                        width="15"
+                                        height="15"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="1.5"
+                                    >
                                         <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
                                         <line x1="1" y1="1" x2="23" y2="23" />
                                     </svg>
                                 ) : (
-                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                                    <svg
+                                        width="15"
+                                        height="15"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="1.5"
+                                    >
                                         <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
                                         <circle cx="12" cy="12" r="3" />
                                     </svg>
@@ -393,23 +583,36 @@ const Auth = () => {
                             gap: 8,
                             transition: "background-color 0.15s ease",
                         }}
-                        onMouseEnter={(e) => !loading && (e.currentTarget.style.backgroundColor = "#FFFFFF")}
-                        onMouseLeave={(e) => !loading && (e.currentTarget.style.backgroundColor = "#EDEDED")}
+                        onMouseEnter={(e) =>
+                            !loading &&
+                            (e.currentTarget.style.backgroundColor = "#FFFFFF")
+                        }
+                        onMouseLeave={(e) =>
+                            !loading &&
+                            (e.currentTarget.style.backgroundColor = "#EDEDED")
+                        }
                     >
-                        {loading ? (
-                            "Please wait…"
-                        ) : isLogin ? (
-                            "Sign In"
-                        ) : (
-                            "Create Account"
-                        )}
+                        {loading
+                            ? "Please wait…"
+                            : isLogin
+                              ? "Sign In"
+                              : "Create Account"}
                     </button>
                 </form>
 
                 {/* Footer Switcher */}
-                <div style={{ marginTop: 24, paddingTop: 18, borderTop: "1px solid #1C1C1C", textAlign: "center" }}>
+                <div
+                    style={{
+                        marginTop: 24,
+                        paddingTop: 18,
+                        borderTop: "1px solid #1C1C1C",
+                        textAlign: "center",
+                    }}
+                >
                     <p style={{ fontSize: 12, color: "#666666", margin: 0 }}>
-                        {isLogin ? "Don't have an account? " : "Already have an account? "}
+                        {isLogin
+                            ? "Don't have an account? "
+                            : "Already have an account? "}
                         <button
                             type="button"
                             onClick={() => handleTabChange(!isLogin)}

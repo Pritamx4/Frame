@@ -8,6 +8,17 @@ import crypto from "crypto";
 
 const isProd = process.env.NODE_ENV === "production";
 const tokenFamily = crypto.randomUUID();
+const accessTokenExpiry = 15 * 60 * 1000;
+
+function setAccessTokenCookie(res, accessToken) {
+    res.cookie("accessToken", accessToken, {
+        httpOnly: true,
+        secure: isProd,
+        sameSite: isProd ? "none" : "lax",
+        maxAge: accessTokenExpiry,
+        path: "/",
+    });
+}
 
 function generateAccessToken(user) {
     return jwt.sign(
@@ -157,6 +168,8 @@ async function refreshAccessToken(req, res, next) {
         // 12. Generate new access token
         const accessToken = generateAccessToken(result.user);
 
+        setAccessTokenCookie(res, accessToken);
+
         // 13. Set rotated refresh token cookie
         res.cookie("refreshToken", result.newRefreshToken, {
             httpOnly: true,
@@ -270,6 +283,8 @@ async function registerUser(req, res, next) {
 
         const accessToken = generateAccessToken(user);
 
+        setAccessTokenCookie(res, accessToken);
+
         res.cookie("refreshToken", refreshToken, {
             httpOnly: true,
             secure: isProd,
@@ -366,6 +381,8 @@ async function loginUser(req, res, next) {
             expiresAt: new Date(Date.now() + refreshTokenExpiry),
         });
 
+        setAccessTokenCookie(res, accessToken);
+
         // Set Refresh Token Cookie
         res.cookie("refreshToken", refreshToken, {
             httpOnly: true,
@@ -411,6 +428,12 @@ async function logoutUser(req, res, next) {
         }
 
         res.clearCookie("refreshToken", {
+            httpOnly: true,
+            secure: isProd,
+            sameSite: isProd ? "none" : "lax",
+            path: "/",
+        });
+        res.clearCookie("accessToken", {
             httpOnly: true,
             secure: isProd,
             sameSite: isProd ? "none" : "lax",
