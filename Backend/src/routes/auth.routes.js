@@ -1,7 +1,9 @@
-const express = require("express");
-const authController = require("../controllers/auth.controller");
+import express from "express";
+import authController from "../controllers/auth.controller.js";
 
 const router = express.Router();
+
+router.post("/refresh", authController.refreshAccessToken);
 
 router.post("/register", authController.registerUser);
 
@@ -9,7 +11,7 @@ router.post("/login", authController.loginUser);
 
 router.post("/logout", authController.logoutUser);
 
-module.exports = router;
+export default router;
 
 /**
  * ye jo apis hai in sab me hame ek prefix lagana pdega

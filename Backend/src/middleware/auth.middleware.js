@@ -1,30 +1,51 @@
-const jwt = require("jsonwebtoken");
+import jwt from "jsonwebtoken";
+import mongoose from "mongoose";
 
-async function verifyJWT(req, res, next) {
-    let token = req.cookies?.token;
-    if (!token && req.headers.authorization) {
-        const parts = req.headers.authorization.split(" ");
-        if (parts.length === 2 && parts[0] === "Bearer") {
-            token = parts[1];
-        }
-    }
+function verifyJWT(req, res, next) {
+  const authHeader = req.headers.authorization;
+  const bearerToken = authHeader?.startsWith("Bearer ") ? authHeader.slice(7).trim() : null;
+  const tokens = [bearerToken, req.cookies?.accessToken].filter(Boolean);
 
-    if (!token) {
-        return res.status(401).json({
-            message: "Unauthorized",
-        });
-    }
+  if (tokens.length === 0) {
+    return res.status(401).json({
+      message: "Access token required.",
+    });
+  }
+
+  if (!process.env.JWT_SECRET) {
+    return res.status(500).json({
+      message: "Authentication configuration error.",
+    });
+  }
+
+  for (const token of tokens) {
     try {
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        req.userId = decoded.userId;
-        next();
+      const decoded = jwt.verify(token, process.env.JWT_SECRET, {
+        algorithms: ["HS256"],
+      });
+
+      if (
+        decoded.type !== "access" ||
+        typeof decoded.userId !== "string" ||
+        !mongoose.Types.ObjectId.isValid(decoded.userId)
+      ) {
+        continue;
+      }
+
+      req.userId = decoded.userId;
+      return next();
     } catch (error) {
-        return res.status(401).json({
-            message: "Invalid token",
-        });
+      if (!(error instanceof jwt.JsonWebTokenError)) {
+        return next(error);
+      }
     }
+  }
+
+  return res.status(401).json({
+    message: "Invalid or expired access token.",
+  });
 }
 
-module.exports = {
-    verifyJWT,
+export default {
+  verifyJWT,
 };

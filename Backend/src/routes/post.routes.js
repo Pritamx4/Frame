@@ -1,8 +1,7 @@
-const express = require("express");
-const postController = require("../controllers/post.controller");
-const authMiddleware = require("../middleware/auth.middleware");
-const { uploadFile , deleteFile} = require("../services/storage.service");
-const { upload } = require("../middleware/upload.middleware");
+import express from "express";
+import postController from "../controllers/post.controller.js";
+import authMiddleware from "../middleware/auth.middleware.js";
+import uploadMiddleware from "../middleware/upload.middleware.js";
 
 const router = express.Router();
 
@@ -20,13 +19,29 @@ const router = express.Router();
  *
  */
 
-router.post("/", authMiddleware.verifyJWT, upload.single("image"), postController.createPost);
-router.get("/", postController.getAllPosts); //currently i add middleware,in future i will remove it
-router.get("/me/",authMiddleware.verifyJWT,postController.getPostsByUser,);
-router.get("/user/:username/",postController.getPostsByUsername,);
-router.get("/:id", postController.getPostById); //currently i add middleware,in future i will remove it
+router.post(
+  "/",
+  authMiddleware.verifyJWT,
+  uploadMiddleware.uploadSingleImage("image"),
+  postController.createPost
+);
+
+// Get all posts
+router.get("/", postController.getAllPosts);
+
+// Get logged-in user's posts
+router.get("/me", authMiddleware.verifyJWT, postController.getPostsByUser);
+
+// Get posts by username
+router.get("/user/:username", postController.getPostsByUsername);
+
+// Get post by ID
+router.get("/:id", postController.getPostById);
+
+// Update post
 router.patch("/:id", authMiddleware.verifyJWT, postController.updatePost);
+
+// Delete post
 router.delete("/:id", authMiddleware.verifyJWT, postController.deletePost);
 
-
-module.exports = router;
+export default router;
