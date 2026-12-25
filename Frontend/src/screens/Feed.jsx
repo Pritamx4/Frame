@@ -127,21 +127,9 @@ const Feed = () => {
 
   return (
     <main
+      className="h-dvh flex flex-col overflow-hidden"
       style={{
-        minHeight: isStudioEmpty
-          ? isMobile
-            ? "calc(100vh - 64px)"
-            : "100vh"
-          : "100vh",
-        height: isStudioEmpty
-          ? isMobile
-            ? "calc(100dvh - 64px)"
-            : "100dvh"
-          : undefined,
-        boxSizing: isStudioEmpty ? "border-box" : undefined,
-        display: isStudioEmpty ? "flex" : undefined,
-        flexDirection: isStudioEmpty ? "column" : undefined,
-        overflow: isStudioEmpty ? "hidden" : undefined,
+        height: isMobile ? "calc(100dvh - 64px)" : "100dvh",
         backgroundColor: "#0A0A0A",
         padding: isMobile ? "24px 16px 48px" : "28px 32px 56px",
       }}
@@ -150,25 +138,21 @@ const Feed = () => {
         style={{
           maxWidth: "1380px",
           margin: "0 auto",
-          ...(isStudioEmpty
-            ? {
-                width: "100%",
-                flex: 1,
-                display: "flex",
-                flexDirection: "column",
-                minHeight: 0,
-              }
-            : {}),
+          width: "100%",
+          flex: 1,
+          display: "flex",
+          flexDirection: "column",
+          minHeight: 0,
         }}
       >
         {/* ── TOP EDITORIAL HEADER ── */}
         <div
+          className="shrink-0 relative z-30 bg-[#0A0A0A]"
           style={{
-            marginBottom: 28,
+            marginBottom: 0,
             paddingBottom: 18,
             borderBottom: "1px solid #1A1A1A",
             display: "flex",
-            flexShrink: isStudioEmpty ? 0 : undefined,
             alignItems: "center",
             justifyContent: "space-between",
             flexWrap: "wrap",
@@ -274,23 +258,31 @@ const Feed = () => {
           </div>
         </div>
 
-        {/* Loading State */}
-        {isLoading && <Loading />}
+        <div
+          className="flex-1 min-h-0 overflow-y-auto"
+          style={
+            isStudioEmpty
+              ? { display: "flex", flexDirection: "column" }
+              : undefined
+          }
+        >
+          {/* Loading State */}
+          {isLoading && <Loading />}
 
-        {/* Error State */}
-        {!isLoading && error && (
-          <p
-            style={{
-              padding: "64px 0",
-              textAlign: "center",
-              fontSize: 13,
-              fontFamily: "monospace",
-              color: "#888",
-            }}
-          >
-            {error}
-          </p>
-        )}
+          {/* Error State */}
+          {!isLoading && error && (
+            <p
+              style={{
+                padding: "64px 0",
+                textAlign: "center",
+                fontSize: 13,
+                fontFamily: "monospace",
+                color: "#888",
+              }}
+            >
+              {error}
+            </p>
+          )}
 
         {/* ── STITCH BENTO GALLERY HERO (Curator Spotlight) ── */}
         {!isLoading && !error && filteredPosts.length > 0 && (
@@ -754,34 +746,35 @@ const Feed = () => {
         )}
 
         {/* ── VS-CODE STYLE SCATTERED WORKBENCH EMPTY STATE ── */}
-        {!isLoading &&
-          !error &&
-          hasSearchQuery &&
-          filteredPosts.length === 0 && (
-            <p
-              style={{
-                padding: "48px 12px",
-                textAlign: "center",
-                fontSize: 11,
-                fontFamily: "monospace",
-                textTransform: "uppercase",
-                letterSpacing: "0.12em",
-                color: "#666666",
-              }}
-            >
-              No works match "{searchTerm.trim()}"
-            </p>
-          )}
+          {!isLoading &&
+            !error &&
+            hasSearchQuery &&
+            filteredPosts.length === 0 && (
+              <p
+                style={{
+                  padding: "48px 12px",
+                  textAlign: "center",
+                  fontSize: 11,
+                  fontFamily: "monospace",
+                  textTransform: "uppercase",
+                  letterSpacing: "0.12em",
+                  color: "#666666",
+                }}
+              >
+                No works match "{searchTerm.trim()}"
+              </p>
+            )}
 
-        {!isLoading &&
-          !error &&
-          !hasSearchQuery &&
-          filteredPosts.length === 0 && (
-            <StudioEmptyState
-              isLoggedIn={isLoggedIn}
-              style={{ flex: 1, minHeight: 0 }}
-            />
-          )}
+          {!isLoading &&
+            !error &&
+            !hasSearchQuery &&
+            filteredPosts.length === 0 && (
+              <StudioEmptyState
+                isLoggedIn={isLoggedIn}
+                style={{ flex: 1, minHeight: 0 }}
+              />
+            )}
+        </div>
       </div>
     </main>
   );
