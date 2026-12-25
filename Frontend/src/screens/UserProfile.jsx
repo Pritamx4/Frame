@@ -1,15 +1,24 @@
 import axios from "axios";
 import { useEffect, useState } from "react";
+import { useParams } from "react-router-dom";
 import { getApiUrl } from "../config/api";
 import Loading from "../components/Loading";
+import CaptionEditor from "../components/posts/CaptionEditor";
+import PostOwnerMenu from "../components/posts/PostOwnerMenu";
+import EmptyStateCanvas from "../components/illustrations/EmptyStateCanvas";
 
 const UserProfile = () => {
+  const { username: profileUsername } = useParams();
+  const isOwnProfile = !profileUsername;
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [posts, setPosts] = useState([]);
   const [postsLoading, setPostsLoading] = useState(true);
+  const [menuOpenId, setMenuOpenId] = useState(null);
+  const [updatePostId, setUpdatePostId] = useState(null);
+  const [updatedCaptions, setUpdatedCaptions] = useState("");
 
   const handleShare = async () => {
     const profileUrl = window.location.origin + `/profile/${user.username}`;
@@ -32,36 +41,95 @@ const UserProfile = () => {
     }
   };
 
-  useEffect(() => {
-    const fetchUserProfile = async () => {
-      try {
-        const response = await axios.get(getApiUrl("/api/profile/me"));
+  const handleDelete = async (postId) => {
+    try {
+      await axios.delete(getApiUrl(`/api/posts/${postId}`));
+      setPosts((currentPosts) => currentPosts.filter((post) => post._id !== postId));
+      setMenuOpenId(null);
+    } catch (deleteError) {
+      console.error("Error deleting post:", deleteError);
+    }
+  };
 
-        setUser(response.data.user);
+  const handleUpdate = async (postId) => {
+    try {
+      await axios.patch(getApiUrl(`/api/posts/${postId}`), {
+        caption: updatedCaptions,
+      });
+      setPosts((currentPosts) =>
+        currentPosts.map((post) =>
+          post._id === postId ? { ...post, caption: updatedCaptions } : post,
+        ),
+      );
+      setUpdatePostId(null);
+      setUpdatedCaptions("");
+      setMenuOpenId(null);
+    } catch (updateError) {
+      console.error("Error updating post:", updateError);
+    }
+  };
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchUserProfile = async () => {
+      setLoading(true);
+      setPostsLoading(true);
+      setError("");
+      setUser(null);
+      setProfile(null);
+      setPosts([]);
+
+      try {
+        const encodedUsername = encodeURIComponent(profileUsername || "");
+        const profilePath = isOwnProfile
+          ? "/api/profile/me"
+          : `/api/profile/${encodedUsername}`;
+        const response = await axios.get(getApiUrl(profilePath));
+
+        const fetchedUser =
+          typeof response.data.user === "string"
+            ? { username: response.data.user }
+            : response.data.user;
+        if (!isMounted) return;
+        setUser(fetchedUser);
         setProfile(response.data.profile);
 
-        const postsResponse = await axios.get(getApiUrl("/api/posts/me"));
-
-        setPosts(postsResponse.data.posts || []);
+        const postsPath = isOwnProfile
+          ? "/api/posts/me"
+          : `/api/profile/${encodedUsername}/posts?limit=50`;
+        const postsResponse = await axios.get(getApiUrl(postsPath));
+        if (isMounted) {
+          setPosts(
+            Array.isArray(postsResponse.data?.posts)
+              ? postsResponse.data.posts
+              : [],
+          );
+        }
       } catch (error) {
         console.error("Error fetching user profile:", error);
 
-        if (error.response?.status === 401) {
+        if (isOwnProfile && error.response?.status === 401) {
           localStorage.removeItem("token");
           localStorage.removeItem("isLoggedIn");
           window.location.href = "/auth?tab=login";
           return;
         }
 
-        setError("Failed to fetch user profile");
+        if (isMounted) setError("Failed to fetch user profile");
       } finally {
-        setLoading(false);
-        setPostsLoading(false);
+        if (isMounted) {
+          setLoading(false);
+          setPostsLoading(false);
+        }
       }
     };
 
     fetchUserProfile();
-  }, []);
+    return () => {
+      isMounted = false;
+    };
+  }, [isOwnProfile, profileUsername]);
 
   if (loading) return <Loading />;
   if (!user || !profile) {
@@ -140,34 +208,96 @@ const UserProfile = () => {
             </div>
           </div>
         </div>
-        <hr className="w-full border-0 h-px bg-gray-300 dark:bg-gray-700 my-6" />
-
         {/* User Posts */}
         <div className="w-full mt-8">
-          <h2 className="text-xl font-bold mb-6">Posts</h2>
+          <div className="mb-4 flex items-center border-b border-[#222222] pb-3">
+            <h2 className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#777777]">
+              POSTS · {posts.length}
+            </h2>
+          </div>
 
           {postsLoading ? (
             <Loading />
           ) : posts.length === 0 ? (
-            <p className="text-gray-500 text-center py-10">No posts yet.</p>
+            <div className="h-64 w-full">
+              <EmptyStateCanvas
+                eyebrow="EMPTY PROFILE"
+                title={isOwnProfile ? "No shots yet" : "Nothing here yet"}
+                description={
+                  isOwnProfile
+                    ? "Upload your first frame to start building your feed."
+                    : "This creator hasn’t shared any shots yet."
+                }
+                action={
+                  isOwnProfile
+                    ? { label: "+ CREATE POST", to: "/create" }
+                    : undefined
+                }
+                icon={
+                  <svg
+                    className="h-10 w-10"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="square"
+                    strokeLinejoin="miter"
+                    aria-hidden="true"
+                  >
+                    <rect x="3" y="3" width="18" height="18" />
+                    <circle cx="8.5" cy="8.5" r="1.5" />
+                    <path d="m21 15-5-5L5 21" />
+                  </svg>
+                }
+              />
+            </div>
           ) : (
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-2 sm:gap-3">
               {posts.map((post) => (
                 <div
                   key={post._id}
-                  className="group relative aspect-square overflow-hidden rounded-xl bg-white/5"
+                  className="group relative aspect-[4/5] overflow-hidden border border-[#222222] bg-[#0A0A0A]"
+                  onMouseEnter={(event) => {
+                    const menuButton = event.currentTarget.querySelector(".menu-btn");
+                    if (menuButton) menuButton.style.opacity = "1";
+                  }}
+                  onMouseLeave={(event) => {
+                    const menuButton = event.currentTarget.querySelector(".menu-btn");
+                    if (menuButton && menuOpenId !== post._id) {
+                      menuButton.style.opacity = "0";
+                    }
+                  }}
                 >
                   <img
                     src={post.image}
                     alt={post.caption || "User post"}
-                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.03]"
                   />
 
                   {post.caption && (
-                    <div className="absolute inset-0 flex items-end bg-black/0 p-4 opacity-0 transition-all duration-200 group-hover:bg-black/60 group-hover:opacity-100">
-                      <p className="text-sm text-white line-clamp-3">{post.caption}</p>
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent p-3 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+                      <p className="line-clamp-2 text-xs text-[#EDEDED]">{post.caption}</p>
                     </div>
                   )}
+
+                  <CaptionEditor
+                    post={post}
+                    isOwnPost={isOwnProfile}
+                    updatePostId={updatePostId}
+                    updatedCaptions={updatedCaptions}
+                    setUpdatedCaptions={setUpdatedCaptions}
+                    setUpdatePostId={setUpdatePostId}
+                    onUpdate={handleUpdate}
+                  />
+                  <PostOwnerMenu
+                    post={post}
+                    isOwnPost={isOwnProfile}
+                    menuOpenId={menuOpenId}
+                    setMenuOpenId={setMenuOpenId}
+                    setUpdatePostId={setUpdatePostId}
+                    setUpdatedCaptions={setUpdatedCaptions}
+                    onDelete={handleDelete}
+                  />
                 </div>
               ))}
             </div>

@@ -6,6 +6,7 @@ import BrandIcon from "../components/BrandIcon";
 import Loading from "../components/Loading";
 import PostCard from "../components/posts/PostCard";
 import StudioEmptyState from "../components/illustrations/StudioEmptyState";
+import EmptyStateCanvas from "../components/illustrations/EmptyStateCanvas";
 import SearchBar from "../components/search/SearchBar";
 
 const getAuthorName = (author) => {
@@ -39,6 +40,7 @@ const Feed = () => {
   const [updatePostId, setUpdatePostId] = useState(null);
   const [updatedCaptions, setUpdatedCaptions] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
+  const [postsRequestId, setPostsRequestId] = useState(0);
 
   // Get the currently logged-in user so action buttons appear only on their posts.
   useEffect(() => {
@@ -53,22 +55,32 @@ const Feed = () => {
   }, []);
 
   useEffect(() => {
-    axios
-      .get(getApiUrl("/api/posts"))
-      .then((res) => {
-        const data = Array.isArray(res.data?.posts)
-          ? res.data.posts
-          : Array.isArray(res.data)
-            ? res.data
+    let isMounted = true;
+
+    const fetchPosts = async () => {
+      setIsLoading(true);
+      setError(null);
+
+      try {
+        const response = await axios.get(getApiUrl("/api/posts"));
+        const data = Array.isArray(response.data?.posts)
+          ? response.data.posts
+          : Array.isArray(response.data)
+            ? response.data
             : [];
-        setPosts(data);
-        setIsLoading(false);
-      })
-      .catch(() => {
-        setError("Failed to load posts.");
-        setIsLoading(false);
-      });
-  }, []);
+        if (isMounted) setPosts(data);
+      } catch {
+        if (isMounted) setError("Failed to load posts.");
+      } finally {
+        if (isMounted) setIsLoading(false);
+      }
+    };
+
+    fetchPosts();
+    return () => {
+      isMounted = false;
+    };
+  }, [postsRequestId]);
 
   const handleDelete = async (_id) => {
     try {
@@ -259,7 +271,7 @@ const Feed = () => {
         </div>
 
         <div
-          className="flex-1 min-h-0 overflow-y-auto"
+          className="flex flex-1 min-h-0 flex-col overflow-x-hidden overflow-y-auto"
           style={
             isStudioEmpty
               ? { display: "flex", flexDirection: "column" }
@@ -271,17 +283,35 @@ const Feed = () => {
 
           {/* Error State */}
           {!isLoading && error && (
-            <p
-              style={{
-                padding: "64px 0",
-                textAlign: "center",
-                fontSize: 13,
-                fontFamily: "monospace",
-                color: "#888",
-              }}
-            >
-              {error}
-            </p>
+            <div className="flex flex-1 w-full min-h-full items-center justify-center overflow-hidden">
+              <EmptyStateCanvas
+                eyebrow="NETWORK ERROR"
+                title="Couldn’t load feed"
+                description="Check your connection and try again."
+                action={{
+                  label: "RETRY",
+                  onClick: () => setPostsRequestId((requestId) => requestId + 1),
+                }}
+                icon={
+                  <svg
+                    className="h-10 w-10"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="square"
+                    strokeLinejoin="miter"
+                    aria-hidden="true"
+                  >
+                    <path d="M8 3H5a2 2 0 0 0-2 2v3" />
+                    <path d="M16 3h3a2 2 0 0 1 2 2v3" />
+                    <path d="M21 16v3a2 2 0 0 1-2 2h-3" />
+                    <path d="M8 21H5a2 2 0 0 1-2-2v-3" />
+                    <path d="m8 8 8 8m0-8-8 8" />
+                  </svg>
+                }
+              />
+            </div>
           )}
 
         {/* ── STITCH BENTO GALLERY HERO (Curator Spotlight) ── */}
@@ -750,19 +780,33 @@ const Feed = () => {
             !error &&
             hasSearchQuery &&
             filteredPosts.length === 0 && (
-              <p
-                style={{
-                  padding: "48px 12px",
-                  textAlign: "center",
-                  fontSize: 11,
-                  fontFamily: "monospace",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.12em",
-                  color: "#666666",
-                }}
-              >
-                No works match "{searchTerm.trim()}"
-              </p>
+              <div className="flex w-full flex-1 h-full min-h-full items-center justify-center overflow-hidden">
+                <EmptyStateCanvas
+                  fullBleed
+                  eyebrow="SEARCH"
+                  title="No matches found"
+                  description="Try another caption or username."
+                  action={{
+                    label: "CLEAR SEARCH",
+                    onClick: () => setSearchTerm(""),
+                  }}
+                  icon={
+                    <svg
+                      className="h-10 w-10"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <circle cx="11" cy="11" r="7" />
+                      <line x1="16" y1="16" x2="21" y2="21" />
+                    </svg>
+                  }
+                />
+              </div>
             )}
 
           {!isLoading &&
