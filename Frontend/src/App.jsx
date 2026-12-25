@@ -6,24 +6,27 @@ import Auth from "./screens/Auth";
 import UserProfile from "./screens/UserProfile";
 
 const App = () => {
-    return (
-        <Router>
-            <div className="min-h-screen flex flex-col md:flex-row" style={{ backgroundColor: "#0A0A0A", color: "#EDEDED" }}>
-                <Navigation />
-                <div className="flex-1 min-w-0 pb-16 md:pb-0 overflow-y-auto">
-                    <Routes>
-                        {/* Option 3: Unified Bento Gallery & Continuous Feed */}
-                        <Route path="/" element={<Feed />} />
-                        <Route path="/feed" element={<Feed />} />
-                        <Route path="/create-post" element={<CreatePost />} />
-                        <Route path="/auth" element={<Auth />} />
-                        <Route path="/profile" element={<UserProfile />} />
-                        <Route path="*" element={<Feed />} />
-                    </Routes>
-                </div>
-            </div>
-        </Router>
-    );
+  return (
+    <Router>
+      <div
+        className="min-h-screen flex flex-col md:flex-row"
+        style={{ backgroundColor: "#0A0A0A", color: "#EDEDED" }}
+      >
+        <Navigation />
+        <div className="flex-1 min-w-0 pb-16 md:pb-0 overflow-y-auto">
+          <Routes>
+            {/* Option 3: Unified Bento Gallery & Continuous Feed */}
+            <Route path="/" element={<Feed />} />
+            <Route path="/feed" element={<Feed />} />
+            <Route path="/create-post" element={<CreatePost />} />
+            <Route path="/auth" element={<Auth />} />
+            <Route path="/profile" element={<UserProfile />} />
+            <Route path="*" element={<Feed />} />
+          </Routes>
+        </div>
+      </div>
+    </Router>
+  );
 };
 
 export default App;

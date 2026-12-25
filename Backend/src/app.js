@@ -11,30 +11,30 @@ const app = express();
 
 // Allow the configured frontend origin(s) and local development.
 const allowedOrigins = (process.env.FRONTEND_URL || "")
-    .split(",")
-    .map((origin) => origin.trim().replace(/\/+$/, ""))
-    .filter(Boolean);
+  .split(",")
+  .map((origin) => origin.trim().replace(/\/+$/, ""))
+  .filter(Boolean);
 
 if (process.env.NODE_ENV !== "production") {
-    allowedOrigins.push("http://localhost:5173");
+  allowedOrigins.push("http://localhost:5173");
 }
 
 app.use(
-    cors({
-        origin: (origin, callback) => {
-            // Allow requests without Origin (e.g. Postman)
-            if (!origin) {
-                return callback(null, true);
-            }
+  cors({
+    origin: (origin, callback) => {
+      // Allow requests without Origin (e.g. Postman)
+      if (!origin) {
+        return callback(null, true);
+      }
 
-            if (allowedOrigins.includes(origin)) {
-                return callback(null, true);
-            }
+      if (allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
 
-            return callback(null, false);
-        },
-        credentials: true,
-    }),
+      return callback(null, false);
+    },
+    credentials: true,
+  })
 );
 
 // Body and cookie parsers
@@ -42,31 +42,29 @@ app.use(express.json());
 app.use(cookieParser());
 
 app.use((req, res, next) => {
-    const origin = req.get("origin");
-    const isUnsafeMethod = ["POST", "PUT", "PATCH", "DELETE"].includes(
-        req.method,
-    );
+  const origin = req.get("origin");
+  const isUnsafeMethod = ["POST", "PUT", "PATCH", "DELETE"].includes(req.method);
 
-    if (origin && isUnsafeMethod && !allowedOrigins.includes(origin)) {
-        return res.status(403).json({
-            message: "Origin not allowed.",
-        });
-    }
+  if (origin && isUnsafeMethod && !allowedOrigins.includes(origin)) {
+    return res.status(403).json({
+      message: "Origin not allowed.",
+    });
+  }
 
-    return next();
+  return next();
 });
 
 // Health checks
 app.get("/", (req, res) => {
-    res.status(200).json({
-        message: "Post API is running",
-    });
+  res.status(200).json({
+    message: "Post API is running",
+  });
 });
 
 app.get("/health", (req, res) => {
-    res.status(200).json({
-        status: "ok",
-    });
+  res.status(200).json({
+    status: "ok",
+  });
 });
 
 // API routes
@@ -77,20 +75,17 @@ app.use("/api/profile", profileRoutes);
 
 // Global Error Handler
 app.use((err, req, res, next) => {
-    console.error("Global Error Handler:", err.stack || err);
+  console.error("Global Error Handler:", err.stack || err);
 
-    if (res.headersSent) {
-        return next(err);
-    }
+  if (res.headersSent) {
+    return next(err);
+  }
 
-    const statusCode = err.status || err.statusCode || 500;
+  const statusCode = err.status || err.statusCode || 500;
 
-    return res.status(statusCode).json({
-        message:
-            statusCode >= 500
-                ? "Internal Server Error"
-                : err.message || "Request failed",
-    });
+  return res.status(statusCode).json({
+    message: statusCode >= 500 ? "Internal Server Error" : err.message || "Request failed",
+  });
 });
 
 export default app;

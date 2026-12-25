@@ -1,24 +1,27 @@
 import mongoose from "mongoose";
 
-const postSchema = new mongoose.Schema({
-    image:{
-        type: String,
-        required: true,
+const postSchema = new mongoose.Schema(
+  {
+    image: {
+      type: String,
+      required: true,
     },
-    caption:{
-        type: String,
-        trim: true,
-        maxlength: 200,
+    caption: {
+      type: String,
+      trim: true,
+      maxlength: 200,
     },
     imageFileId: {
-        type: String,
+      type: String,
     },
     author: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "user",
-        required: true,
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "user",
+      required: true,
     },
-}, { timestamps: true });
+  },
+  { timestamps: true }
+);
 
 const postModel = mongoose.model("post", postSchema);
 

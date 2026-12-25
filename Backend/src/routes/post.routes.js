@@ -20,10 +20,10 @@ const router = express.Router();
  */
 
 router.post(
-    "/",
-    authMiddleware.verifyJWT,
-    uploadMiddleware.uploadSingleImage("image"),
-    postController.createPost,
+  "/",
+  authMiddleware.verifyJWT,
+  uploadMiddleware.uploadSingleImage("image"),
+  postController.createPost
 );
 
 // Get all posts

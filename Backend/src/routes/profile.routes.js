@@ -9,14 +9,24 @@ const router = express.Router();
 
 router.get("/me", authMiddleware.verifyJWT, profileController.getMyProfile);
 
-// update my profile 
+// update my profile
 router.patch("/me", authMiddleware.verifyJWT, profileController.updateMyProfile);
 
 // update Avatar
-router.patch("/me/avatar", authMiddleware.verifyJWT, uploadMiddleware.uploadSingleImage("avatar"), profileController.updateAvatar);
+router.patch(
+  "/me/avatar",
+  authMiddleware.verifyJWT,
+  uploadMiddleware.uploadSingleImage("avatar"),
+  profileController.updateAvatar
+);
 
 // update Banner
-router.patch("/me/banner", authMiddleware.verifyJWT, uploadMiddleware.uploadSingleImage("banner"), profileController.updateBanner);
+router.patch(
+  "/me/banner",
+  authMiddleware.verifyJWT,
+  uploadMiddleware.uploadSingleImage("banner"),
+  profileController.updateBanner
+);
 
 // remove Avatar
 router.delete("/me/avatar", authMiddleware.verifyJWT, profileController.removeAvatar);
@@ -25,10 +35,9 @@ router.delete("/me/avatar", authMiddleware.verifyJWT, profileController.removeAv
 router.delete("/me/banner", authMiddleware.verifyJWT, profileController.removeBanner);
 
 // get user profile by username
-router.get("/:username",  profileController.getPublicProfile); //dont user jwt middleware here because we want to allow public access to user profiles
+router.get("/:username", profileController.getPublicProfile); //dont user jwt middleware here because we want to allow public access to user profiles
 
 // get user posts by username
 router.get("/:username/posts", profileController.getUserPosts); //dont user jwt middleware here because we want to allow public access to user posts
-
 
 export default router;

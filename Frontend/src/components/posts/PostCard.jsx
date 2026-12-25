@@ -1,0 +1,198 @@
+import CaptionEditor from "./CaptionEditor";
+import PostOwnerMenu from "./PostOwnerMenu";
+
+const PostCard = ({
+  post,
+  span,
+  isOwnPost,
+  menuOpenId,
+  updatePostId,
+  updatedCaptions,
+  setUpdatedCaptions,
+  setUpdatePostId,
+  setMenuOpenId,
+  onUpdate,
+  onDelete,
+  getAuthorName,
+  getAuthorInitial,
+}) => {
+  return (
+    <div
+      style={{
+        ...span,
+        position: "relative",
+        overflow: "hidden",
+        borderRadius: 0, // Laser sharp
+        border: "1px solid #1F1F1F",
+        cursor: "pointer",
+        backgroundColor: "#111111",
+      }}
+      onMouseEnter={(e) => {
+        const img = e.currentTarget.querySelector("img");
+        if (img) img.style.transform = "scale(1.04)";
+        const overlay = e.currentTarget.querySelector(".caption-overlay");
+        if (overlay) overlay.style.opacity = "1";
+        const btn = e.currentTarget.querySelector(".menu-btn");
+        if (btn) btn.style.opacity = "1";
+      }}
+      onMouseLeave={(e) => {
+        const img = e.currentTarget.querySelector("img");
+        if (img) img.style.transform = "scale(1)";
+        const overlay = e.currentTarget.querySelector(".caption-overlay");
+        if (overlay) overlay.style.opacity = "0";
+        const btn = e.currentTarget.querySelector(".menu-btn");
+        if (btn && menuOpenId !== post._id) btn.style.opacity = "0";
+      }}
+    >
+      <img
+        src={post.image}
+        alt={post.caption || "Post"}
+        style={{
+          width: "100%",
+          height: "100%",
+          objectFit: "cover",
+          display: "block",
+          transition: "transform 0.5s ease",
+        }}
+        loading="lazy"
+      />
+
+      {/* Author watermark chip (always visible on photo) */}
+      <div
+        style={{
+          position: "absolute",
+          top: 8,
+          left: 8,
+          zIndex: 10,
+          display: "flex",
+          alignItems: "center",
+          gap: 5,
+          padding: "3px 8px",
+          backgroundColor: "rgba(10, 10, 10, 0.72)",
+          backdropFilter: "blur(6px)",
+          border: "1px solid rgba(255, 255, 255, 0.1)",
+          borderRadius: 0,
+          pointerEvents: "none",
+        }}
+      >
+        <span
+          style={{
+            width: 14,
+            height: 14,
+            borderRadius: "50%",
+            backgroundColor: "#222222",
+            border: "1px solid #333333",
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            fontSize: 8,
+            fontWeight: 700,
+            textTransform: "uppercase",
+            color: "#EDEDED",
+          }}
+        >
+          {getAuthorInitial(post.author)}
+        </span>
+        <span
+          style={{
+            fontSize: 9,
+            fontFamily: "monospace",
+            color: "#D4D4D4",
+            letterSpacing: "0.04em",
+          }}
+        >
+          @{getAuthorName(post.author)}
+        </span>
+      </div>
+
+      {/* Caption & details overlay (hover) */}
+      {updatePostId !== post._id && (
+        <div
+          className="caption-overlay"
+          style={{
+            position: "absolute",
+            inset: "0 0 0 0",
+            background:
+              "linear-gradient(to top, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.2) 55%, transparent 100%)",
+            padding: "14px",
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "flex-end",
+            opacity: 0,
+            transition: "opacity 0.2s ease",
+            pointerEvents: "none",
+          }}
+        >
+          {post.caption && (
+            <p
+              style={{
+                fontSize: 12,
+                color: "#EDEDED",
+                lineHeight: 1.4,
+                margin: "0 0 4px",
+                display: "-webkit-box",
+                WebkitLineClamp: 2,
+                WebkitBoxOrient: "vertical",
+                overflow: "hidden",
+                fontWeight: 500,
+              }}
+            >
+              {post.caption}
+            </p>
+          )}
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 6,
+              marginTop: 2,
+            }}
+          >
+            <span
+              style={{
+                fontSize: 9,
+                fontFamily: "monospace",
+                color: "#888888",
+              }}
+            >
+              Captured by
+            </span>
+            <span
+              style={{
+                fontSize: 10,
+                fontFamily: "monospace",
+                color: "#EDEDED",
+                fontWeight: 600,
+              }}
+            >
+              @{getAuthorName(post.author)}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Edit caption inline */}
+      <CaptionEditor
+        post={post}
+        isOwnPost={isOwnPost}
+        updatePostId={updatePostId}
+        updatedCaptions={updatedCaptions}
+        setUpdatedCaptions={setUpdatedCaptions}
+        setUpdatePostId={setUpdatePostId}
+        onUpdate={onUpdate}
+      />
+
+      <PostOwnerMenu
+        post={post}
+        isOwnPost={isOwnPost}
+        menuOpenId={menuOpenId}
+        setMenuOpenId={setMenuOpenId}
+        setUpdatePostId={setUpdatePostId}
+        setUpdatedCaptions={setUpdatedCaptions}
+        onDelete={onDelete}
+      />
+    </div>
+  );
+};
+
+export default PostCard;
