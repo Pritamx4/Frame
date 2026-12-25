@@ -8,59 +8,6 @@ import PostCard from "../components/posts/PostCard";
 import StudioEmptyState from "../components/illustrations/StudioEmptyState";
 import SearchBar from "../components/search/SearchBar";
 
-// Dynamic editorial Bento pattern (36 distinct rhythms before repeating, ~5-6 viewport scroll cycles)
-const BENTO_CYCLE = [
-  // --- Cluster 1 (Left Hero Anchor) ---
-  { gridColumn: "span 2", gridRow: "span 2" }, // 0: Large 2x2
-  { gridColumn: "span 1", gridRow: "span 1" }, // 1: Square
-  { gridColumn: "span 1", gridRow: "span 2" }, // 2: Tall Portrait
-  { gridColumn: "span 1", gridRow: "span 1" }, // 3: Square
-  { gridColumn: "span 2", gridRow: "span 1" }, // 4: Wide Cinematic
-  { gridColumn: "span 1", gridRow: "span 1" }, // 5: Square
-  { gridColumn: "span 1", gridRow: "span 1" }, // 6: Square
-
-  // --- Cluster 2 (Right Tall Anchor) ---
-  { gridColumn: "span 1", gridRow: "span 1" }, // 7: Square
-  { gridColumn: "span 2", gridRow: "span 1" }, // 8: Wide Cinematic
-  { gridColumn: "span 1", gridRow: "span 2" }, // 9: Tall Portrait
-  { gridColumn: "span 1", gridRow: "span 1" }, // 10: Square
-  { gridColumn: "span 1", gridRow: "span 1" }, // 11: Square
-  { gridColumn: "span 1", gridRow: "span 1" }, // 12: Square
-  { gridColumn: "span 2", gridRow: "span 2" }, // 13: Large 2x2
-
-  // --- Cluster 3 (Center Hero + Cinematic Banner) ---
-  { gridColumn: "span 1", gridRow: "span 1" }, // 14: Square
-  { gridColumn: "span 1", gridRow: "span 2" }, // 15: Tall Portrait
-  { gridColumn: "span 2", gridRow: "span 2" }, // 16: Large 2x2
-  { gridColumn: "span 1", gridRow: "span 1" }, // 17: Square
-  { gridColumn: "span 2", gridRow: "span 1" }, // 18: Wide Cinematic
-  { gridColumn: "span 1", gridRow: "span 1" }, // 19: Square
-  { gridColumn: "span 1", gridRow: "span 1" }, // 20: Square
-
-  // --- Cluster 4 (Full-width Dramatic Spread) ---
-  { gridColumn: "span 1", gridRow: "span 1" }, // 21: Square
-  { gridColumn: "span 1", gridRow: "span 1" }, // 22: Square
-  { gridColumn: "span 2", gridRow: "span 1" }, // 23: Wide Cinematic
-  { gridColumn: "span 1", gridRow: "span 2" }, // 24: Tall Portrait
-  { gridColumn: "span 1", gridRow: "span 1" }, // 25: Square
-  { gridColumn: "span 2", gridRow: "span 2" }, // 26: Large 2x2
-  { gridColumn: "span 1", gridRow: "span 1" }, // 27: Square
-
-  // --- Cluster 5 (Twin Columns with Wide Cap) ---
-  { gridColumn: "span 2", gridRow: "span 1" }, // 28: Wide Cinematic
-  { gridColumn: "span 1", gridRow: "span 2" }, // 29: Tall Portrait
-  { gridColumn: "span 1", gridRow: "span 1" }, // 30: Square
-  { gridColumn: "span 1", gridRow: "span 1" }, // 31: Square
-  { gridColumn: "span 1", gridRow: "span 2" }, // 32: Tall Portrait
-  { gridColumn: "span 2", gridRow: "span 2" }, // 33: Large 2x2
-  { gridColumn: "span 1", gridRow: "span 1" }, // 34: Square
-  { gridColumn: "span 1", gridRow: "span 1" }, // 35: Square
-];
-
-const getBentoSpan = (index) => {
-  return BENTO_CYCLE[index % BENTO_CYCLE.length];
-};
-
 const getAuthorName = (author) => {
   if (!author) return "curator";
   if (typeof author === "string") return author;
@@ -156,7 +103,6 @@ const Feed = () => {
   }, []);
 
   const isMobile = cols === 2;
-  const ROW_HEIGHT = isMobile ? 140 : 210;
 
   const isLoggedIn = localStorage.getItem("isLoggedIn") === "true";
   const normalizedSearchTerm = searchTerm.trim().toLowerCase();
@@ -352,7 +298,11 @@ const Feed = () => {
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: isMobile ? "1fr" : filteredPosts.length >= 2 ? "7fr 5fr" : "1fr",
+                gridTemplateColumns: isMobile
+                  ? "1fr"
+                  : filteredPosts.length >= 2
+                    ? "7fr 5fr"
+                    : "1fr",
                 gap: 12,
                 minHeight: isMobile ? "auto" : "360px",
               }}
@@ -525,9 +475,7 @@ const Feed = () => {
                   >
                     <img
                       src={filteredPosts[1].image}
-                      alt={
-                        filteredPosts[1].caption || "Archive spotlight"
-                      }
+                      alt={filteredPosts[1].caption || "Archive spotlight"}
                       style={{
                         width: "100%",
                         height: "100%",
@@ -615,9 +563,7 @@ const Feed = () => {
                     >
                       <img
                         src={filteredPosts[2].image}
-                        alt={
-                          filteredPosts[2].caption || "Archive spotlight"
-                        }
+                        alt={filteredPosts[2].caption || "Archive spotlight"}
                         style={{
                           width: "100%",
                           height: "100%",
@@ -775,16 +721,8 @@ const Feed = () => {
               </span>
             </div>
 
-            {/* Asymmetric Non-Repetitive Bento Grid */}
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: `repeat(${cols}, 1fr)`,
-                gridAutoRows: `${ROW_HEIGHT}px`,
-                gridAutoFlow: "dense",
-                gap: 10,
-              }}
-            >
+            {/* Dense aspect-ratio Bento Grid */}
+            <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-6 auto-rows-[160px] sm:auto-rows-[190px] lg:auto-rows-[210px] grid-flow-dense gap-2 sm:gap-3">
               {filteredPosts.map((post, index) => {
                 const currentUserId = currentUser?._id || currentUser?.id;
                 const postAuthorId = getAuthorId(post.author || post.user);
@@ -792,23 +730,11 @@ const Feed = () => {
                   currentUserId && postAuthorId && String(currentUserId) === String(postAuthorId)
                 );
 
-                const span = isMobile
-                  ? index % 7 === 0
-                    ? {
-                        gridColumn: "span 2",
-                        gridRow: "span 1",
-                      }
-                    : {
-                        gridColumn: "span 1",
-                        gridRow: "span 1",
-                      }
-                  : getBentoSpan(index);
-
                 return (
                   <PostCard
                     key={post._id}
                     post={post}
-                    span={span}
+                    index={index}
                     isOwnPost={isOwnPost}
                     menuOpenId={menuOpenId}
                     updatePostId={updatePostId}

@@ -1,9 +1,10 @@
+import { useState } from "react";
 import CaptionEditor from "./CaptionEditor";
 import PostOwnerMenu from "./PostOwnerMenu";
 
 const PostCard = ({
   post,
-  span,
+  index,
   isOwnPost,
   menuOpenId,
   updatePostId,
@@ -16,28 +17,34 @@ const PostCard = ({
   getAuthorName,
   getAuthorInitial,
 }) => {
+  const [aspectRatio, setAspectRatio] = useState(1);
+  const isFeatured = index % 7 === 0 && aspectRatio > 0.9 && aspectRatio < 1.1;
+  const spanClassName =
+    aspectRatio >= 1.55
+      ? "col-span-2 row-span-1"
+      : aspectRatio <= 0.72
+        ? "col-span-1 row-span-2"
+        : isFeatured
+          ? "col-span-1 row-span-1 md:col-span-2 md:row-span-2"
+          : "col-span-1 row-span-1";
+
+  const handleImageLoad = (event) => {
+    const { naturalWidth, naturalHeight } = event.currentTarget;
+    if (naturalWidth > 0 && naturalHeight > 0) {
+      setAspectRatio(naturalWidth / naturalHeight);
+    }
+  };
+
   return (
     <div
-      style={{
-        ...span,
-        position: "relative",
-        overflow: "hidden",
-        borderRadius: 0, // Laser sharp
-        border: "1px solid #1F1F1F",
-        cursor: "pointer",
-        backgroundColor: "#111111",
-      }}
+      className={`group relative h-full w-full cursor-pointer overflow-hidden border border-[#222222] bg-[#0A0A0A] ${spanClassName}`}
       onMouseEnter={(e) => {
-        const img = e.currentTarget.querySelector("img");
-        if (img) img.style.transform = "scale(1.04)";
         const overlay = e.currentTarget.querySelector(".caption-overlay");
         if (overlay) overlay.style.opacity = "1";
         const btn = e.currentTarget.querySelector(".menu-btn");
         if (btn) btn.style.opacity = "1";
       }}
       onMouseLeave={(e) => {
-        const img = e.currentTarget.querySelector("img");
-        if (img) img.style.transform = "scale(1)";
         const overlay = e.currentTarget.querySelector(".caption-overlay");
         if (overlay) overlay.style.opacity = "0";
         const btn = e.currentTarget.querySelector(".menu-btn");
@@ -47,13 +54,8 @@ const PostCard = ({
       <img
         src={post.image}
         alt={post.caption || "Post"}
-        style={{
-          width: "100%",
-          height: "100%",
-          objectFit: "cover",
-          display: "block",
-          transition: "transform 0.5s ease",
-        }}
+        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+        onLoad={handleImageLoad}
         loading="lazy"
       />
 
