@@ -41,7 +41,6 @@ const CreatePost = () => {
         const file = e.target.files[0];
 
         if (!file) return;
-
         const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
 
         if (!allowedTypes.includes(file.type)) {
