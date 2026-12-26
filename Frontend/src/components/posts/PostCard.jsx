@@ -41,7 +41,7 @@ const PostCard = ({
     <div
       className={
         isProfileCard
-          ? "group relative aspect-[4/5] overflow-hidden border border-[#222222] bg-[#0A0A0A]"
+          ? "group relative aspect-4/5 overflow-hidden border border-[#222222] bg-[#0A0A0A]"
           : `group relative h-full w-full cursor-pointer overflow-hidden border border-[#222222] bg-[#0A0A0A] ${spanClassName}`
       }
       onMouseEnter={(e) => {
@@ -187,7 +187,7 @@ const PostCard = ({
       )}
 
       {isProfileCard && post.caption && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent p-3 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-black/80 via-black/20 to-transparent p-3 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
           <p className="line-clamp-2 text-xs text-[#EDEDED]">{post.caption}</p>
         </div>
       )}

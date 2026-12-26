@@ -728,7 +728,7 @@ const Feed = () => {
             </div>
 
             {/* Dense aspect-ratio Bento Grid */}
-            <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-6 auto-rows-[160px] sm:auto-rows-[190px] lg:auto-rows-[210px] grid-flow-dense gap-2 sm:gap-3">
+            <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-6 auto-rows-40 sm:auto-rows-47.5 lg:auto-rows-52.5 grid-flow-dense gap-2 sm:gap-3">
               {filteredPosts.map((post, index) => {
                 const currentUserId = currentUser?._id || currentUser?.id;
                 const postAuthorId = getAuthorId(post.author || post.user);
