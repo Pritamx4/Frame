@@ -10,16 +10,38 @@ const IMAGE_EXTENSIONS = {
   "image/webp": "webp",
 };
 
+function formatProfile(profile, postsCount) {
+  return {
+    nickname: profile.nickname,
+    bio: profile.bio,
+    avatar: profile.avatar,
+    banner: profile.banner,
+    location: profile.location,
+    skills: profile.skills,
+    postsCount,
+  };
+}
+
+async function fetchProfileWithPostCount(userId, { includeUser = false } = {}) {
+  const profileQuery = profileModel.findOne({ user: userId });
+  const profilePromise = includeUser
+    ? profileQuery.populate("user", "username email")
+    : profileQuery.lean();
+
+  const [profile, postsCount] = await Promise.all([
+    profilePromise,
+    postModel.countDocuments({ author: userId }),
+  ]);
+
+  return { profile, postsCount };
+}
+
 async function getMyProfile(req, res) {
   try {
     const userId = req.userId;
-    const [profile, postCount] = await Promise.all([
-      profileModel.findOne({ user: userId }).populate("user", "username email"),
-
-      postModel.countDocuments({
-        author: userId,
-      }),
-    ]);
+    const { profile, postsCount } = await fetchProfileWithPostCount(userId, {
+      includeUser: true,
+    });
     if (!profile) {
       return res.status(404).json({
         message: "User not found.",
@@ -28,15 +50,7 @@ async function getMyProfile(req, res) {
     return res.status(200).json({
       message: "Profile fetched successfully.",
       user: profile.user,
-      profile: {
-        nickname: profile.nickname,
-        bio: profile.bio,
-        avatar: profile.avatar,
-        banner: profile.banner,
-        location: profile.location,
-        skills: profile.skills,
-        postsCount: postCount,
-      },
+      profile: formatProfile(profile, postsCount),
     });
   } catch (error) {
     console.error("Get My Profile Error:", error);
@@ -169,246 +183,141 @@ async function updateMyProfile(req, res) {
   }
 }
 
-async function updateAvatar(req, res) {
-  let newAvatarFileId = null;
-  try {
-    if (!req.file) {
-      return res.status(400).json({
-        message: "No file uploaded.",
-      });
-    }
-    const extension = IMAGE_EXTENSIONS[req.file.mimetype];
-    if (!extension) {
-      return res.status(400).json({
-        message: "Only JPEG, PNG and WEBP images are allowed.",
-      });
-    }
-    const userId = req.userId;
-    const profile = await profileModel.findOne({
-      user: userId,
-    });
-    if (!profile) {
-      return res.status(404).json({
-        message: "Profile not found.",
-      });
-    }
+function updateProfileImage(field) {
+  const resourceName = field[0].toUpperCase() + field.slice(1);
+  const fileIdField = `${field}FileId`;
 
-    // Store old avatar file ID
-    const oldAvatarFileId = profile.avatarFileId;
+  return async (req, res) => {
+    let newFileId = null;
 
-    // Upload new avatar
-    const result = await uploadFile(
-      req.file.buffer,
-      `avatar_${userId}_${Date.now()}.${extension}`,
-      "avatars"
-    );
-
-    newAvatarFileId = result.fileId;
-    if (!result.url || !result.fileId) {
-      throw new Error("Invalid ImageKit upload response.");
-    }
-    // Update profile
-    profile.avatar = result.url;
-    profile.avatarFileId = result.fileId;
-
-    await profile.save();
-
-    // Delete old avatar after successful save
-    if (oldAvatarFileId) {
-      try {
-        await deleteFile(oldAvatarFileId);
-      } catch (error) {
-        console.error("Delete Old Avatar Error:", error);
+    try {
+      if (!req.file) {
+        return res.status(400).json({
+          message: "No file uploaded.",
+        });
       }
-    }
-
-    return res.status(200).json({
-      message: "Avatar updated successfully.",
-      avatar: profile.avatar,
-    });
-  } catch (error) {
-    if (newAvatarFileId) {
-      try {
-        await deleteFile(newAvatarFileId);
-      } catch (deleteError) {
-        console.error("Delete New Avatar Error:", deleteError);
+      const extension = IMAGE_EXTENSIONS[req.file.mimetype];
+      if (!extension) {
+        return res.status(400).json({
+          message: "Only JPEG, PNG and WEBP images are allowed.",
+        });
       }
-    }
-    console.error("Update Avatar Error:", error);
-    return res.status(500).json({
-      message: "Internal server error.",
-    });
-  }
-}
 
-async function updateBanner(req, res) {
-  let newBannerFileId = null;
-  try {
-    if (!req.file) {
-      return res.status(400).json({
-        message: "No file uploaded.",
+      const userId = req.userId;
+      const profile = await profileModel.findOne({
+        user: userId,
       });
-    }
-    const extension = IMAGE_EXTENSIONS[req.file.mimetype];
-    if (!extension) {
-      return res.status(400).json({
-        message: "Only JPEG, PNG and WEBP images are allowed.",
-      });
-    }
-    const userId = req.userId;
-    const profile = await profileModel.findOne({ user: userId });
-    if (!profile) {
-      return res.status(404).json({
-        message: "Profile not found.",
-      });
-    }
-
-    const oldBannerFileId = profile.bannerFileId;
-
-    const result = await uploadFile(
-      req.file.buffer,
-      `banner_${userId}_${Date.now()}.${extension}`,
-      "banners"
-    );
-
-    newBannerFileId = result.fileId;
-
-    if (!result.url || !result.fileId) {
-      throw new Error("Invalid ImageKit upload response.");
-    }
-
-    profile.banner = result.url;
-    profile.bannerFileId = result.fileId;
-
-    await profile.save();
-
-    if (oldBannerFileId) {
-      try {
-        await deleteFile(oldBannerFileId);
-      } catch (error) {
-        console.error("Delete Old Banner Error:", error);
+      if (!profile) {
+        return res.status(404).json({
+          message: "Profile not found.",
+        });
       }
-    }
-    return res.status(200).json({
-      message: "Banner updated successfully.",
-      banner: profile.banner,
-    });
-  } catch (error) {
-    if (newBannerFileId) {
-      try {
-        await deleteFile(newBannerFileId);
-      } catch (deleteError) {
-        console.error("Delete New Banner Error:", deleteError);
+
+      const oldFileId = profile[fileIdField];
+      const result = await uploadFile(
+        req.file.buffer,
+        `${field}_${userId}_${Date.now()}.${extension}`,
+        `${field}s`
+      );
+
+      newFileId = result.fileId;
+      if (!result.url || !result.fileId) {
+        throw new Error("Invalid ImageKit upload response.");
       }
-    }
-    console.error("Update Banner Error:", error);
-    return res.status(500).json({
-      message: "Internal server error.",
-    });
-  }
-}
 
-async function removeAvatar(req, res) {
-  try {
-    const userId = req.userId;
-    const profile = await profileModel.findOne({
-      user: userId,
-    });
-    if (!profile) {
-      return res.status(404).json({
-        message: "Profile not found.",
-      });
-    }
-    const oldAvatarFileId = profile.avatarFileId;
+      profile[field] = result.url;
+      profile[fileIdField] = result.fileId;
+      await profile.save();
 
-    if (!oldAvatarFileId && profile.avatar === DEFAULT_AVATAR) {
+      if (oldFileId) {
+        try {
+          await deleteFile(oldFileId);
+        } catch (error) {
+          console.error(`Delete Old ${resourceName} Error:`, error);
+        }
+      }
+
       return res.status(200).json({
-        message: "Avatar is already set to default.",
+        message: `${resourceName} updated successfully.`,
+        [field]: profile[field],
+      });
+    } catch (error) {
+      if (newFileId) {
+        try {
+          await deleteFile(newFileId);
+        } catch (deleteError) {
+          console.error(`Delete New ${resourceName} Error:`, deleteError);
+        }
+      }
+      console.error(`Update ${resourceName} Error:`, error);
+      return res.status(500).json({
+        message: "Internal server error.",
       });
     }
-    profile.avatar = DEFAULT_AVATAR;
-    profile.avatarFileId = "";
-
-    await profile.save();
-
-    if (oldAvatarFileId) {
-      try {
-        await deleteFile(oldAvatarFileId);
-      } catch (error) {
-        console.error("old avatar delete error : ", error);
-      }
-    }
-    return res.status(200).json({
-      message: "Avatar Removed Successfully.",
-      avatar: profile.avatar,
-    });
-  } catch (error) {
-    console.error("Remove Avatar Error : ", error);
-    return res.status(500).json({
-      message: "Internal Server Error.",
-    });
-  }
+  };
 }
 
-async function removeBanner(req, res) {
-  try {
-    const userId = req.userId;
-    const profile = await profileModel.findOne({
-      user: userId,
-    });
-    if (!profile) {
-      return res.status(404).json({
-        message: "Profile not found.",
+function removeProfileImage(field) {
+  const resourceName = field[0].toUpperCase() + field.slice(1);
+  const fileIdField = `${field}FileId`;
+  const defaultImage =
+    field === "avatar" ? DEFAULT_AVATAR : DEFAULT_BANNER;
+
+  return async (req, res) => {
+    try {
+      const userId = req.userId;
+      const profile = await profileModel.findOne({
+        user: userId,
       });
-    }
-    const oldBannerFileId = profile.bannerFileId;
-
-    if (!oldBannerFileId && profile.banner === DEFAULT_BANNER) {
-      return res.status(200).json({
-        message: "Banner is already set to default.",
-      });
-    }
-
-    profile.banner = DEFAULT_BANNER;
-    profile.bannerFileId = "";
-
-    await profile.save();
-
-    if (oldBannerFileId) {
-      try {
-        await deleteFile(oldBannerFileId);
-      } catch (error) {
-        console.error("old banner delete error : ", error);
+      if (!profile) {
+        return res.status(404).json({
+          message: "Profile not found.",
+        });
       }
+
+      const oldFileId = profile[fileIdField];
+
+      if (!oldFileId && profile[field] === defaultImage) {
+        return res.status(200).json({
+          message: `${resourceName} is already set to default.`,
+        });
+      }
+      profile[field] = defaultImage;
+      profile[fileIdField] = "";
+
+      await profile.save();
+
+      if (oldFileId) {
+        try {
+          await deleteFile(oldFileId);
+        } catch (error) {
+          console.error(`old ${field} delete error : `, error);
+        }
+      }
+
+      return res.status(200).json({
+        message: `${resourceName} Removed Successfully.`,
+        [field]: profile[field],
+      });
+    } catch (error) {
+      console.error(`Remove ${resourceName} Error : `, error);
+      return res.status(500).json({
+        message: "Internal Server Error.",
+      });
     }
-    return res.status(200).json({
-      message: "Banner Removed Successfully.",
-      banner: profile.banner,
-    });
-  } catch (error) {
-    console.error("Remove Banner Error : ", error);
-    return res.status(500).json({
-      message: "Internal Server Error.",
-    });
-  }
+  };
 }
 
 async function getPublicProfile(req, res) {
   try {
-    const { username } = req.params;
+    const username = req.params.username.trim().toLowerCase();
     const user = await userModel.findOne({ username }).select("_id username").lean();
     if (!user) {
       return res.status(404).json({
         message: "User not found.",
       });
     }
-    const [profile, postCount] = await Promise.all([
-      profileModel.findOne({ user: user._id }).lean(),
-
-      postModel.countDocuments({
-        author: user._id,
-      }),
-    ]);
+    const { profile, postsCount } = await fetchProfileWithPostCount(user._id);
     if (!profile) {
       return res.status(404).json({
         message: "Profile not found.",
@@ -417,15 +326,7 @@ async function getPublicProfile(req, res) {
     return res.status(200).json({
       message: "Profile fetched successfully.",
       user: user.username,
-      profile: {
-        nickname: profile.nickname,
-        bio: profile.bio,
-        avatar: profile.avatar,
-        banner: profile.banner,
-        location: profile.location,
-        skills: profile.skills,
-        postsCount: postCount,
-      },
+      profile: formatProfile(profile, postsCount),
     });
   } catch (error) {
     console.error("Get Public Profile Error:", error);
@@ -436,57 +337,106 @@ async function getPublicProfile(req, res) {
   }
 }
 
-// get post with pagination
+async function fetchPostsByAuthor(authorId, { limit, skip }) {
+  const [totalPosts, posts] = await Promise.all([
+    postModel.countDocuments({ author: authorId }),
+    postModel
+      .find({ author: authorId })
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .populate("author", "username")
+      .select("-__v")
+      .lean(),
+  ]);
+
+  return { totalPosts, posts };
+}
+
+async function getMyPosts(req, res) {
+  try {
+    const page = req.query.page === undefined ? 1 : Number(req.query.page);
+    const limit = req.query.limit === undefined ? 10 : Number(req.query.limit);
+
+    if (
+      !Number.isInteger(page) ||
+      page < 1 ||
+      !Number.isInteger(limit) ||
+      limit < 1 ||
+      limit > 50
+    ) {
+      return res.status(400).json({
+        message: "Page must be a positive integer and limit must be between 1 and 50.",
+      });
+    }
+
+    const skip = (page - 1) * limit;
+    const { totalPosts, posts } = await fetchPostsByAuthor(req.userId, {
+      limit,
+      skip,
+    });
+    const totalPages = Math.ceil(totalPosts / limit);
+
+    return res.status(200).json({
+      message: "User posts fetched successfully.",
+      pagination: {
+        currentPage: page,
+        totalPages,
+        totalPosts,
+        limit,
+        hasNextPage: page * limit < totalPosts,
+        hasPrevPage: page > 1 && page <= totalPages,
+      },
+      posts,
+    });
+  } catch (error) {
+    console.error("Get My Posts Error:", error);
+    return res.status(500).json({
+      message: "Internal server error.",
+    });
+  }
+}
+
 async function getUserPosts(req, res) {
   try {
     const page = req.query.page === undefined ? 1 : Number(req.query.page);
-
     const limit = req.query.limit === undefined ? 10 : Number(req.query.limit);
 
-    // Validate pagination
-    if (!Number.isInteger(page) || page < 1) {
+    if (
+      !Number.isInteger(page) ||
+      page < 1 ||
+      !Number.isInteger(limit) ||
+      limit < 1 ||
+      limit > 50
+    ) {
       return res.status(400).json({
-        message: "Page must be a positive integer.",
+        message: "Page must be a positive integer and limit must be between 1 and 50.",
       });
     }
-    if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
-      return res.status(400).json({
-        message: "Limit must be between 1 to 50.",
-      });
-    }
-    const skip = (page - 1) * limit;
-    const { username } = req.params;
+
+    const username = req.params.username.trim().toLowerCase();
     const user = await userModel.findOne({ username }).select("_id").lean();
     if (!user) {
       return res.status(404).json({
         message: "User not found.",
       });
     }
-    // Fetch posts and total count in parallel
-    const [totalPosts, posts] = await Promise.all([
-      postModel.countDocuments({
-        author: user._id,
-      }),
 
-      postModel
-        .find({ author: user._id })
-        .sort({ createdAt: -1 })
-        .skip(skip)
-        .limit(limit)
-        .populate("author", "username")
-        .select("-__v")
-        .lean(),
-    ]);
+    const skip = (page - 1) * limit;
+    const { totalPosts, posts } = await fetchPostsByAuthor(user._id, {
+      limit,
+      skip,
+    });
     const totalPages = Math.ceil(totalPosts / limit);
 
     return res.status(200).json({
-      message: "User Posts Fetched successfully.",
+      message: "User posts fetched successfully.",
       pagination: {
         currentPage: page,
         totalPages,
         totalPosts,
         limit,
-        hasNextPage: page < totalPages,
+        hasNextPage: page * limit < totalPosts,
         hasPrevPage: page > 1 && page <= totalPages,
       },
       posts,
@@ -502,10 +452,9 @@ async function getUserPosts(req, res) {
 export default {
   getMyProfile,
   updateMyProfile,
-  updateAvatar,
-  updateBanner,
-  removeAvatar,
-  removeBanner,
+  updateProfileImage,
+  removeProfileImage,
+  getMyPosts,
   getPublicProfile,
   getUserPosts,
 };

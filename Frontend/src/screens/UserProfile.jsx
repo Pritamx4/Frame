@@ -1,15 +1,39 @@
 import axios from "axios";
 import { useEffect, useState } from "react";
+import { useParams } from "react-router-dom";
 import { getApiUrl } from "../config/api";
 import Loading from "../components/Loading";
+import ProfileDetails from "../components/profile/ProfileDetails";
+import ProfileHero from "../components/profile/ProfileHero";
+import ProfilePosts from "../components/profile/ProfilePosts";
+import usePostActions from "../hooks/usePostActions";
+import EmptyStateCanvas from "../components/illustrations/EmptyStateCanvas";
+import {
+  EmptyUserFrameIcon,
+  SignalLostLensIcon,
+} from "../components/illustrations/EmptyStateIcons";
 
 const UserProfile = () => {
+  const { username: profileUsername } = useParams();
+  const isOwnProfile = !profileUsername;
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [posts, setPosts] = useState([]);
   const [postsLoading, setPostsLoading] = useState(true);
+  const [menuOpenId, setMenuOpenId] = useState(null);
+  const [updatePostId, setUpdatePostId] = useState(null);
+  const [updatedCaptions, setUpdatedCaptions] = useState("");
+  const [profileRequestId, setProfileRequestId] = useState(0);
+  const [isNotFound, setIsNotFound] = useState(false);
+  const { handleDelete, handleUpdate } = usePostActions({
+    setPosts,
+    caption: updatedCaptions,
+    setCaption: setUpdatedCaptions,
+    setUpdatePostId,
+    setMenuOpenId,
+  });
 
   const handleShare = async () => {
     const profileUrl = window.location.origin + `/profile/${user.username}`;
@@ -33,146 +57,122 @@ const UserProfile = () => {
   };
 
   useEffect(() => {
-    const fetchUserProfile = async () => {
-      try {
-        const response = await axios.get(getApiUrl("/api/profile/me"));
+    let isMounted = true;
 
-        setUser(response.data.user);
+    const fetchUserProfile = async () => {
+      setLoading(true);
+      setPostsLoading(true);
+      setError("");
+      setIsNotFound(false);
+      setUser(null);
+      setProfile(null);
+      setPosts([]);
+
+      try {
+        const encodedUsername = encodeURIComponent(profileUsername || "");
+        const profilePath = isOwnProfile ? "/api/profiles/me" : `/api/profiles/${encodedUsername}`;
+        const response = await axios.get(getApiUrl(profilePath));
+
+        const fetchedUser =
+          typeof response.data.user === "string"
+            ? { username: response.data.user }
+            : response.data.user;
+        if (!isMounted) return;
+        setUser(fetchedUser);
         setProfile(response.data.profile);
 
-        const postsResponse = await axios.get(getApiUrl("/api/posts/me"));
-
-        setPosts(postsResponse.data.posts || []);
+        const postsPath = isOwnProfile
+          ? "/api/profiles/me/posts"
+          : `/api/profiles/${encodedUsername}/posts?limit=50`;
+        const postsResponse = await axios.get(getApiUrl(postsPath));
+        if (isMounted) {
+          setPosts(Array.isArray(postsResponse.data?.posts) ? postsResponse.data.posts : []);
+        }
       } catch (error) {
         console.error("Error fetching user profile:", error);
 
-        if (error.response?.status === 401) {
+        if (isOwnProfile && error.response?.status === 401) {
           localStorage.removeItem("token");
           localStorage.removeItem("isLoggedIn");
           window.location.href = "/auth?tab=login";
           return;
         }
 
-        setError("Failed to fetch user profile");
+        if (isMounted) {
+          setIsNotFound(error.response?.status === 404);
+          setError(
+            error.response?.status === 404
+              ? "This creator profile could not be found."
+              : "Failed to fetch user profile",
+          );
+        }
       } finally {
-        setLoading(false);
-        setPostsLoading(false);
+        if (isMounted) {
+          setLoading(false);
+          setPostsLoading(false);
+        }
       }
     };
 
     fetchUserProfile();
-  }, []);
+    return () => {
+      isMounted = false;
+    };
+  }, [isOwnProfile, profileUsername, profileRequestId]);
 
   if (loading) return <Loading />;
   if (!user || !profile) {
-    return <div>{error || "Profile Not Found"}</div>;
-  }
-
-  return (
-    <div className="w-full">
-      {/* Banner */}
-      <div className="relative">
-        <img
-          src={profile.banner || "./mclarenw1.jpeg"}
-          alt="Banner"
-          className="w-full h-64 object-cover"
+    return (
+      <div className="flex h-[calc(100dvh-4rem)] w-full min-h-0 overflow-hidden md:h-dvh">
+        <EmptyStateCanvas
+          fullBleed
+          className="min-h-0"
+          eyebrow={isNotFound ? "404 · PROFILE NOT FOUND" : "SIGNAL LOST"}
+          title={isNotFound ? "User not found" : "Profile unavailable"}
+          description={error || "Check your connection and try again."}
+          action={{
+            label: "RETRY",
+            onClick: () => setProfileRequestId((requestId) => requestId + 1),
+          }}
+          icon={
+            isNotFound ? <EmptyUserFrameIcon /> : <SignalLostLensIcon />
+          }
         />
       </div>
+    );
+  }
 
-      {/* Profile Picture Section */}
-      <div className="relative">
-        <div className="absolute -top-20 left-8">
-          <div className="w-44 h-44 rounded-full border-8 border-black bg-gray-100">
-            <img
-              src={profile.avatar || "./mclarenw1.jpeg"}
-              alt="Profile"
-              className="w-full h-full rounded-full object-cover"
-            />
-          </div>
-        </div>
-      </div>
+  const isMobileEmpty = !postsLoading && posts.length === 0;
 
-      <div className="w-full px-8 pb-8">
-        <div className="flex justify-end gap-4 py-4">
-          <button
-            onClick={() => alert("Follow clicked")}
-            className="flex h-12 w-24 items-center justify-center rounded-full border-2 border-white text-white"
-          >
-            Follow
-          </button>
-          <button
-            onClick={handleShare}
-            className="flex h-12 w-24 items-center justify-center rounded-full border-2 border-white text-white"
-          >
-            Share
-          </button>
-        </div>
-
-        <div className="mt-8 flex flex-col gap-8 md:flex-row md:items-start md:justify-between ">
-          <div className="min-w-0 md:w-1/2">
-            <h1 className="text-3xl font-bold">{profile.nickname || user.username}</h1>
-            <p className="mt-1 font-semibold text-gray-600">@{user.username || "Unknown"}</p>
-            <p className="mt-4">{profile.bio || "No bio available."}</p>
-            <p className="mt-2 text-gray-600">
-              {profile.location || "No location available."} ·{" "}
-              {profile.skills?.length ? profile.skills.join(", ") : "No skills available."}
-            </p>
-          </div>
-
-          <div className="flex h-20 w-full max-w-100 items-center rounded-2xl border border-white/20 bg-white/6 md:mt-16 md:w-100 md:justify-end">
-            <div className="flex h-12 flex-1 flex-col items-center justify-center border-r border-white/20">
-              <p className="text-xl font-bold leading-none text-[#3b9b8f]">
-                {profile.postsCount || 0}
-              </p>
-              <p className="mt-2 text-sm leading-none text-white/70">Posts</p>
-            </div>
-            <div className="flex h-12 flex-1 flex-col items-center justify-center border-r border-white/20">
-              <p className="text-xl font-bold leading-none text-[#3b9b8f]">
-                {profile.followers || 0}
-              </p>
-              <p className="mt-2 text-sm leading-none text-white/70">Followers</p>
-            </div>
-            <div className="flex h-12 flex-1 flex-col items-center justify-center">
-              <p className="text-xl font-bold leading-none text-[#3b9b8f]">
-                {profile.following || 0}
-              </p>
-              <p className="mt-2 text-sm leading-none text-white/70">Following</p>
-            </div>
-          </div>
-        </div>
-        <hr className="w-full border-0 h-px bg-gray-300 dark:bg-gray-700 my-6" />
-
-        {/* User Posts */}
-        <div className="w-full mt-8">
-          <h2 className="text-xl font-bold mb-6">Posts</h2>
-
-          {postsLoading ? (
-            <Loading />
-          ) : posts.length === 0 ? (
-            <p className="text-gray-500 text-center py-10">No posts yet.</p>
-          ) : (
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-              {posts.map((post) => (
-                <div
-                  key={post._id}
-                  className="group relative aspect-square overflow-hidden rounded-xl bg-white/5"
-                >
-                  <img
-                    src={post.image}
-                    alt={post.caption || "User post"}
-                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                  />
-
-                  {post.caption && (
-                    <div className="absolute inset-0 flex items-end bg-black/0 p-4 opacity-0 transition-all duration-200 group-hover:bg-black/60 group-hover:opacity-100">
-                      <p className="text-sm text-white line-clamp-3">{post.caption}</p>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+  return (
+    <div
+      className={`w-full ${
+        isMobileEmpty
+          ? "flex min-h-[calc(100dvh-4rem)] flex-col md:min-h-0 md:block"
+          : ""
+      }`}
+    >
+      <ProfileHero profile={profile} />
+      <div
+        className={`w-full px-8 pb-8 ${
+          isMobileEmpty ? "flex min-h-0 flex-1 flex-col md:block md:flex-none" : ""
+        }`}
+      >
+        <ProfileDetails user={user} profile={profile} onShare={handleShare} />
+        <ProfilePosts
+          posts={posts}
+          postsLoading={postsLoading}
+          isMobileEmpty={isMobileEmpty}
+          isOwnProfile={isOwnProfile}
+          menuOpenId={menuOpenId}
+          updatePostId={updatePostId}
+          updatedCaptions={updatedCaptions}
+          setUpdatedCaptions={setUpdatedCaptions}
+          setUpdatePostId={setUpdatePostId}
+          setMenuOpenId={setMenuOpenId}
+          onUpdate={handleUpdate}
+          onDelete={handleDelete}
+        />
       </div>
     </div>
   );

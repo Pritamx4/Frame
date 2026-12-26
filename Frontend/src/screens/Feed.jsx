@@ -5,61 +5,13 @@ import { getApiUrl } from "../config/api";
 import BrandIcon from "../components/BrandIcon";
 import Loading from "../components/Loading";
 import PostCard from "../components/posts/PostCard";
-import StudioEmptyState from "../components/illustrations/StudioEmptyState";
+import EmptyStateCanvas from "../components/illustrations/EmptyStateCanvas";
+import {
+  SignalLostLensIcon,
+  UnfocusedSearchIcon,
+} from "../components/illustrations/EmptyStateIcons";
 import SearchBar from "../components/search/SearchBar";
-
-// Dynamic editorial Bento pattern (36 distinct rhythms before repeating, ~5-6 viewport scroll cycles)
-const BENTO_CYCLE = [
-  // --- Cluster 1 (Left Hero Anchor) ---
-  { gridColumn: "span 2", gridRow: "span 2" }, // 0: Large 2x2
-  { gridColumn: "span 1", gridRow: "span 1" }, // 1: Square
-  { gridColumn: "span 1", gridRow: "span 2" }, // 2: Tall Portrait
-  { gridColumn: "span 1", gridRow: "span 1" }, // 3: Square
-  { gridColumn: "span 2", gridRow: "span 1" }, // 4: Wide Cinematic
-  { gridColumn: "span 1", gridRow: "span 1" }, // 5: Square
-  { gridColumn: "span 1", gridRow: "span 1" }, // 6: Square
-
-  // --- Cluster 2 (Right Tall Anchor) ---
-  { gridColumn: "span 1", gridRow: "span 1" }, // 7: Square
-  { gridColumn: "span 2", gridRow: "span 1" }, // 8: Wide Cinematic
-  { gridColumn: "span 1", gridRow: "span 2" }, // 9: Tall Portrait
-  { gridColumn: "span 1", gridRow: "span 1" }, // 10: Square
-  { gridColumn: "span 1", gridRow: "span 1" }, // 11: Square
-  { gridColumn: "span 1", gridRow: "span 1" }, // 12: Square
-  { gridColumn: "span 2", gridRow: "span 2" }, // 13: Large 2x2
-
-  // --- Cluster 3 (Center Hero + Cinematic Banner) ---
-  { gridColumn: "span 1", gridRow: "span 1" }, // 14: Square
-  { gridColumn: "span 1", gridRow: "span 2" }, // 15: Tall Portrait
-  { gridColumn: "span 2", gridRow: "span 2" }, // 16: Large 2x2
-  { gridColumn: "span 1", gridRow: "span 1" }, // 17: Square
-  { gridColumn: "span 2", gridRow: "span 1" }, // 18: Wide Cinematic
-  { gridColumn: "span 1", gridRow: "span 1" }, // 19: Square
-  { gridColumn: "span 1", gridRow: "span 1" }, // 20: Square
-
-  // --- Cluster 4 (Full-width Dramatic Spread) ---
-  { gridColumn: "span 1", gridRow: "span 1" }, // 21: Square
-  { gridColumn: "span 1", gridRow: "span 1" }, // 22: Square
-  { gridColumn: "span 2", gridRow: "span 1" }, // 23: Wide Cinematic
-  { gridColumn: "span 1", gridRow: "span 2" }, // 24: Tall Portrait
-  { gridColumn: "span 1", gridRow: "span 1" }, // 25: Square
-  { gridColumn: "span 2", gridRow: "span 2" }, // 26: Large 2x2
-  { gridColumn: "span 1", gridRow: "span 1" }, // 27: Square
-
-  // --- Cluster 5 (Twin Columns with Wide Cap) ---
-  { gridColumn: "span 2", gridRow: "span 1" }, // 28: Wide Cinematic
-  { gridColumn: "span 1", gridRow: "span 2" }, // 29: Tall Portrait
-  { gridColumn: "span 1", gridRow: "span 1" }, // 30: Square
-  { gridColumn: "span 1", gridRow: "span 1" }, // 31: Square
-  { gridColumn: "span 1", gridRow: "span 2" }, // 32: Tall Portrait
-  { gridColumn: "span 2", gridRow: "span 2" }, // 33: Large 2x2
-  { gridColumn: "span 1", gridRow: "span 1" }, // 34: Square
-  { gridColumn: "span 1", gridRow: "span 1" }, // 35: Square
-];
-
-const getBentoSpan = (index) => {
-  return BENTO_CYCLE[index % BENTO_CYCLE.length];
-};
+import usePostActions from "../hooks/usePostActions";
 
 const getAuthorName = (author) => {
   if (!author) return "curator";
@@ -92,11 +44,12 @@ const Feed = () => {
   const [updatePostId, setUpdatePostId] = useState(null);
   const [updatedCaptions, setUpdatedCaptions] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
+  const [postsRequestId, setPostsRequestId] = useState(0);
 
   // Get the currently logged-in user so action buttons appear only on their posts.
   useEffect(() => {
     axios
-      .get(getApiUrl("/api/profile/me"))
+      .get(getApiUrl("/api/profiles/me"))
       .then((res) => {
         setCurrentUser(res.data?.user || null);
       })
@@ -106,46 +59,40 @@ const Feed = () => {
   }, []);
 
   useEffect(() => {
-    axios
-      .get(getApiUrl("/api/posts"))
-      .then((res) => {
-        const data = Array.isArray(res.data?.posts)
-          ? res.data.posts
-          : Array.isArray(res.data)
-            ? res.data
+    let isMounted = true;
+
+    const fetchPosts = async () => {
+      setIsLoading(true);
+      setError(null);
+
+      try {
+        const response = await axios.get(getApiUrl("/api/posts"));
+        const data = Array.isArray(response.data?.posts)
+          ? response.data.posts
+          : Array.isArray(response.data)
+            ? response.data
             : [];
-        setPosts(data);
-        setIsLoading(false);
-      })
-      .catch(() => {
-        setError("Failed to load posts.");
-        setIsLoading(false);
-      });
-  }, []);
+        if (isMounted) setPosts(data);
+      } catch {
+        if (isMounted) setError("Failed to load posts.");
+      } finally {
+        if (isMounted) setIsLoading(false);
+      }
+    };
 
-  const handleDelete = async (_id) => {
-    try {
-      await axios.delete(getApiUrl(`/api/posts/${_id}`));
-      setPosts((prev) => prev.filter((p) => p._id !== _id));
-      setMenuOpenId(null);
-    } catch (err) {
-      console.error(err);
-    }
-  };
+    fetchPosts();
+    return () => {
+      isMounted = false;
+    };
+  }, [postsRequestId]);
 
-  const handleUpdate = async (_id) => {
-    try {
-      await axios.patch(getApiUrl(`/api/posts/${_id}`), {
-        caption: updatedCaptions,
-      });
-      setPosts((prev) => prev.map((p) => (p._id === _id ? { ...p, caption: updatedCaptions } : p)));
-      setUpdatePostId(null);
-      setUpdatedCaptions("");
-      setMenuOpenId(null);
-    } catch (err) {
-      console.error(err);
-    }
-  };
+  const { handleDelete, handleUpdate } = usePostActions({
+    setPosts,
+    caption: updatedCaptions,
+    setCaption: setUpdatedCaptions,
+    setUpdatePostId,
+    setMenuOpenId,
+  });
 
   // Responsive: mobile = 2 cols, desktop = 4 cols
   const [cols, setCols] = useState(window.innerWidth >= 768 ? 4 : 2);
@@ -156,7 +103,6 @@ const Feed = () => {
   }, []);
 
   const isMobile = cols === 2;
-  const ROW_HEIGHT = isMobile ? 140 : 210;
 
   const isLoggedIn = localStorage.getItem("isLoggedIn") === "true";
   const normalizedSearchTerm = searchTerm.trim().toLowerCase();
@@ -181,52 +127,30 @@ const Feed = () => {
 
   return (
     <main
+      className="flex h-[calc(100dvh-4rem)] flex-col overflow-hidden md:h-dvh"
       style={{
-        minHeight: isStudioEmpty
-          ? isMobile
-            ? "calc(100vh - 64px)"
-            : "100vh"
-          : "100vh",
-        height: isStudioEmpty
-          ? isMobile
-            ? "calc(100dvh - 64px)"
-            : "100dvh"
-          : undefined,
-        boxSizing: isStudioEmpty ? "border-box" : undefined,
-        display: isStudioEmpty ? "flex" : undefined,
-        flexDirection: isStudioEmpty ? "column" : undefined,
-        overflow: isStudioEmpty ? "hidden" : undefined,
+        height: isMobile ? "calc(100dvh - 64px)" : "100dvh",
         backgroundColor: "#0A0A0A",
-        padding: isMobile ? "24px 16px 48px" : "28px 32px 56px",
+        padding: isMobile ? "16px" : "28px 32px 56px",
       }}
     >
       <div
         style={{
           maxWidth: "1380px",
           margin: "0 auto",
-          ...(isStudioEmpty
-            ? {
-                width: "100%",
-                flex: 1,
-                display: "flex",
-                flexDirection: "column",
-                minHeight: 0,
-              }
-            : {}),
+          width: "100%",
+          flex: 1,
+          display: "flex",
+          flexDirection: "column",
+          minHeight: 0,
         }}
       >
         {/* ── TOP EDITORIAL HEADER ── */}
         <div
+          className="sticky top-0 z-30 shrink-0 flex flex-wrap items-center justify-between gap-y-2 border-b border-[#222222] bg-[#0A0A0A] md:relative md:flex-nowrap md:gap-4 md:border-[#1A1A1A]"
           style={{
-            marginBottom: 28,
-            paddingBottom: 18,
-            borderBottom: "1px solid #1A1A1A",
-            display: "flex",
-            flexShrink: isStudioEmpty ? 0 : undefined,
-            alignItems: "center",
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: 16,
+            marginBottom: 0,
+            paddingBottom: isMobile ? 10 : 18,
           }}
         >
           <div>
@@ -258,24 +182,22 @@ const Feed = () => {
           </div>
 
           {/* Right-Side Actions (At exact horizontal level) */}
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 12,
-              flexWrap: "wrap",
-            }}
-          >
-            <SearchBar value={searchTerm} onChange={setSearchTerm} />
+          <div className="contents md:flex md:items-center md:gap-3">
+            <SearchBar
+              value={searchTerm}
+              onChange={setSearchTerm}
+              className="order-3 mt-1 md:order-none md:mt-0"
+            />
 
             {isLoggedIn ? (
               <Link
-                to="/create-post"
+                to="/create"
+                className="order-2 h-9 md:h-auto"
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
                   gap: 6,
-                  padding: "8px 16px",
+                  padding: isMobile ? "0 12px" : "8px 16px",
                   borderRadius: 0, // Laser-sharp
                   fontSize: 12,
                   fontWeight: 700,
@@ -301,12 +223,13 @@ const Feed = () => {
                   <line x1="12" y1="5" x2="12" y2="19" />
                   <line x1="5" y1="12" x2="19" y2="12" />
                 </svg>
-                <span>Create Post</span>
+                <span className="md:hidden">CREATE</span>
+                <span className="hidden md:inline">Create Post</span>
               </Link>
             ) : (
               <Link
                 to="/auth?tab=login"
-                className="h-9 bg-[#EDEDED] text-[#0A0A0A] hover:bg-white"
+                className="order-2 h-9 bg-[#EDEDED] text-[#0A0A0A] hover:bg-white"
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
@@ -328,23 +251,32 @@ const Feed = () => {
           </div>
         </div>
 
-        {/* Loading State */}
-        {isLoading && <Loading />}
+        <div
+          className="flex flex-1 min-h-0 flex-col overflow-x-hidden overflow-y-auto"
+          style={
+            isStudioEmpty
+              ? { display: "flex", flexDirection: "column" }
+              : undefined
+          }
+        >
+          {/* Loading State */}
+          {isLoading && <Loading />}
 
-        {/* Error State */}
-        {!isLoading && error && (
-          <p
-            style={{
-              padding: "64px 0",
-              textAlign: "center",
-              fontSize: 13,
-              fontFamily: "monospace",
-              color: "#888",
-            }}
-          >
-            {error}
-          </p>
-        )}
+          {/* Error State */}
+          {!isLoading && error && (
+            <div className="flex flex-1 w-full min-h-0 items-center justify-center overflow-hidden">
+              <EmptyStateCanvas
+                eyebrow="NETWORK ERROR"
+                title="Couldn’t load feed"
+                description="Check your connection and try again."
+                action={{
+                  label: "RETRY",
+                  onClick: () => setPostsRequestId((requestId) => requestId + 1),
+                }}
+                icon={<SignalLostLensIcon />}
+              />
+            </div>
+          )}
 
         {/* ── STITCH BENTO GALLERY HERO (Curator Spotlight) ── */}
         {!isLoading && !error && filteredPosts.length > 0 && (
@@ -352,7 +284,11 @@ const Feed = () => {
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: isMobile ? "1fr" : filteredPosts.length >= 2 ? "7fr 5fr" : "1fr",
+                gridTemplateColumns: isMobile
+                  ? "1fr"
+                  : filteredPosts.length >= 2
+                    ? "7fr 5fr"
+                    : "1fr",
                 gap: 12,
                 minHeight: isMobile ? "auto" : "360px",
               }}
@@ -525,9 +461,7 @@ const Feed = () => {
                   >
                     <img
                       src={filteredPosts[1].image}
-                      alt={
-                        filteredPosts[1].caption || "Archive spotlight"
-                      }
+                      alt={filteredPosts[1].caption || "Archive spotlight"}
                       style={{
                         width: "100%",
                         height: "100%",
@@ -615,9 +549,7 @@ const Feed = () => {
                     >
                       <img
                         src={filteredPosts[2].image}
-                        alt={
-                          filteredPosts[2].caption || "Archive spotlight"
-                        }
+                        alt={filteredPosts[2].caption || "Archive spotlight"}
                         style={{
                           width: "100%",
                           height: "100%",
@@ -775,16 +707,8 @@ const Feed = () => {
               </span>
             </div>
 
-            {/* Asymmetric Non-Repetitive Bento Grid */}
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: `repeat(${cols}, 1fr)`,
-                gridAutoRows: `${ROW_HEIGHT}px`,
-                gridAutoFlow: "dense",
-                gap: 10,
-              }}
-            >
+            {/* Dense aspect-ratio Bento Grid */}
+            <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-6 auto-rows-[140px] sm:auto-rows-[190px] lg:auto-rows-[210px] grid-flow-dense gap-2 sm:gap-3">
               {filteredPosts.map((post, index) => {
                 const currentUserId = currentUser?._id || currentUser?.id;
                 const postAuthorId = getAuthorId(post.author || post.user);
@@ -792,23 +716,11 @@ const Feed = () => {
                   currentUserId && postAuthorId && String(currentUserId) === String(postAuthorId)
                 );
 
-                const span = isMobile
-                  ? index % 7 === 0
-                    ? {
-                        gridColumn: "span 2",
-                        gridRow: "span 1",
-                      }
-                    : {
-                        gridColumn: "span 1",
-                        gridRow: "span 1",
-                      }
-                  : getBentoSpan(index);
-
                 return (
                   <PostCard
                     key={post._id}
                     post={post}
-                    span={span}
+                    index={index}
                     isOwnPost={isOwnPost}
                     menuOpenId={menuOpenId}
                     updatePostId={updatePostId}
@@ -828,34 +740,44 @@ const Feed = () => {
         )}
 
         {/* ── VS-CODE STYLE SCATTERED WORKBENCH EMPTY STATE ── */}
-        {!isLoading &&
-          !error &&
-          hasSearchQuery &&
-          filteredPosts.length === 0 && (
-            <p
-              style={{
-                padding: "48px 12px",
-                textAlign: "center",
-                fontSize: 11,
-                fontFamily: "monospace",
-                textTransform: "uppercase",
-                letterSpacing: "0.12em",
-                color: "#666666",
-              }}
-            >
-              No works match "{searchTerm.trim()}"
-            </p>
-          )}
+          {!isLoading &&
+            !error &&
+            hasSearchQuery &&
+            filteredPosts.length === 0 && (
+              <div className="flex w-full flex-1 h-full min-h-0 items-center justify-center overflow-hidden">
+                <EmptyStateCanvas
+                  fullBleed
+                  eyebrow="SEARCH"
+                  title="No matches found"
+                  description="Try another caption or username."
+                  action={{
+                    label: "CLEAR SEARCH",
+                    onClick: () => setSearchTerm(""),
+                  }}
+                  icon={<UnfocusedSearchIcon />}
+                />
+              </div>
+            )}
 
-        {!isLoading &&
-          !error &&
-          !hasSearchQuery &&
-          filteredPosts.length === 0 && (
-            <StudioEmptyState
-              isLoggedIn={isLoggedIn}
-              style={{ flex: 1, minHeight: 0 }}
-            />
-          )}
+          {!isLoading &&
+            !error &&
+            !hasSearchQuery &&
+            filteredPosts.length === 0 && (
+              <EmptyStateCanvas
+                fullBleed
+                className="flex-1 min-h-0"
+              >
+                <Link
+                  to={isLoggedIn ? "/create" : "/auth?tab=register"}
+                  className="inline-flex text-[#EDEDED] opacity-25 transition-all duration-300 hover:scale-105 hover:opacity-85"
+                  title="Initialize Archive"
+                  aria-label="Initialize Archive"
+                >
+                  <BrandIcon size={128} strokeWidth={1.5} />
+                </Link>
+              </EmptyStateCanvas>
+            )}
+        </div>
       </div>
     </main>
   );

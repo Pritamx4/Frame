@@ -54,7 +54,16 @@ app.use((req, res, next) => {
   return next();
 });
 
-// Health checks
+/**
+ * Service endpoints:
+ * GET / and GET /health - health checks.
+ *
+ * API groups:
+ * /api/auth     - authentication and token sessions
+ * /api/users    - user account management
+ * /api/profiles - profile and profile-post resources
+ * /api/posts    - post creation and individual post resources
+ */
 app.get("/", (req, res) => {
   res.status(200).json({
     message: "Post API is running",
@@ -71,7 +80,7 @@ app.get("/health", (req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/posts", postRoutes);
-app.use("/api/profile", profileRoutes);
+app.use("/api/profiles", profileRoutes);
 
 // Global Error Handler
 app.use((err, req, res, next) => {

@@ -5,39 +5,49 @@ import uploadMiddleware from "../middleware/upload.middleware.js";
 
 const router = express.Router();
 
-// get my profile
-
+/**
+ * Profile API (/api/profiles)
+ * GET    /me                 - get the authenticated user's profile
+ * PATCH  /me                 - update profile fields
+ * PUT    /me/avatar          - replace the avatar image
+ * PUT    /me/banner          - replace the banner image
+ * DELETE /me/avatar          - restore the default avatar
+ * DELETE /me/banner          - restore the default banner
+ * GET    /me/posts           - list the authenticated user's posts (?page=&limit=)
+ * GET    /:username          - get a public profile
+ * GET    /:username/posts    - list a user's public posts (?page=&limit=)
+ */
 router.get("/me", authMiddleware.verifyJWT, profileController.getMyProfile);
 
-// update my profile
 router.patch("/me", authMiddleware.verifyJWT, profileController.updateMyProfile);
 
-// update Avatar
-router.patch(
+router.put(
   "/me/avatar",
   authMiddleware.verifyJWT,
   uploadMiddleware.uploadSingleImage("avatar"),
-  profileController.updateAvatar
+  profileController.updateProfileImage("avatar")
 );
 
-// update Banner
-router.patch(
+router.put(
   "/me/banner",
   authMiddleware.verifyJWT,
   uploadMiddleware.uploadSingleImage("banner"),
-  profileController.updateBanner
+  profileController.updateProfileImage("banner")
 );
 
-// remove Avatar
-router.delete("/me/avatar", authMiddleware.verifyJWT, profileController.removeAvatar);
+router.delete(
+  "/me/avatar",
+  authMiddleware.verifyJWT,
+  profileController.removeProfileImage("avatar")
+);
+router.delete(
+  "/me/banner",
+  authMiddleware.verifyJWT,
+  profileController.removeProfileImage("banner")
+);
 
-// remove Banner
-router.delete("/me/banner", authMiddleware.verifyJWT, profileController.removeBanner);
-
-// get user profile by username
-router.get("/:username", profileController.getPublicProfile); //dont user jwt middleware here because we want to allow public access to user profiles
-
-// get user posts by username
-router.get("/:username/posts", profileController.getUserPosts); //dont user jwt middleware here because we want to allow public access to user posts
+router.get("/me/posts", authMiddleware.verifyJWT, profileController.getMyPosts);
+router.get("/:username", profileController.getPublicProfile);
+router.get("/:username/posts", profileController.getUserPosts);
 
 export default router;

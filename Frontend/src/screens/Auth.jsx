@@ -4,7 +4,7 @@ import axios from "axios";
 import { getApiUrl } from "../config/api";
 import BrandIcon from "../components/BrandIcon";
 import Loading from "../components/Loading";
-import AuthDecorations from "../components/auth/AuthDecorations";
+import EmptyStateCanvas from "../components/illustrations/EmptyStateCanvas";
 import AuthField from "../components/auth/AuthField";
 
 const Auth = () => {
@@ -112,7 +112,7 @@ const Auth = () => {
         overflow: "hidden",
       }}
     >
-      <AuthDecorations />
+      <EmptyStateCanvas decorationsOnly iconCount={10} />
       {/* ── AUTH CONTAINER CARD (Clean, Sharp, Non-Cyberpunk) ── */}
       <div
         style={{

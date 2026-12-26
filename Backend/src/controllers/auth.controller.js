@@ -9,15 +9,35 @@ import crypto from "crypto";
 const isProd = process.env.NODE_ENV === "production";
 const tokenFamily = crypto.randomUUID();
 const accessTokenExpiry = 15 * 60 * 1000;
+const refreshTokenExpiry = 7 * 24 * 60 * 60 * 1000;
 
-function setAccessTokenCookie(res, accessToken) {
-  res.cookie("accessToken", accessToken, {
+function getAuthCookieOptions(maxAge) {
+  const options = {
     httpOnly: true,
     secure: isProd,
     sameSite: isProd ? "none" : "lax",
-    maxAge: accessTokenExpiry,
     path: "/",
-  });
+  };
+
+  if (maxAge !== undefined) {
+    options.maxAge = maxAge;
+  }
+
+  return options;
+}
+
+function setAccessTokenCookie(res, accessToken) {
+  res.cookie("accessToken", accessToken, getAuthCookieOptions(accessTokenExpiry));
+}
+
+function setRefreshTokenCookie(res, refreshToken) {
+  res.cookie("refreshToken", refreshToken, getAuthCookieOptions(refreshTokenExpiry));
+}
+
+function clearAuthCookies(res) {
+  const options = getAuthCookieOptions();
+  res.clearCookie("refreshToken", options);
+  res.clearCookie("accessToken", options);
 }
 
 function generateAccessToken(user) {
@@ -129,7 +149,7 @@ async function refreshAccessToken(req, res, next) {
             user: user._id,
             refreshTokenHash: newRefreshTokenHash,
             tokenFamily: oldSession.tokenFamily,
-            expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+            expiresAt: new Date(Date.now() + refreshTokenExpiry),
           },
         ],
         { session: dbSession }
@@ -165,13 +185,7 @@ async function refreshAccessToken(req, res, next) {
     setAccessTokenCookie(res, accessToken);
 
     // 13. Set rotated refresh token cookie
-    res.cookie("refreshToken", result.newRefreshToken, {
-      httpOnly: true,
-      secure: isProd,
-      sameSite: isProd ? "none" : "lax",
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-      path: "/",
-    });
+    setRefreshTokenCookie(res, result.newRefreshToken);
 
     return res.status(200).json({
       message: "Token refreshed successfully.",
@@ -223,7 +237,7 @@ async function registerUser(req, res, next) {
     const refreshTokenHash = hashRefreshToken(refreshToken);
     const tokenFamily = crypto.randomUUID();
 
-    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    const expiresAt = new Date(Date.now() + refreshTokenExpiry);
 
     let user;
 
@@ -272,13 +286,7 @@ async function registerUser(req, res, next) {
 
     setAccessTokenCookie(res, accessToken);
 
-    res.cookie("refreshToken", refreshToken, {
-      httpOnly: true,
-      secure: isProd,
-      sameSite: isProd ? "none" : "lax",
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-      path: "/",
-    });
+    setRefreshTokenCookie(res, refreshToken);
 
     return res.status(201).json({
       message: "User registered successfully",
@@ -356,8 +364,6 @@ async function loginUser(req, res, next) {
     const refreshTokenHash = hashRefreshToken(refreshToken);
 
     // Set common expiry
-    const refreshTokenExpiry = 7 * 24 * 60 * 60 * 1000;
-
     // Create database session
     await sessionModel.create({
       user: user._id,
@@ -369,13 +375,7 @@ async function loginUser(req, res, next) {
     setAccessTokenCookie(res, accessToken);
 
     // Set Refresh Token Cookie
-    res.cookie("refreshToken", refreshToken, {
-      httpOnly: true,
-      secure: isProd,
-      sameSite: isProd ? "none" : "lax",
-      maxAge: refreshTokenExpiry,
-      path: "/",
-    });
+    setRefreshTokenCookie(res, refreshToken);
 
     return res.status(200).json({
       message: "Login successful",
@@ -412,18 +412,7 @@ async function logoutUser(req, res, next) {
       );
     }
 
-    res.clearCookie("refreshToken", {
-      httpOnly: true,
-      secure: isProd,
-      sameSite: isProd ? "none" : "lax",
-      path: "/",
-    });
-    res.clearCookie("accessToken", {
-      httpOnly: true,
-      secure: isProd,
-      sameSite: isProd ? "none" : "lax",
-      path: "/",
-    });
+    clearAuthCookies(res);
 
     return res.status(200).json({
       message: "Logout successful.",

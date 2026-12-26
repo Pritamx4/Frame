@@ -1,9 +1,11 @@
+import { useState } from "react";
 import CaptionEditor from "./CaptionEditor";
 import PostOwnerMenu from "./PostOwnerMenu";
 
 const PostCard = ({
   post,
-  span,
+  index = 0,
+  variant = "feed",
   isOwnPost,
   menuOpenId,
   updatePostId,
@@ -16,97 +18,106 @@ const PostCard = ({
   getAuthorName,
   getAuthorInitial,
 }) => {
+  const isProfileCard = variant === "profile";
+  const [aspectRatio, setAspectRatio] = useState(1);
+  const isFeatured = index % 7 === 0 && aspectRatio > 0.9 && aspectRatio < 1.1;
+  const spanClassName =
+    aspectRatio >= 1.55
+      ? "col-span-2 row-span-1"
+      : aspectRatio <= 0.72
+        ? "col-span-1 row-span-2"
+        : isFeatured
+          ? "col-span-1 row-span-1 md:col-span-2 md:row-span-2"
+          : "col-span-1 row-span-1";
+
+  const handleImageLoad = (event) => {
+    const { naturalWidth, naturalHeight } = event.currentTarget;
+    if (naturalWidth > 0 && naturalHeight > 0) {
+      setAspectRatio(naturalWidth / naturalHeight);
+    }
+  };
+
   return (
     <div
-      style={{
-        ...span,
-        position: "relative",
-        overflow: "hidden",
-        borderRadius: 0, // Laser sharp
-        border: "1px solid #1F1F1F",
-        cursor: "pointer",
-        backgroundColor: "#111111",
-      }}
+      className={
+        isProfileCard
+          ? "group relative aspect-4/5 overflow-hidden border border-[#222222] bg-[#0A0A0A]"
+          : `group relative h-full w-full cursor-pointer overflow-hidden border border-[#222222] bg-[#0A0A0A] ${spanClassName}`
+      }
       onMouseEnter={(e) => {
-        const img = e.currentTarget.querySelector("img");
-        if (img) img.style.transform = "scale(1.04)";
-        const overlay = e.currentTarget.querySelector(".caption-overlay");
-        if (overlay) overlay.style.opacity = "1";
-        const btn = e.currentTarget.querySelector(".menu-btn");
-        if (btn) btn.style.opacity = "1";
+        if (!isProfileCard) {
+          const overlay = e.currentTarget.querySelector(".caption-overlay");
+          if (overlay) overlay.style.opacity = "1";
+        }
       }}
       onMouseLeave={(e) => {
-        const img = e.currentTarget.querySelector("img");
-        if (img) img.style.transform = "scale(1)";
-        const overlay = e.currentTarget.querySelector(".caption-overlay");
-        if (overlay) overlay.style.opacity = "0";
-        const btn = e.currentTarget.querySelector(".menu-btn");
-        if (btn && menuOpenId !== post._id) btn.style.opacity = "0";
+        if (!isProfileCard) {
+          const overlay = e.currentTarget.querySelector(".caption-overlay");
+          if (overlay) overlay.style.opacity = "0";
+        }
       }}
     >
       <img
         src={post.image}
-        alt={post.caption || "Post"}
-        style={{
-          width: "100%",
-          height: "100%",
-          objectFit: "cover",
-          display: "block",
-          transition: "transform 0.5s ease",
-        }}
-        loading="lazy"
+        alt={post.caption || (isProfileCard ? "User post" : "Post")}
+        className={`w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]${
+          isProfileCard ? " object-center" : ""
+        }`}
+        onLoad={isProfileCard ? undefined : handleImageLoad}
+        loading={isProfileCard ? undefined : "lazy"}
       />
 
-      {/* Author watermark chip (always visible on photo) */}
-      <div
-        style={{
-          position: "absolute",
-          top: 8,
-          left: 8,
-          zIndex: 10,
-          display: "flex",
-          alignItems: "center",
-          gap: 5,
-          padding: "3px 8px",
-          backgroundColor: "rgba(10, 10, 10, 0.72)",
-          backdropFilter: "blur(6px)",
-          border: "1px solid rgba(255, 255, 255, 0.1)",
-          borderRadius: 0,
-          pointerEvents: "none",
-        }}
-      >
-        <span
+      {!isProfileCard && (
+        <div
           style={{
-            width: 14,
-            height: 14,
-            borderRadius: "50%",
-            backgroundColor: "#222222",
-            border: "1px solid #333333",
-            display: "inline-flex",
+            position: "absolute",
+            top: 8,
+            left: 8,
+            zIndex: 10,
+            display: "flex",
             alignItems: "center",
-            justifyContent: "center",
-            fontSize: 8,
-            fontWeight: 700,
-            textTransform: "uppercase",
-            color: "#EDEDED",
+            gap: 5,
+            padding: "3px 8px",
+            backgroundColor: "rgba(10, 10, 10, 0.72)",
+            backdropFilter: "blur(6px)",
+            border: "1px solid rgba(255, 255, 255, 0.1)",
+            borderRadius: 0,
+            pointerEvents: "none",
           }}
         >
-          {getAuthorInitial(post.author)}
-        </span>
-        <span
-          style={{
-            fontSize: 9,
-            fontFamily: "monospace",
-            color: "#D4D4D4",
-            letterSpacing: "0.04em",
-          }}
-        >
-          @{getAuthorName(post.author)}
-        </span>
-      </div>
+          <span
+            style={{
+              width: 14,
+              height: 14,
+              borderRadius: "50%",
+              backgroundColor: "#222222",
+              border: "1px solid #333333",
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontSize: 8,
+              fontWeight: 700,
+              textTransform: "uppercase",
+              color: "#EDEDED",
+            }}
+          >
+            {getAuthorInitial(post.author)}
+          </span>
+          <span
+            style={{
+              fontSize: 9,
+              fontFamily: "monospace",
+              color: "#D4D4D4",
+              letterSpacing: "0.04em",
+            }}
+          >
+            @{getAuthorName(post.author)}
+          </span>
+        </div>
+      )}
 
       {/* Caption & details overlay (hover) */}
-      {updatePostId !== post._id && (
+      {!isProfileCard && updatePostId !== post._id && (
         <div
           className="caption-overlay"
           style={{
@@ -168,6 +179,12 @@ const PostCard = ({
               @{getAuthorName(post.author)}
             </span>
           </div>
+        </div>
+      )}
+
+      {isProfileCard && post.caption && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-black/80 via-black/20 to-transparent p-3 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+          <p className="line-clamp-2 text-xs text-[#EDEDED]">{post.caption}</p>
         </div>
       )}
 

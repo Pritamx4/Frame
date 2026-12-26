@@ -3,6 +3,13 @@ import authController from "../controllers/auth.controller.js";
 
 const router = express.Router();
 
+/**
+ * Authentication API (/api/auth)
+ * POST /register - create an account
+ * POST /login    - authenticate
+ * POST /refresh  - rotate the refresh session and issue an access token
+ * POST /logout   - revoke the current refresh session
+ */
 router.post("/refresh", authController.refreshAccessToken);
 
 router.post("/register", authController.registerUser);

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-const SearchBar = ({ value, onChange }) => {
+const SearchBar = ({ value, onChange, className = "" }) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const inputRef = useRef(null);
   const triggerRef = useRef(null);
@@ -59,9 +59,9 @@ const SearchBar = ({ value, onChange }) => {
 
   return (
     <div
-      className={`group flex items-center gap-2 border border-[#222222] bg-[#0A0A0A] px-2.5 h-8 transition-all duration-200 focus-within:border-[#444444] ${
-        isExpanded || hasQuery ? "w-52 sm:w-64" : "w-36 sm:w-44"
-      }`}
+      className={`group flex h-8 items-center gap-2 border border-[#222222] bg-[#0A0A0A] px-2.5 transition-all duration-200 focus-within:border-[#444444] ${
+        isExpanded || hasQuery ? "w-full md:w-64" : "w-full md:w-44"
+      } ${className}`}
     >
       {isExpanded ? (
         <>
@@ -130,7 +130,7 @@ const SearchBar = ({ value, onChange }) => {
             ref={triggerRef}
             type="button"
             onClick={() => setIsExpanded(true)}
-            className="flex min-w-0 flex-1 items-center gap-2 border-none bg-transparent p-0 text-left font-mono text-[10px] uppercase tracking-[0.1em] text-[#777777] transition-colors hover:text-[#EDEDED]"
+            className="flex min-w-0 flex-1 items-center gap-2 border-none bg-transparent p-0 text-left font-mono text-[10px] uppercase tracking-widest text-[#777777] transition-colors hover:text-[#EDEDED]"
             aria-label="Search archive"
             aria-expanded={false}
           >

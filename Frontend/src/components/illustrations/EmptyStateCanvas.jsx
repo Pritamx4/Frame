@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 
 const LineIcon = ({ children }) => (
   <svg
@@ -163,32 +164,36 @@ const randomBetween = (min, max) => min + Math.random() * (max - min);
 
 const shuffle = (items) => {
   const shuffled = [...items];
-  for (let i = shuffled.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  for (let index = shuffled.length - 1; index > 0; index -= 1) {
+    const swapIndex = Math.floor(Math.random() * (index + 1));
+    [shuffled[index], shuffled[swapIndex]] = [
+      shuffled[swapIndex],
+      shuffled[index],
+    ];
   }
   return shuffled;
 };
 
-const createScatteredLayout = () => {
-  const width = typeof window === "undefined" ? 1024 : window.innerWidth;
-  const height = typeof window === "undefined" ? 768 : window.innerHeight;
-  const contentWidth = Math.min(480, Math.max(0, width - 32));
+const createScatteredLayout = (width, height, iconCount) => {
+  if (!width || !height) return [];
+
+  const contentWidth = Math.min(440, Math.max(0, width - 32));
   const sideLimit = 50 - (contentWidth / width) * 50 - 2;
   const zones = [
-    ...(sideLimit > 8
+    ...(sideLimit > 6
       ? [
-          { left: [4, Math.min(30, sideLimit)], top: [10, 90] },
-          { left: [100 - Math.min(30, sideLimit), 96], top: [10, 90] },
+          { left: [4, Math.min(30, sideLimit)], top: [12, 88] },
+          { left: [100 - Math.min(30, sideLimit), 96], top: [12, 88] },
         ]
       : []),
-    { left: [5, 95], top: [4, 8] },
-    { left: [5, 95], top: [92, 96] },
+    { left: [5, 95], top: [4, 18] },
+    { left: [5, 95], top: [82, 96] },
   ];
-  const count = 10 + Math.floor(Math.random() * 3);
+  const count = iconCount + Math.floor(Math.random() * 3);
   const icons = shuffle(ICON_POOL).slice(0, count);
   const shuffledZones = shuffle(zones);
   const placements = [];
+  const maxSize = Math.min(54, Math.max(28, Math.min(width, height) * 0.2));
 
   icons.forEach((icon, index) => {
     let placement = null;
@@ -200,8 +205,8 @@ const createScatteredLayout = () => {
     ) {
       const zone = shuffledZones[(index + zoneOffset) % shuffledZones.length];
 
-      for (let attempt = 0; attempt < 500; attempt += 1) {
-        const size = randomBetween(28, 54);
+      for (let attempt = 0; attempt < 150; attempt += 1) {
+        const size = randomBetween(28, maxSize);
         const horizontalMargin = Math.max(3, (size / width) * 50 + 1);
         const verticalMargin = Math.max(3, (size / height) * 50 + 1);
         const leftMin = Math.max(zone.left[0], horizontalMargin);
@@ -222,9 +227,7 @@ const createScatteredLayout = () => {
             ((candidate.left - placed.left) * width) / 100,
             ((candidate.top - placed.top) * height) / 100,
           );
-          const minimumDistance =
-            (candidate.size + placed.size) / 2 + 8;
-          return distance >= minimumDistance;
+          return distance >= (candidate.size + placed.size) / 2 + 8;
         });
 
         if (hasEnoughSpace) {
@@ -246,29 +249,135 @@ const createScatteredLayout = () => {
   return placements;
 };
 
-const AuthDecorations = () => {
-  const [decorations] = useState(createScatteredLayout);
+const ACTION_CLASS =
+  "mt-3 inline-flex h-8 items-center justify-center border border-[#333333] bg-[#EDEDED] px-4 font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-[#0A0A0A] transition-colors hover:bg-white md:mt-5 md:h-9";
 
-  return (
-    <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-      {decorations.map(({ id, icon, left, top, size, rotation, opacity }) => (
+const EmptyStateCanvas = ({
+  icon,
+  eyebrow,
+  title,
+  description,
+  action,
+  children,
+  className = "",
+  fullBleed = false,
+  decorationsOnly = false,
+  iconCount = 8,
+}) => {
+  const canvasRef = useRef(null);
+  const [decorations, setDecorations] = useState([]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return undefined;
+
+    let previousWidth = 0;
+    let previousHeight = 0;
+    const updateLayout = () => {
+      const { width, height } = canvas.getBoundingClientRect();
+      if (!width || !height || (width === previousWidth && height === previousHeight)) {
+        return;
+      }
+      previousWidth = width;
+      previousHeight = height;
+      setDecorations(createScatteredLayout(width, height, iconCount));
+    };
+
+    updateLayout();
+    if (typeof ResizeObserver === "undefined") return undefined;
+
+    const observer = new ResizeObserver(updateLayout);
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  }, [iconCount]);
+
+  const decorationLayer = (
+    <div
+      className="pointer-events-none absolute inset-0 overflow-hidden"
+      aria-hidden="true"
+    >
+      {decorations.map(({ id, icon: decoration, left, top, size, rotation, opacity }) => (
         <div
           key={id}
+          className="scale-75 md:scale-100"
           style={{
             position: "absolute",
             top: `${top}%`,
             left: `${left}%`,
-            width: `${size}px`,
-            height: `${size}px`,
-            transform: `rotate(${rotation}deg)`,
+            width: size,
+            height: size,
             opacity,
+            transform: `translate(-50%, -50%) rotate(${rotation}deg)`,
           }}
         >
-          {icon}
+          {decoration}
         </div>
       ))}
     </div>
   );
+
+  const actionElement = action
+    ? action.to
+      ? (
+          <Link to={action.to} onClick={action.onClick} className={ACTION_CLASS}>
+            {action.label}
+          </Link>
+        )
+      : (
+          <button
+            type="button"
+            onClick={action.onClick}
+            className={ACTION_CLASS}
+          >
+            {action.label}
+          </button>
+        )
+    : null;
+
+  if (decorationsOnly) {
+    return (
+      <div
+        ref={canvasRef}
+        className={`pointer-events-none absolute inset-0 overflow-hidden ${className}`}
+        aria-hidden="true"
+      >
+        {decorationLayer}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      ref={canvasRef}
+      className={`relative flex h-full flex-1 min-h-0 w-full flex-col items-center justify-center ${fullBleed ? "border-0" : "border border-[#222222]"} bg-[#0A0A0A] px-6 py-3 text-center md:px-5 md:py-6 ${className}`}
+    >
+      {decorationLayer}
+
+      {children ? (
+        <div className="relative z-10 flex items-center justify-center">{children}</div>
+      ) : (
+        <div className="relative z-10 flex shrink-0 flex-col items-center justify-center max-w-md bg-[#0A0A0A] px-4 py-3">
+          {icon && (
+            <div className="mb-2 flex items-center justify-center text-[#666666] md:mb-3">
+              {icon}
+            </div>
+          )}
+          {eyebrow && (
+            <p className="mb-2 font-mono text-[9px] uppercase tracking-[0.16em] text-[#666666]">
+              {eyebrow}
+            </p>
+          )}
+          {title && <h2 className="font-masthead text-lg text-[#EDEDED] md:text-xl">{title}</h2>}
+          {description && (
+            <p className="mt-1 max-w-sm font-mono text-[11px] leading-relaxed text-[#666666] md:mt-2">
+              {description}
+            </p>
+          )}
+          {actionElement}
+        </div>
+      )}
+    </div>
+  );
 };
 
-export default AuthDecorations;
+export default EmptyStateCanvas;

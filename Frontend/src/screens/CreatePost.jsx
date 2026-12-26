@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { getApiUrl } from "../config/api";
 import Loading from "../components/Loading";
 import ImageUploadZone from "../components/create-post/ImageUploadZone";
-import AuthDecorations from "../components/auth/AuthDecorations";
+import EmptyStateCanvas from "../components/illustrations/EmptyStateCanvas";
 
 const CreatePost = () => {
   const navigate = useNavigate();
@@ -19,7 +19,7 @@ const CreatePost = () => {
 
     const checkAuth = async () => {
       try {
-        await axios.get(getApiUrl("/api/profile/me"), {
+        await axios.get(getApiUrl("/api/profiles/me"), {
           withCredentials: true,
         });
 
@@ -112,12 +112,7 @@ const CreatePost = () => {
         overflow: "hidden",
       }}
     >
-      <div
-        className="pointer-events-none"
-        style={{ position: "absolute", inset: 0 }}
-      >
-        <AuthDecorations />
-      </div>
+      <EmptyStateCanvas decorationsOnly iconCount={10} />
       <div style={{ width: "100%", maxWidth: 480, position: "relative", zIndex: 10 }}>
         {/* Header */}
         <div style={{ marginBottom: 28 }}>

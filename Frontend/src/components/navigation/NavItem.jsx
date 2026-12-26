@@ -5,7 +5,7 @@ const NavItem = ({ to, active, variant = "desktop", icon, children }) => {
     return (
       <Link
         to={to}
-        className={`flex flex-col items-center gap-1 w-14 ${children === "Explore" ? "py-1" : ""} transition-colors text-decoration-none ${active ? "text-[#EDEDED]" : "text-[#555555]"}`}
+        className={`relative flex h-full flex-col items-center justify-center gap-1 w-14 transition-colors text-decoration-none ${active ? "text-[#EDEDED] before:absolute before:top-0 before:h-px before:w-8 before:bg-[#EDEDED]" : "text-[#555555]"}`}
       >
         {icon}
         <span className="text-[9px] font-mono uppercase tracking-wide">{children}</span>

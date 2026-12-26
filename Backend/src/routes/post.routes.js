@@ -5,20 +5,18 @@ import uploadMiddleware from "../middleware/upload.middleware.js";
 
 const router = express.Router();
 
-/** these are the routes for post related operations
- * post /posts
- * get /posts
- * get /posts/:id
- * patch /posts/:id
- * delete /posts/:id
- * **user related routes**
- * get /users/me/posts
- * get /users/username/:username/posts
- * **for future**
- *posts/:id/users/username/likes
+/**
+ * Post API (/api/posts)
+ * POST   /            - create a post
+ * GET    /            - list the feed (supports ?page=&limit=)
+ * GET    /:postId     - get one post
+ * PATCH  /:postId     - update a post caption
+ * DELETE /:postId     - delete a post
  *
+ * User post collections:
+ * GET /api/profiles/me/posts
+ * GET /api/profiles/:username/posts
  */
-
 router.post(
   "/",
   authMiddleware.verifyJWT,
@@ -26,22 +24,10 @@ router.post(
   postController.createPost
 );
 
-// Get all posts
 router.get("/", postController.getAllPosts);
 
-// Get logged-in user's posts
-router.get("/me", authMiddleware.verifyJWT, postController.getPostsByUser);
-
-// Get posts by username
-router.get("/user/:username", postController.getPostsByUsername);
-
-// Get post by ID
-router.get("/:id", postController.getPostById);
-
-// Update post
-router.patch("/:id", authMiddleware.verifyJWT, postController.updatePost);
-
-// Delete post
-router.delete("/:id", authMiddleware.verifyJWT, postController.deletePost);
+router.get("/:postId", postController.getPostById);
+router.patch("/:postId", authMiddleware.verifyJWT, postController.updatePost);
+router.delete("/:postId", authMiddleware.verifyJWT, postController.deletePost);
 
 export default router;

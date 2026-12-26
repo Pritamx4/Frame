@@ -13,26 +13,19 @@ const PostOwnerMenu = ({
     <>
       {/* Show post actions only on the logged-in user's own post */}
       <button
-        className="menu-btn"
+        className={`menu-btn absolute right-2 top-2 z-20 flex items-center justify-center p-1.5 text-[#EDEDED] opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 ${
+          menuOpenId === post._id ? "md:opacity-100" : ""
+        }`}
         onClick={(e) => {
           e.stopPropagation();
           setMenuOpenId(menuOpenId === post._id ? null : post._id);
         }}
         style={{
-          position: "absolute",
-          top: 8,
-          right: 8,
-          padding: 6,
           borderRadius: 0,
           backgroundColor: "rgba(0,0,0,0.75)",
           border: "none",
           color: "#EDEDED",
           cursor: "pointer",
-          opacity: menuOpenId === post._id ? 1 : 0,
-          transition: "opacity 0.15s ease",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
         }}
         aria-label="Post actions"
       >
