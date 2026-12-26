@@ -25,18 +25,26 @@ router.put(
   "/me/avatar",
   authMiddleware.verifyJWT,
   uploadMiddleware.uploadSingleImage("avatar"),
-  profileController.updateAvatar
+  profileController.updateProfileImage("avatar")
 );
 
 router.put(
   "/me/banner",
   authMiddleware.verifyJWT,
   uploadMiddleware.uploadSingleImage("banner"),
-  profileController.updateBanner
+  profileController.updateProfileImage("banner")
 );
 
-router.delete("/me/avatar", authMiddleware.verifyJWT, profileController.removeAvatar);
-router.delete("/me/banner", authMiddleware.verifyJWT, profileController.removeBanner);
+router.delete(
+  "/me/avatar",
+  authMiddleware.verifyJWT,
+  profileController.removeProfileImage("avatar")
+);
+router.delete(
+  "/me/banner",
+  authMiddleware.verifyJWT,
+  profileController.removeProfileImage("banner")
+);
 
 router.get("/me/posts", authMiddleware.verifyJWT, profileController.getMyPosts);
 router.get("/:username", profileController.getPublicProfile);

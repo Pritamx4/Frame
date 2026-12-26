@@ -173,137 +173,129 @@ async function updateMyProfile(req, res) {
   }
 }
 
-async function updateProfileImage(req, res, field) {
-  const resourceName = field[0].toUpperCase() + field.slice(1);
-  const fileIdField = `${field}FileId`;
-  let newFileId = null;
-
-  try {
-    if (!req.file) {
-      return res.status(400).json({
-        message: "No file uploaded.",
-      });
-    }
-    const extension = IMAGE_EXTENSIONS[req.file.mimetype];
-    if (!extension) {
-      return res.status(400).json({
-        message: "Only JPEG, PNG and WEBP images are allowed.",
-      });
-    }
-    const userId = req.userId;
-    const profile = await profileModel.findOne({
-      user: userId,
-    });
-    if (!profile) {
-      return res.status(404).json({
-        message: "Profile not found.",
-      });
-    }
-
-    const oldFileId = profile[fileIdField];
-    const result = await uploadFile(
-      req.file.buffer,
-      `${field}_${userId}_${Date.now()}.${extension}`,
-      `${field}s`
-    );
-
-    newFileId = result.fileId;
-    if (!result.url || !result.fileId) {
-      throw new Error("Invalid ImageKit upload response.");
-    }
-
-    profile[field] = result.url;
-    profile[fileIdField] = result.fileId;
-    await profile.save();
-
-    if (oldFileId) {
-      try {
-        await deleteFile(oldFileId);
-      } catch (error) {
-        console.error(`Delete Old ${resourceName} Error:`, error);
-      }
-    }
-
-    return res.status(200).json({
-      message: `${resourceName} updated successfully.`,
-      [field]: profile[field],
-    });
-  } catch (error) {
-    if (newFileId) {
-      try {
-        await deleteFile(newFileId);
-      } catch (deleteError) {
-        console.error(`Delete New ${resourceName} Error:`, deleteError);
-      }
-    }
-    console.error(`Update ${resourceName} Error:`, error);
-    return res.status(500).json({
-      message: "Internal server error.",
-    });
-  }
-}
-
-async function updateAvatar(req, res) {
-  return updateProfileImage(req, res, "avatar");
-}
-
-async function updateBanner(req, res) {
-  return updateProfileImage(req, res, "banner");
-}
-
-async function removeProfileImage(req, res, field, defaultImage) {
+function updateProfileImage(field) {
   const resourceName = field[0].toUpperCase() + field.slice(1);
   const fileIdField = `${field}FileId`;
 
-  try {
-    const userId = req.userId;
-    const profile = await profileModel.findOne({
-      user: userId,
-    });
-    if (!profile) {
-      return res.status(404).json({
-        message: "Profile not found.",
+  return async (req, res) => {
+    let newFileId = null;
+
+    try {
+      if (!req.file) {
+        return res.status(400).json({
+          message: "No file uploaded.",
+        });
+      }
+      const extension = IMAGE_EXTENSIONS[req.file.mimetype];
+      if (!extension) {
+        return res.status(400).json({
+          message: "Only JPEG, PNG and WEBP images are allowed.",
+        });
+      }
+
+      const userId = req.userId;
+      const profile = await profileModel.findOne({
+        user: userId,
       });
-    }
+      if (!profile) {
+        return res.status(404).json({
+          message: "Profile not found.",
+        });
+      }
 
-    const oldFileId = profile[fileIdField];
+      const oldFileId = profile[fileIdField];
+      const result = await uploadFile(
+        req.file.buffer,
+        `${field}_${userId}_${Date.now()}.${extension}`,
+        `${field}s`
+      );
 
-    if (!oldFileId && profile[field] === defaultImage) {
+      newFileId = result.fileId;
+      if (!result.url || !result.fileId) {
+        throw new Error("Invalid ImageKit upload response.");
+      }
+
+      profile[field] = result.url;
+      profile[fileIdField] = result.fileId;
+      await profile.save();
+
+      if (oldFileId) {
+        try {
+          await deleteFile(oldFileId);
+        } catch (error) {
+          console.error(`Delete Old ${resourceName} Error:`, error);
+        }
+      }
+
       return res.status(200).json({
-        message: `${resourceName} is already set to default.`,
+        message: `${resourceName} updated successfully.`,
+        [field]: profile[field],
+      });
+    } catch (error) {
+      if (newFileId) {
+        try {
+          await deleteFile(newFileId);
+        } catch (deleteError) {
+          console.error(`Delete New ${resourceName} Error:`, deleteError);
+        }
+      }
+      console.error(`Update ${resourceName} Error:`, error);
+      return res.status(500).json({
+        message: "Internal server error.",
       });
     }
-    profile[field] = defaultImage;
-    profile[fileIdField] = "";
+  };
+}
 
-    await profile.save();
+function removeProfileImage(field) {
+  const resourceName = field[0].toUpperCase() + field.slice(1);
+  const fileIdField = `${field}FileId`;
+  const defaultImage =
+    field === "avatar" ? DEFAULT_AVATAR : DEFAULT_BANNER;
 
-    if (oldFileId) {
-      try {
-        await deleteFile(oldFileId);
-      } catch (error) {
-        console.error(`old ${field} delete error : `, error);
+  return async (req, res) => {
+    try {
+      const userId = req.userId;
+      const profile = await profileModel.findOne({
+        user: userId,
+      });
+      if (!profile) {
+        return res.status(404).json({
+          message: "Profile not found.",
+        });
       }
+
+      const oldFileId = profile[fileIdField];
+
+      if (!oldFileId && profile[field] === defaultImage) {
+        return res.status(200).json({
+          message: `${resourceName} is already set to default.`,
+        });
+      }
+      profile[field] = defaultImage;
+      profile[fileIdField] = "";
+
+      await profile.save();
+
+      if (oldFileId) {
+        try {
+          await deleteFile(oldFileId);
+        } catch (error) {
+          console.error(`old ${field} delete error : `, error);
+        }
+      }
+
+      return res.status(200).json({
+        message: `${resourceName} Removed Successfully.`,
+        [field]: profile[field],
+      });
+    } catch (error) {
+      console.error(`Remove ${resourceName} Error : `, error);
+      return res.status(500).json({
+        message: "Internal Server Error.",
+      });
     }
-
-    return res.status(200).json({
-      message: `${resourceName} Removed Successfully.`,
-      [field]: profile[field],
-    });
-  } catch (error) {
-    console.error(`Remove ${resourceName} Error : `, error);
-    return res.status(500).json({
-      message: "Internal Server Error.",
-    });
-  }
-}
-
-async function removeAvatar(req, res) {
-  return removeProfileImage(req, res, "avatar", DEFAULT_AVATAR);
-}
-
-async function removeBanner(req, res) {
-  return removeProfileImage(req, res, "banner", DEFAULT_BANNER);
+  };
 }
 
 async function getPublicProfile(req, res) {
@@ -456,10 +448,8 @@ async function getUserPosts(req, res) {
 export default {
   getMyProfile,
   updateMyProfile,
-  updateAvatar,
-  updateBanner,
-  removeAvatar,
-  removeBanner,
+  updateProfileImage,
+  removeProfileImage,
   getMyPosts,
   getPublicProfile,
   getUserPosts,
