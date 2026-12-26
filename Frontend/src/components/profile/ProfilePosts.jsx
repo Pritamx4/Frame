@@ -27,7 +27,6 @@ const ProfilePosts = ({
     ) : posts.length === 0 ? (
       <div className="h-64 w-full">
         <EmptyStateCanvas
-          eyebrow="EMPTY PROFILE"
           title={isOwnProfile ? "No shots yet" : "Nothing here yet"}
           description={
             isOwnProfile

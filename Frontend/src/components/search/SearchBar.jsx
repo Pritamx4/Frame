@@ -130,7 +130,7 @@ const SearchBar = ({ value, onChange }) => {
             ref={triggerRef}
             type="button"
             onClick={() => setIsExpanded(true)}
-            className="flex min-w-0 flex-1 items-center gap-2 border-none bg-transparent p-0 text-left font-mono text-[10px] uppercase tracking-[0.1em] text-[#777777] transition-colors hover:text-[#EDEDED]"
+            className="flex min-w-0 flex-1 items-center gap-2 border-none bg-transparent p-0 text-left font-mono text-[10px] uppercase tracking-widest text-[#777777] transition-colors hover:text-[#EDEDED]"
             aria-label="Search archive"
             aria-expanded={false}
           >
