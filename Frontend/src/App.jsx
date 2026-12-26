@@ -19,7 +19,6 @@ const App = () => {
             {/* Option 3: Unified Bento Gallery & Continuous Feed */}
             <Route path="/" element={<Feed />} />
             <Route path="/feed" element={<Feed />} />
-            <Route path="/create-post" element={<CreatePost />} />
             <Route path="/create" element={<CreatePost />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/profile" element={<UserProfile />} />

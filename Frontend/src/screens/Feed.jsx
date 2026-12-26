@@ -5,9 +5,9 @@ import { getApiUrl } from "../config/api";
 import BrandIcon from "../components/BrandIcon";
 import Loading from "../components/Loading";
 import PostCard from "../components/posts/PostCard";
-import StudioEmptyState from "../components/illustrations/StudioEmptyState";
 import EmptyStateCanvas from "../components/illustrations/EmptyStateCanvas";
 import SearchBar from "../components/search/SearchBar";
+import usePostActions from "../hooks/usePostActions";
 
 const getAuthorName = (author) => {
   if (!author) return "curator";
@@ -82,29 +82,13 @@ const Feed = () => {
     };
   }, [postsRequestId]);
 
-  const handleDelete = async (_id) => {
-    try {
-      await axios.delete(getApiUrl(`/api/posts/${_id}`));
-      setPosts((prev) => prev.filter((p) => p._id !== _id));
-      setMenuOpenId(null);
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
-  const handleUpdate = async (_id) => {
-    try {
-      await axios.patch(getApiUrl(`/api/posts/${_id}`), {
-        caption: updatedCaptions,
-      });
-      setPosts((prev) => prev.map((p) => (p._id === _id ? { ...p, caption: updatedCaptions } : p)));
-      setUpdatePostId(null);
-      setUpdatedCaptions("");
-      setMenuOpenId(null);
-    } catch (err) {
-      console.error(err);
-    }
-  };
+  const { handleDelete, handleUpdate } = usePostActions({
+    setPosts,
+    caption: updatedCaptions,
+    setCaption: setUpdatedCaptions,
+    setUpdatePostId,
+    setMenuOpenId,
+  });
 
   // Responsive: mobile = 2 cols, desktop = 4 cols
   const [cols, setCols] = useState(window.innerWidth >= 768 ? 4 : 2);
@@ -212,7 +196,7 @@ const Feed = () => {
 
             {isLoggedIn ? (
               <Link
-                to="/create-post"
+                to="/create"
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
@@ -813,10 +797,19 @@ const Feed = () => {
             !error &&
             !hasSearchQuery &&
             filteredPosts.length === 0 && (
-              <StudioEmptyState
-                isLoggedIn={isLoggedIn}
-                style={{ flex: 1, minHeight: 0 }}
-              />
+              <EmptyStateCanvas
+                fullBleed
+                className="flex-1 min-h-0"
+              >
+                <Link
+                  to={isLoggedIn ? "/create" : "/auth?tab=register"}
+                  className="inline-flex text-[#EDEDED] opacity-25 transition-all duration-300 hover:scale-105 hover:opacity-85"
+                  title="Initialize Archive"
+                  aria-label="Initialize Archive"
+                >
+                  <BrandIcon size={128} strokeWidth={1.5} />
+                </Link>
+              </EmptyStateCanvas>
             )}
         </div>
       </div>

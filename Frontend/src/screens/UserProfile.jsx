@@ -3,9 +3,9 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { getApiUrl } from "../config/api";
 import Loading from "../components/Loading";
-import CaptionEditor from "../components/posts/CaptionEditor";
-import PostOwnerMenu from "../components/posts/PostOwnerMenu";
+import PostCard from "../components/posts/PostCard";
 import EmptyStateCanvas from "../components/illustrations/EmptyStateCanvas";
+import usePostActions from "../hooks/usePostActions";
 
 const UserProfile = () => {
   const { username: profileUsername } = useParams();
@@ -19,6 +19,13 @@ const UserProfile = () => {
   const [menuOpenId, setMenuOpenId] = useState(null);
   const [updatePostId, setUpdatePostId] = useState(null);
   const [updatedCaptions, setUpdatedCaptions] = useState("");
+  const { handleDelete, handleUpdate } = usePostActions({
+    setPosts,
+    caption: updatedCaptions,
+    setCaption: setUpdatedCaptions,
+    setUpdatePostId,
+    setMenuOpenId,
+  });
 
   const handleShare = async () => {
     const profileUrl = window.location.origin + `/profile/${user.username}`;
@@ -38,34 +45,6 @@ const UserProfile = () => {
       if (error.name !== "AbortError") {
         console.error("Share failed:", error);
       }
-    }
-  };
-
-  const handleDelete = async (postId) => {
-    try {
-      await axios.delete(getApiUrl(`/api/posts/${postId}`));
-      setPosts((currentPosts) => currentPosts.filter((post) => post._id !== postId));
-      setMenuOpenId(null);
-    } catch (deleteError) {
-      console.error("Error deleting post:", deleteError);
-    }
-  };
-
-  const handleUpdate = async (postId) => {
-    try {
-      await axios.patch(getApiUrl(`/api/posts/${postId}`), {
-        caption: updatedCaptions,
-      });
-      setPosts((currentPosts) =>
-        currentPosts.map((post) =>
-          post._id === postId ? { ...post, caption: updatedCaptions } : post,
-        ),
-      );
-      setUpdatePostId(null);
-      setUpdatedCaptions("");
-      setMenuOpenId(null);
-    } catch (updateError) {
-      console.error("Error updating post:", updateError);
     }
   };
 
@@ -254,51 +233,20 @@ const UserProfile = () => {
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-3 gap-2 sm:gap-3">
               {posts.map((post) => (
-                <div
+                <PostCard
                   key={post._id}
-                  className="group relative aspect-[4/5] overflow-hidden border border-[#222222] bg-[#0A0A0A]"
-                  onMouseEnter={(event) => {
-                    const menuButton = event.currentTarget.querySelector(".menu-btn");
-                    if (menuButton) menuButton.style.opacity = "1";
-                  }}
-                  onMouseLeave={(event) => {
-                    const menuButton = event.currentTarget.querySelector(".menu-btn");
-                    if (menuButton && menuOpenId !== post._id) {
-                      menuButton.style.opacity = "0";
-                    }
-                  }}
-                >
-                  <img
-                    src={post.image}
-                    alt={post.caption || "User post"}
-                    className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.03]"
-                  />
-
-                  {post.caption && (
-                    <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent p-3 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-                      <p className="line-clamp-2 text-xs text-[#EDEDED]">{post.caption}</p>
-                    </div>
-                  )}
-
-                  <CaptionEditor
-                    post={post}
-                    isOwnPost={isOwnProfile}
-                    updatePostId={updatePostId}
-                    updatedCaptions={updatedCaptions}
-                    setUpdatedCaptions={setUpdatedCaptions}
-                    setUpdatePostId={setUpdatePostId}
-                    onUpdate={handleUpdate}
-                  />
-                  <PostOwnerMenu
-                    post={post}
-                    isOwnPost={isOwnProfile}
-                    menuOpenId={menuOpenId}
-                    setMenuOpenId={setMenuOpenId}
-                    setUpdatePostId={setUpdatePostId}
-                    setUpdatedCaptions={setUpdatedCaptions}
-                    onDelete={handleDelete}
-                  />
-                </div>
+                  post={post}
+                  variant="profile"
+                  isOwnPost={isOwnProfile}
+                  menuOpenId={menuOpenId}
+                  updatePostId={updatePostId}
+                  updatedCaptions={updatedCaptions}
+                  setUpdatedCaptions={setUpdatedCaptions}
+                  setUpdatePostId={setUpdatePostId}
+                  setMenuOpenId={setMenuOpenId}
+                  onUpdate={handleUpdate}
+                  onDelete={handleDelete}
+                />
               ))}
             </div>
           )}

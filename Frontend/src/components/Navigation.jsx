@@ -246,7 +246,7 @@ const Navigation = () => {
         {/* Center Create Post (+) Sharp Square */}
         {user && (
           <Link
-            to="/create-post"
+            to="/create"
             className="w-8 h-8 flex items-center justify-center transition-all active:scale-95 text-decoration-none"
             style={{
               backgroundColor: "#EDEDED",

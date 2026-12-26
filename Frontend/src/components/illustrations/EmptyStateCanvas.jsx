@@ -174,7 +174,7 @@ const shuffle = (items) => {
   return shuffled;
 };
 
-const createScatteredLayout = (width, height) => {
+const createScatteredLayout = (width, height, iconCount) => {
   if (!width || !height) return [];
 
   const contentWidth = Math.min(440, Math.max(0, width - 32));
@@ -189,7 +189,7 @@ const createScatteredLayout = (width, height) => {
     { left: [5, 95], top: [4, 18] },
     { left: [5, 95], top: [82, 96] },
   ];
-  const count = 8 + Math.floor(Math.random() * 3);
+  const count = iconCount + Math.floor(Math.random() * 3);
   const icons = shuffle(ICON_POOL).slice(0, count);
   const shuffledZones = shuffle(zones);
   const placements = [];
@@ -258,8 +258,11 @@ const EmptyStateCanvas = ({
   title,
   description,
   action,
+  children,
   className = "",
   fullBleed = false,
+  decorationsOnly = false,
+  iconCount = 8,
 }) => {
   const canvasRef = useRef(null);
   const [decorations, setDecorations] = useState([]);
@@ -277,7 +280,7 @@ const EmptyStateCanvas = ({
       }
       previousWidth = width;
       previousHeight = height;
-      setDecorations(createScatteredLayout(width, height));
+      setDecorations(createScatteredLayout(width, height, iconCount));
     };
 
     updateLayout();
@@ -286,7 +289,28 @@ const EmptyStateCanvas = ({
     const observer = new ResizeObserver(updateLayout);
     observer.observe(canvas);
     return () => observer.disconnect();
-  }, []);
+  }, [iconCount]);
+
+  const decorationLayer = (
+    <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+      {decorations.map(({ id, icon: decoration, left, top, size, rotation, opacity }) => (
+        <div
+          key={id}
+          style={{
+            position: "absolute",
+            top: `${top}%`,
+            left: `${left}%`,
+            width: size,
+            height: size,
+            opacity,
+            transform: `translate(-50%, -50%) rotate(${rotation}deg)`,
+          }}
+        >
+          {decoration}
+        </div>
+      ))}
+    </div>
+  );
 
   const actionElement = action
     ? action.to
@@ -306,49 +330,48 @@ const EmptyStateCanvas = ({
         )
     : null;
 
+  if (decorationsOnly) {
+    return (
+      <div
+        ref={canvasRef}
+        className={`pointer-events-none absolute inset-0 overflow-hidden ${className}`}
+        aria-hidden="true"
+      >
+        {decorationLayer}
+      </div>
+    );
+  }
+
   return (
     <div
       ref={canvasRef}
       className={`relative flex h-full flex-1 min-h-0 w-full flex-col items-center justify-center overflow-hidden ${fullBleed ? "border-0" : "border border-[#222222]"} bg-[#0A0A0A] px-5 py-6 text-center ${className}`}
     >
-      <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-        {decorations.map(({ id, icon: decoration, left, top, size, rotation, opacity }) => (
-          <div
-            key={id}
-            style={{
-              position: "absolute",
-              top: `${top}%`,
-              left: `${left}%`,
-              width: size,
-              height: size,
-              opacity,
-              transform: `translate(-50%, -50%) rotate(${rotation}deg)`,
-            }}
-          >
-            {decoration}
-          </div>
-        ))}
-      </div>
+      {decorationLayer}
 
-      <div className="relative z-10 flex max-w-md flex-col items-center bg-[#0A0A0A] px-4 py-3">
-        {icon && (
-          <div className="mb-3 flex h-10 w-10 items-center justify-center text-[#666666]">
-            {icon}
-          </div>
-        )}
-        {eyebrow && (
-          <p className="mb-2 font-mono text-[9px] uppercase tracking-[0.16em] text-[#666666]">
-            {eyebrow}
-          </p>
-        )}
-        <h2 className="font-masthead text-xl text-[#EDEDED]">{title}</h2>
-        {description && (
-          <p className="mt-2 max-w-sm font-mono text-[11px] leading-relaxed text-[#666666]">
-            {description}
-          </p>
-        )}
-        {actionElement}
-      </div>
+      {children ? (
+        <div className="relative z-10 flex items-center justify-center">{children}</div>
+      ) : (
+        <div className="relative z-10 flex max-w-md flex-col items-center bg-[#0A0A0A] px-4 py-3">
+          {icon && (
+            <div className="mb-3 flex h-10 w-10 items-center justify-center text-[#666666]">
+              {icon}
+            </div>
+          )}
+          {eyebrow && (
+            <p className="mb-2 font-mono text-[9px] uppercase tracking-[0.16em] text-[#666666]">
+              {eyebrow}
+            </p>
+          )}
+          {title && <h2 className="font-masthead text-xl text-[#EDEDED]">{title}</h2>}
+          {description && (
+            <p className="mt-2 max-w-sm font-mono text-[11px] leading-relaxed text-[#666666]">
+              {description}
+            </p>
+          )}
+          {actionElement}
+        </div>
+      )}
     </div>
   );
 };
