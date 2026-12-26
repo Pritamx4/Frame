@@ -395,7 +395,7 @@ async function removeBanner(req, res) {
 
 async function getPublicProfile(req, res) {
   try {
-    const { username } = req.params;
+    const username = req.params.username.trim().toLowerCase();
     const user = await userModel.findOne({ username }).select("_id username").lean();
     if (!user) {
       return res.status(404).json({
@@ -436,57 +436,106 @@ async function getPublicProfile(req, res) {
   }
 }
 
-// get post with pagination
+async function fetchPostsByAuthor(authorId, { limit, skip }) {
+  const [totalPosts, posts] = await Promise.all([
+    postModel.countDocuments({ author: authorId }),
+    postModel
+      .find({ author: authorId })
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .populate("author", "username")
+      .select("-__v")
+      .lean(),
+  ]);
+
+  return { totalPosts, posts };
+}
+
+async function getMyPosts(req, res) {
+  try {
+    const page = req.query.page === undefined ? 1 : Number(req.query.page);
+    const limit = req.query.limit === undefined ? 10 : Number(req.query.limit);
+
+    if (
+      !Number.isInteger(page) ||
+      page < 1 ||
+      !Number.isInteger(limit) ||
+      limit < 1 ||
+      limit > 50
+    ) {
+      return res.status(400).json({
+        message: "Page must be a positive integer and limit must be between 1 and 50.",
+      });
+    }
+
+    const skip = (page - 1) * limit;
+    const { totalPosts, posts } = await fetchPostsByAuthor(req.userId, {
+      limit,
+      skip,
+    });
+    const totalPages = Math.ceil(totalPosts / limit);
+
+    return res.status(200).json({
+      message: "User posts fetched successfully.",
+      pagination: {
+        currentPage: page,
+        totalPages,
+        totalPosts,
+        limit,
+        hasNextPage: page * limit < totalPosts,
+        hasPrevPage: page > 1 && page <= totalPages,
+      },
+      posts,
+    });
+  } catch (error) {
+    console.error("Get My Posts Error:", error);
+    return res.status(500).json({
+      message: "Internal server error.",
+    });
+  }
+}
+
 async function getUserPosts(req, res) {
   try {
     const page = req.query.page === undefined ? 1 : Number(req.query.page);
-
     const limit = req.query.limit === undefined ? 10 : Number(req.query.limit);
 
-    // Validate pagination
-    if (!Number.isInteger(page) || page < 1) {
+    if (
+      !Number.isInteger(page) ||
+      page < 1 ||
+      !Number.isInteger(limit) ||
+      limit < 1 ||
+      limit > 50
+    ) {
       return res.status(400).json({
-        message: "Page must be a positive integer.",
+        message: "Page must be a positive integer and limit must be between 1 and 50.",
       });
     }
-    if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
-      return res.status(400).json({
-        message: "Limit must be between 1 to 50.",
-      });
-    }
-    const skip = (page - 1) * limit;
-    const { username } = req.params;
+
+    const username = req.params.username.trim().toLowerCase();
     const user = await userModel.findOne({ username }).select("_id").lean();
     if (!user) {
       return res.status(404).json({
         message: "User not found.",
       });
     }
-    // Fetch posts and total count in parallel
-    const [totalPosts, posts] = await Promise.all([
-      postModel.countDocuments({
-        author: user._id,
-      }),
 
-      postModel
-        .find({ author: user._id })
-        .sort({ createdAt: -1 })
-        .skip(skip)
-        .limit(limit)
-        .populate("author", "username")
-        .select("-__v")
-        .lean(),
-    ]);
+    const skip = (page - 1) * limit;
+    const { totalPosts, posts } = await fetchPostsByAuthor(user._id, {
+      limit,
+      skip,
+    });
     const totalPages = Math.ceil(totalPosts / limit);
 
     return res.status(200).json({
-      message: "User Posts Fetched successfully.",
+      message: "User posts fetched successfully.",
       pagination: {
         currentPage: page,
         totalPages,
         totalPosts,
         limit,
-        hasNextPage: page < totalPages,
+        hasNextPage: page * limit < totalPosts,
         hasPrevPage: page > 1 && page <= totalPages,
       },
       posts,
@@ -506,6 +555,7 @@ export default {
   updateBanner,
   removeAvatar,
   removeBanner,
+  getMyPosts,
   getPublicProfile,
   getUserPosts,
 };

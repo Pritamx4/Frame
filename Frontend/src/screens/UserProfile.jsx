@@ -62,8 +62,8 @@ const UserProfile = () => {
       try {
         const encodedUsername = encodeURIComponent(profileUsername || "");
         const profilePath = isOwnProfile
-          ? "/api/profile/me"
-          : `/api/profile/${encodedUsername}`;
+          ? "/api/profiles/me"
+          : `/api/profiles/${encodedUsername}`;
         const response = await axios.get(getApiUrl(profilePath));
 
         const fetchedUser =
@@ -75,8 +75,8 @@ const UserProfile = () => {
         setProfile(response.data.profile);
 
         const postsPath = isOwnProfile
-          ? "/api/posts/me"
-          : `/api/profile/${encodedUsername}/posts?limit=50`;
+          ? "/api/profiles/me/posts"
+          : `/api/profiles/${encodedUsername}/posts?limit=50`;
         const postsResponse = await axios.get(getApiUrl(postsPath));
         if (isMounted) {
           setPosts(

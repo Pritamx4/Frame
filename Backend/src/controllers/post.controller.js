@@ -1,5 +1,4 @@
 import postModel from "../models/post.model.js";
-import userModel from "../models/user.model.js";
 import { uploadFile, deleteFile } from "../services/storage.service.js";
 import mongoose from "mongoose";
 
@@ -68,8 +67,8 @@ async function createPost(req, res) {
 // Get all posts with pagination
 async function getAllPosts(req, res) {
   try {
-    const page = Number(req.query.page) || 1;
-    const limit = Number(req.query.limit) || 10;
+    const page = req.query.page === undefined ? 1 : Number(req.query.page);
+    const limit = req.query.limit === undefined ? 10 : Number(req.query.limit);
 
     if (
       !Number.isInteger(page) ||
@@ -79,8 +78,7 @@ async function getAllPosts(req, res) {
       limit > 50
     ) {
       return res.status(400).json({
-        message:
-          "Invalid pagination parameters. Page and limit must be positive integers, and limit must not exceed 50.",
+        message: "Page must be a positive integer and limit must be between 1 and 50.",
       });
     }
 
@@ -97,15 +95,17 @@ async function getAllPosts(req, res) {
       postModel.countDocuments(),
     ]);
 
+    const totalPages = Math.ceil(totalPosts / limit);
+
     return res.status(200).json({
       posts,
       pagination: {
         currentPage: page,
-        totalPages: Math.ceil(totalPosts / limit),
+        totalPages,
         totalPosts,
         limit,
         hasNextPage: page * limit < totalPosts,
-        hasPrevPage: page > 1,
+        hasPrevPage: page > 1 && page <= totalPages,
       },
     });
   } catch (error) {
@@ -120,7 +120,7 @@ async function getAllPosts(req, res) {
 // Get a single post by ID
 async function getPostById(req, res) {
   try {
-    const postId = req.params.id;
+    const postId = req.params.postId;
 
     if (!mongoose.Types.ObjectId.isValid(postId)) {
       return res.status(400).json({
@@ -151,7 +151,7 @@ async function getPostById(req, res) {
 // Update a post
 async function updatePost(req, res) {
   try {
-    const postId = req.params.id;
+    const postId = req.params.postId;
     const { caption } = req.body;
 
     if (!mongoose.Types.ObjectId.isValid(postId)) {
@@ -208,7 +208,7 @@ async function updatePost(req, res) {
 // Delete a post
 async function deletePost(req, res) {
   try {
-    const postId = req.params.id;
+    const postId = req.params.postId;
 
     if (!mongoose.Types.ObjectId.isValid(postId)) {
       return res.status(400).json({
@@ -254,124 +254,6 @@ async function deletePost(req, res) {
   }
 }
 
-// Get logged-in user's posts
-async function getPostsByUser(req, res) {
-  try {
-    const page = Number(req.query.page) || 1;
-    const limit = Number(req.query.limit) || 10;
-
-    if (
-      !Number.isInteger(page) ||
-      page < 1 ||
-      !Number.isInteger(limit) ||
-      limit < 1 ||
-      limit > 50
-    ) {
-      return res.status(400).json({
-        message:
-          "Invalid pagination parameters. Page and limit must be positive integers, and limit must not exceed 50.",
-      });
-    }
-
-    const skip = (page - 1) * limit;
-
-    const [posts, totalPosts] = await Promise.all([
-      postModel
-        .find({ author: req.userId })
-        .sort({ createdAt: -1 })
-        .skip(skip)
-        .limit(limit)
-        .populate("author", "username"),
-
-      postModel.countDocuments({
-        author: req.userId,
-      }),
-    ]);
-
-    return res.status(200).json({
-      posts,
-      pagination: {
-        currentPage: page,
-        totalPages: Math.ceil(totalPosts / limit),
-        totalPosts,
-        limit,
-        hasNextPage: page * limit < totalPosts,
-        hasPrevPage: page > 1,
-      },
-    });
-  } catch (error) {
-    console.error("Error fetching posts by user:", error);
-
-    return res.status(500).json({
-      message: "An error occurred while fetching posts",
-    });
-  }
-}
-
-// Get posts by username
-async function getPostsByUsername(req, res) {
-  try {
-    const username = req.params.username.trim().toLowerCase();
-
-    const page = Number(req.query.page) || 1;
-    const limit = Number(req.query.limit) || 10;
-
-    if (
-      !Number.isInteger(page) ||
-      page < 1 ||
-      !Number.isInteger(limit) ||
-      limit < 1 ||
-      limit > 50
-    ) {
-      return res.status(400).json({
-        message:
-          "Invalid pagination parameters. Page and limit must be positive integers, and limit must not exceed 50.",
-      });
-    }
-
-    const user = await userModel.findOne({ username });
-
-    if (!user) {
-      return res.status(404).json({
-        message: "User not found",
-      });
-    }
-
-    const skip = (page - 1) * limit;
-
-    const [posts, totalPosts] = await Promise.all([
-      postModel
-        .find({ author: user._id })
-        .sort({ createdAt: -1 })
-        .skip(skip)
-        .limit(limit)
-        .populate("author", "username"),
-
-      postModel.countDocuments({
-        author: user._id,
-      }),
-    ]);
-
-    return res.status(200).json({
-      posts,
-      pagination: {
-        currentPage: page,
-        totalPages: Math.ceil(totalPosts / limit),
-        totalPosts,
-        limit,
-        hasNextPage: page * limit < totalPosts,
-        hasPrevPage: page > 1,
-      },
-    });
-  } catch (error) {
-    console.error("Error fetching posts by username:", error);
-
-    return res.status(500).json({
-      message: "An error occurred while fetching posts",
-    });
-  }
-}
-
 // Export controllers
 export default {
   createPost,
@@ -379,6 +261,4 @@ export default {
   getPostById,
   updatePost,
   deletePost,
-  getPostsByUser,
-  getPostsByUsername,
 };

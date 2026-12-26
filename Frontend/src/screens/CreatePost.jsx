@@ -19,7 +19,7 @@ const CreatePost = () => {
 
     const checkAuth = async () => {
       try {
-        await axios.get(getApiUrl("/api/profile/me"), {
+        await axios.get(getApiUrl("/api/profiles/me"), {
           withCredentials: true,
         });
 

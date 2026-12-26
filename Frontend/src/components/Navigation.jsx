@@ -15,7 +15,7 @@ const Navigation = () => {
     let isMounted = true;
     const fetchUser = async () => {
       try {
-        const res = await axios.get(getApiUrl("/api/profile/me"), {
+        const res = await axios.get(getApiUrl("/api/profiles/me"), {
           withCredentials: true,
         });
         if (isMounted && res.status === 200 && res.data?.user) {

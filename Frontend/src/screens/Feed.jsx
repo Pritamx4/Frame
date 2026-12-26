@@ -45,7 +45,7 @@ const Feed = () => {
   // Get the currently logged-in user so action buttons appear only on their posts.
   useEffect(() => {
     axios
-      .get(getApiUrl("/api/profile/me"))
+      .get(getApiUrl("/api/profiles/me"))
       .then((res) => {
         setCurrentUser(res.data?.user || null);
       })

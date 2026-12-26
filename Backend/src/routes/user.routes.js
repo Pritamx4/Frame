@@ -4,21 +4,12 @@ import authMiddleware from "../middleware/auth.middleware.js";
 
 const router = express.Router();
 
-/** these are the routes for user related operations
- * get /users/me
- * patch /users/me
- * patch /users/me/password
- * delete /users/me
- *
- * or ye jo apis hai in sab me hame ek prefix lagana pdega
- * /api/users
- * /api/users/me
- * /api/users/me/password
- * /api/users/me
- * /api/users/:id
+/**
+ * User account API (/api/users)
+ * PATCH /me          - update username/email
+ * PATCH /me/password - update the password
+ * DELETE /me         - delete the account and its owned data
  */
-
-// update username and email
 router.patch("/me", authMiddleware.verifyJWT, userController.updateUserAccount);
 
 // Update password
