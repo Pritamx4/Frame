@@ -49,16 +49,12 @@ const PostCard = ({
           const overlay = e.currentTarget.querySelector(".caption-overlay");
           if (overlay) overlay.style.opacity = "1";
         }
-        const btn = e.currentTarget.querySelector(".menu-btn");
-        if (btn) btn.style.opacity = "1";
       }}
       onMouseLeave={(e) => {
         if (!isProfileCard) {
           const overlay = e.currentTarget.querySelector(".caption-overlay");
           if (overlay) overlay.style.opacity = "0";
         }
-        const btn = e.currentTarget.querySelector(".menu-btn");
-        if (btn && menuOpenId !== post._id) btn.style.opacity = "0";
       }}
     >
       <img

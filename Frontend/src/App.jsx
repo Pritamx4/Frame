@@ -10,11 +10,11 @@ const App = () => {
   return (
     <Router>
       <div
-        className="min-h-screen flex flex-col md:flex-row"
+        className="h-dvh min-h-0 flex flex-col md:min-h-screen md:flex-row"
         style={{ backgroundColor: "#0A0A0A", color: "#EDEDED" }}
       >
         <Navigation />
-        <div className="flex-1 min-w-0 pb-16 md:pb-0 overflow-y-auto">
+        <div className="min-h-0 flex-1 min-w-0 overflow-x-hidden overflow-y-auto pb-16 md:pb-0">
           <Routes>
             {/* Option 3: Unified Bento Gallery & Continuous Feed */}
             <Route path="/" element={<Feed />} />

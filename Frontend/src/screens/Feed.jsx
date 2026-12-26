@@ -6,6 +6,10 @@ import BrandIcon from "../components/BrandIcon";
 import Loading from "../components/Loading";
 import PostCard from "../components/posts/PostCard";
 import EmptyStateCanvas from "../components/illustrations/EmptyStateCanvas";
+import {
+  SignalLostLensIcon,
+  UnfocusedSearchIcon,
+} from "../components/illustrations/EmptyStateIcons";
 import SearchBar from "../components/search/SearchBar";
 import usePostActions from "../hooks/usePostActions";
 
@@ -123,11 +127,11 @@ const Feed = () => {
 
   return (
     <main
-      className="h-dvh flex flex-col overflow-hidden"
+      className="flex h-[calc(100dvh-4rem)] flex-col overflow-hidden md:h-dvh"
       style={{
         height: isMobile ? "calc(100dvh - 64px)" : "100dvh",
         backgroundColor: "#0A0A0A",
-        padding: isMobile ? "24px 16px 48px" : "28px 32px 56px",
+        padding: isMobile ? "16px" : "28px 32px 56px",
       }}
     >
       <div
@@ -143,16 +147,10 @@ const Feed = () => {
       >
         {/* ── TOP EDITORIAL HEADER ── */}
         <div
-          className="shrink-0 relative z-30 bg-[#0A0A0A]"
+          className="sticky top-0 z-30 shrink-0 flex flex-wrap items-center justify-between gap-y-2 border-b border-[#222222] bg-[#0A0A0A] md:relative md:flex-nowrap md:gap-4 md:border-[#1A1A1A]"
           style={{
             marginBottom: 0,
-            paddingBottom: 18,
-            borderBottom: "1px solid #1A1A1A",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: 16,
+            paddingBottom: isMobile ? 10 : 18,
           }}
         >
           <div>
@@ -184,24 +182,22 @@ const Feed = () => {
           </div>
 
           {/* Right-Side Actions (At exact horizontal level) */}
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 12,
-              flexWrap: "wrap",
-            }}
-          >
-            <SearchBar value={searchTerm} onChange={setSearchTerm} />
+          <div className="contents md:flex md:items-center md:gap-3">
+            <SearchBar
+              value={searchTerm}
+              onChange={setSearchTerm}
+              className="order-3 mt-1 md:order-none md:mt-0"
+            />
 
             {isLoggedIn ? (
               <Link
                 to="/create"
+                className="order-2 h-9 md:h-auto"
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
                   gap: 6,
-                  padding: "8px 16px",
+                  padding: isMobile ? "0 12px" : "8px 16px",
                   borderRadius: 0, // Laser-sharp
                   fontSize: 12,
                   fontWeight: 700,
@@ -227,12 +223,13 @@ const Feed = () => {
                   <line x1="12" y1="5" x2="12" y2="19" />
                   <line x1="5" y1="12" x2="19" y2="12" />
                 </svg>
-                <span>Create Post</span>
+                <span className="md:hidden">CREATE</span>
+                <span className="hidden md:inline">Create Post</span>
               </Link>
             ) : (
               <Link
                 to="/auth?tab=login"
-                className="h-9 bg-[#EDEDED] text-[#0A0A0A] hover:bg-white"
+                className="order-2 h-9 bg-[#EDEDED] text-[#0A0A0A] hover:bg-white"
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
@@ -267,7 +264,7 @@ const Feed = () => {
 
           {/* Error State */}
           {!isLoading && error && (
-            <div className="flex flex-1 w-full min-h-full items-center justify-center overflow-hidden">
+            <div className="flex flex-1 w-full min-h-0 items-center justify-center overflow-hidden">
               <EmptyStateCanvas
                 eyebrow="NETWORK ERROR"
                 title="Couldn’t load feed"
@@ -276,24 +273,7 @@ const Feed = () => {
                   label: "RETRY",
                   onClick: () => setPostsRequestId((requestId) => requestId + 1),
                 }}
-                icon={
-                  <svg
-                    className="h-10 w-10"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="square"
-                    strokeLinejoin="miter"
-                    aria-hidden="true"
-                  >
-                    <path d="M8 3H5a2 2 0 0 0-2 2v3" />
-                    <path d="M16 3h3a2 2 0 0 1 2 2v3" />
-                    <path d="M21 16v3a2 2 0 0 1-2 2h-3" />
-                    <path d="M8 21H5a2 2 0 0 1-2-2v-3" />
-                    <path d="m8 8 8 8m0-8-8 8" />
-                  </svg>
-                }
+                icon={<SignalLostLensIcon />}
               />
             </div>
           )}
@@ -728,7 +708,7 @@ const Feed = () => {
             </div>
 
             {/* Dense aspect-ratio Bento Grid */}
-            <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-6 auto-rows-40 sm:auto-rows-47.5 lg:auto-rows-52.5 grid-flow-dense gap-2 sm:gap-3">
+            <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-6 auto-rows-[140px] sm:auto-rows-[190px] lg:auto-rows-[210px] grid-flow-dense gap-2 sm:gap-3">
               {filteredPosts.map((post, index) => {
                 const currentUserId = currentUser?._id || currentUser?.id;
                 const postAuthorId = getAuthorId(post.author || post.user);
@@ -764,7 +744,7 @@ const Feed = () => {
             !error &&
             hasSearchQuery &&
             filteredPosts.length === 0 && (
-              <div className="flex w-full flex-1 h-full min-h-full items-center justify-center overflow-hidden">
+              <div className="flex w-full flex-1 h-full min-h-0 items-center justify-center overflow-hidden">
                 <EmptyStateCanvas
                   fullBleed
                   eyebrow="SEARCH"
@@ -774,21 +754,7 @@ const Feed = () => {
                     label: "CLEAR SEARCH",
                     onClick: () => setSearchTerm(""),
                   }}
-                  icon={
-                    <svg
-                      className="h-10 w-10"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <circle cx="11" cy="11" r="7" />
-                      <line x1="16" y1="16" x2="21" y2="21" />
-                    </svg>
-                  }
+                  icon={<UnfocusedSearchIcon />}
                 />
               </div>
             )}

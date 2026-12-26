@@ -8,6 +8,10 @@ import ProfileHero from "../components/profile/ProfileHero";
 import ProfilePosts from "../components/profile/ProfilePosts";
 import usePostActions from "../hooks/usePostActions";
 import EmptyStateCanvas from "../components/illustrations/EmptyStateCanvas";
+import {
+  EmptyUserFrameIcon,
+  SignalLostLensIcon,
+} from "../components/illustrations/EmptyStateIcons";
 
 const UserProfile = () => {
   const { username: profileUsername } = useParams();
@@ -22,6 +26,7 @@ const UserProfile = () => {
   const [updatePostId, setUpdatePostId] = useState(null);
   const [updatedCaptions, setUpdatedCaptions] = useState("");
   const [profileRequestId, setProfileRequestId] = useState(0);
+  const [isNotFound, setIsNotFound] = useState(false);
   const { handleDelete, handleUpdate } = usePostActions({
     setPosts,
     caption: updatedCaptions,
@@ -58,6 +63,7 @@ const UserProfile = () => {
       setLoading(true);
       setPostsLoading(true);
       setError("");
+      setIsNotFound(false);
       setUser(null);
       setProfile(null);
       setPosts([]);
@@ -92,7 +98,14 @@ const UserProfile = () => {
           return;
         }
 
-        if (isMounted) setError("Failed to fetch user profile");
+        if (isMounted) {
+          setIsNotFound(error.response?.status === 404);
+          setError(
+            error.response?.status === 404
+              ? "This creator profile could not be found."
+              : "Failed to fetch user profile",
+          );
+        }
       } finally {
         if (isMounted) {
           setLoading(false);
@@ -110,48 +123,46 @@ const UserProfile = () => {
   if (loading) return <Loading />;
   if (!user || !profile) {
     return (
-      <div className="flex min-h-[calc(100dvh-4rem)] w-full md:min-h-dvh">
+      <div className="flex h-[calc(100dvh-4rem)] w-full min-h-0 overflow-hidden md:h-dvh">
         <EmptyStateCanvas
           fullBleed
-          className="min-h-[calc(100dvh-4rem)] md:min-h-dvh"
-          eyebrow="PROFILE ERROR"
-          title="Couldn’t load profile"
+          className="min-h-0"
+          eyebrow={isNotFound ? "404 · PROFILE NOT FOUND" : "SIGNAL LOST"}
+          title={isNotFound ? "User not found" : "Profile unavailable"}
           description={error || "Check your connection and try again."}
           action={{
             label: "RETRY",
             onClick: () => setProfileRequestId((requestId) => requestId + 1),
           }}
           icon={
-            <svg
-              className="h-10 w-10"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="square"
-              strokeLinejoin="miter"
-              aria-hidden="true"
-            >
-              <path d="M8 3H5a2 2 0 0 0-2 2v3" />
-              <path d="M16 3h3a2 2 0 0 1 2 2v3" />
-              <path d="M21 16v3a2 2 0 0 1-2 2h-3" />
-              <path d="M8 21H5a2 2 0 0 1-2-2v-3" />
-              <path d="m8 8 8 8m0-8-8 8" />
-            </svg>
+            isNotFound ? <EmptyUserFrameIcon /> : <SignalLostLensIcon />
           }
         />
       </div>
     );
   }
 
+  const isMobileEmpty = !postsLoading && posts.length === 0;
+
   return (
-    <div className="w-full">
+    <div
+      className={`w-full ${
+        isMobileEmpty
+          ? "flex min-h-[calc(100dvh-4rem)] flex-col md:min-h-0 md:block"
+          : ""
+      }`}
+    >
       <ProfileHero profile={profile} />
-      <div className="w-full px-8 pb-8">
+      <div
+        className={`w-full px-8 pb-8 ${
+          isMobileEmpty ? "flex min-h-0 flex-1 flex-col md:block md:flex-none" : ""
+        }`}
+      >
         <ProfileDetails user={user} profile={profile} onShare={handleShare} />
         <ProfilePosts
           posts={posts}
           postsLoading={postsLoading}
+          isMobileEmpty={isMobileEmpty}
           isOwnProfile={isOwnProfile}
           menuOpenId={menuOpenId}
           updatePostId={updatePostId}

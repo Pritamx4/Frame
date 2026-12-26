@@ -1,10 +1,12 @@
 import EmptyStateCanvas from "../illustrations/EmptyStateCanvas";
+import { EmptyContactSheetIcon } from "../illustrations/EmptyStateIcons";
 import Loading from "../Loading";
 import PostCard from "../posts/PostCard";
 
 const ProfilePosts = ({
   posts,
   postsLoading,
+  isMobileEmpty,
   isOwnProfile,
   menuOpenId,
   updatePostId,
@@ -15,7 +17,11 @@ const ProfilePosts = ({
   onUpdate,
   onDelete,
 }) => (
-  <div className="w-full mt-8">
+  <div
+    className={`mt-3 w-full md:mt-8 ${
+      isMobileEmpty ? "flex min-h-0 flex-1 flex-col md:block md:flex-none" : ""
+    }`}
+  >
     <div className="mb-4 flex items-center border-b border-[#222222] pb-3">
       <h2 className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#777777]">
         POSTS · {posts.length}
@@ -25,8 +31,16 @@ const ProfilePosts = ({
     {postsLoading ? (
       <Loading />
     ) : posts.length === 0 ? (
-      <div className="h-64 w-full">
+      <div
+        className={`w-full ${
+          isMobileEmpty
+            ? "flex min-h-[300px] flex-1 w-full flex-col sm:min-h-[340px] md:h-64 md:min-h-0 md:flex-none"
+            : "h-28 md:h-64"
+        }`}
+      >
         <EmptyStateCanvas
+          fullBleed
+          className="min-h-[300px] flex-1 py-10 px-6 sm:min-h-[340px] md:min-h-0 md:py-6 md:px-5"
           title={isOwnProfile ? "No shots yet" : "Nothing here yet"}
           description={
             isOwnProfile
@@ -34,27 +48,7 @@ const ProfilePosts = ({
               : "This creator hasn’t shared any shots yet."
           }
           action={isOwnProfile ? { label: "+ CREATE POST", to: "/create" } : undefined}
-          icon={
-            <svg
-              className="h-10 w-10"
-              viewBox="0 0 48 48"
-              fill="none"
-              stroke="#EDEDED"
-              strokeWidth="1.25"
-              strokeLinecap="square"
-              strokeLinejoin="miter"
-              aria-hidden="true"
-            >
-              <rect x="5" y="5" width="17" height="17" strokeDasharray="2 2" />
-              <rect x="26" y="5" width="17" height="17" strokeDasharray="2 2" />
-              <rect x="5" y="26" width="17" height="17" strokeDasharray="2 2" />
-              <rect x="26" y="26" width="17" height="17" strokeDasharray="2 2" />
-              <circle cx="13.5" cy="13.5" r="2" stroke="#555555" />
-              <circle cx="34.5" cy="13.5" r="2" stroke="#555555" />
-              <circle cx="13.5" cy="34.5" r="2" stroke="#555555" />
-              <circle cx="34.5" cy="34.5" r="2" stroke="#555555" />
-            </svg>
-          }
+          icon={<EmptyContactSheetIcon />}
         />
       </div>
     ) : (

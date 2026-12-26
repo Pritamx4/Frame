@@ -211,10 +211,8 @@ const Navigation = () => {
 
       {/* ── MOBILE BOTTOM BAR (Laser-Sharp Edgy) ── */}
       <nav
-        className="md:hidden fixed bottom-0 left-0 right-0 h-16 z-50 flex items-center justify-around px-4 select-none"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 h-14 flex items-center justify-around border-t border-[#222222] bg-[#0A0A0A]/95 pb-[env(safe-area-inset-bottom)] px-4 backdrop-blur-sm select-none"
         style={{
-          backgroundColor: "#0A0A0A",
-          borderTop: "1px solid #1A1A1A",
           borderRadius: 0,
         }}
       >
@@ -247,7 +245,7 @@ const Navigation = () => {
         {user && (
           <Link
             to="/create"
-            className="w-8 h-8 flex items-center justify-center transition-all active:scale-95 text-decoration-none"
+            className="w-9 h-9 flex items-center justify-center transition-all active:scale-95 text-decoration-none"
             style={{
               backgroundColor: "#EDEDED",
               color: "#0A0A0A",
