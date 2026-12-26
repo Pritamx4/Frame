@@ -1,7 +1,7 @@
 
 ## Home
 
-Welcome to Backend Post App!
+Welcome to Frame!
 
 ## Features
 
@@ -18,13 +18,13 @@ Follow the installation instructions below.
 
 Find API details in this section.
 
-# 📝 Backend Post App
+# 📝 Frame
 
 A full-stack Post Management Application built using **React, Node.js, Express.js, and MongoDB**. This application allows users to create, view, update, and delete posts through a simple and user-friendly interface.
 
-🌐 **Live Demo:** [Backend Post App](https://post-app-3xg1.onrender.com)
+🌐 **Live Demo:** [Frame](https://post-app-3xg1.onrender.com)
 
-📂 **GitHub Repository:** [Backend-postapp](https://github.com/Pritamx4/Backend-postapp)
+📂 **GitHub Repository:** [Frame](https://github.com/Pritamx4/Frame)
 
 ---
 
@@ -55,7 +55,7 @@ A full-stack Post Management Application built using **React, Node.js, Express.j
 ## 📁 Project Structure
 
 ```text
-Backend-postapp/
+Frame/
 │
 ├── Backend/
 │   ├── models/
@@ -81,13 +81,13 @@ Backend-postapp/
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/Pritamx4/Backend-postapp.git
+git clone https://github.com/Pritamx4/Frame.git
 ```
 
 ### 2. Navigate to the Project
 
 ```bash
-cd Backend-postapp
+cd Frame
 ```
 
 ### 3. Backend Setup
@@ -137,7 +137,7 @@ The application uses REST APIs to perform post-related operations.
 | PUT/PATCH | Update an Existing Post |
 | DELETE | Delete a Post |
 
-For detailed API endpoints and request formats, visit the [Project Wiki](https://github.com/Pritamx4/Backend-postapp/wiki).
+For detailed API endpoints and request formats, visit the [Project Wiki](https://github.com/Pritamx4/Frame/wiki).
 
 ---
 
@@ -154,7 +154,7 @@ https://post-app-3xg1.onrender.com
 
 For detailed information about project architecture, database design, installation, API documentation, and deployment, visit the repository Wiki.
 
-👉 [Explore Project Wiki](https://github.com/Pritamx4/Backend-postapp/wiki)
+👉 [Explore Project Wiki](https://github.com/Pritamx4/Frame/wiki)
 
 ---
 
