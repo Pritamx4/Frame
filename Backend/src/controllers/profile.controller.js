@@ -22,16 +22,26 @@ function formatProfile(profile, postsCount) {
   };
 }
 
+async function fetchProfileWithPostCount(userId, { includeUser = false } = {}) {
+  const profileQuery = profileModel.findOne({ user: userId });
+  const profilePromise = includeUser
+    ? profileQuery.populate("user", "username email")
+    : profileQuery.lean();
+
+  const [profile, postsCount] = await Promise.all([
+    profilePromise,
+    postModel.countDocuments({ author: userId }),
+  ]);
+
+  return { profile, postsCount };
+}
+
 async function getMyProfile(req, res) {
   try {
     const userId = req.userId;
-    const [profile, postCount] = await Promise.all([
-      profileModel.findOne({ user: userId }).populate("user", "username email"),
-
-      postModel.countDocuments({
-        author: userId,
-      }),
-    ]);
+    const { profile, postsCount } = await fetchProfileWithPostCount(userId, {
+      includeUser: true,
+    });
     if (!profile) {
       return res.status(404).json({
         message: "User not found.",
@@ -40,7 +50,7 @@ async function getMyProfile(req, res) {
     return res.status(200).json({
       message: "Profile fetched successfully.",
       user: profile.user,
-      profile: formatProfile(profile, postCount),
+      profile: formatProfile(profile, postsCount),
     });
   } catch (error) {
     console.error("Get My Profile Error:", error);
@@ -307,13 +317,7 @@ async function getPublicProfile(req, res) {
         message: "User not found.",
       });
     }
-    const [profile, postCount] = await Promise.all([
-      profileModel.findOne({ user: user._id }).lean(),
-
-      postModel.countDocuments({
-        author: user._id,
-      }),
-    ]);
+    const { profile, postsCount } = await fetchProfileWithPostCount(user._id);
     if (!profile) {
       return res.status(404).json({
         message: "Profile not found.",
@@ -322,7 +326,7 @@ async function getPublicProfile(req, res) {
     return res.status(200).json({
       message: "Profile fetched successfully.",
       user: user.username,
-      profile: formatProfile(profile, postCount),
+      profile: formatProfile(profile, postsCount),
     });
   } catch (error) {
     console.error("Get Public Profile Error:", error);
