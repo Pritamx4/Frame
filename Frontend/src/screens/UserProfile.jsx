@@ -7,6 +7,7 @@ import ProfileDetails from "../components/profile/ProfileDetails";
 import ProfileHero from "../components/profile/ProfileHero";
 import ProfilePosts from "../components/profile/ProfilePosts";
 import usePostActions from "../hooks/usePostActions";
+import EmptyStateCanvas from "../components/illustrations/EmptyStateCanvas";
 
 const UserProfile = () => {
   const { username: profileUsername } = useParams();
@@ -20,6 +21,7 @@ const UserProfile = () => {
   const [menuOpenId, setMenuOpenId] = useState(null);
   const [updatePostId, setUpdatePostId] = useState(null);
   const [updatedCaptions, setUpdatedCaptions] = useState("");
+  const [profileRequestId, setProfileRequestId] = useState(0);
   const { handleDelete, handleUpdate } = usePostActions({
     setPosts,
     caption: updatedCaptions,
@@ -103,11 +105,43 @@ const UserProfile = () => {
     return () => {
       isMounted = false;
     };
-  }, [isOwnProfile, profileUsername]);
+  }, [isOwnProfile, profileUsername, profileRequestId]);
 
   if (loading) return <Loading />;
   if (!user || !profile) {
-    return <div>{error || "Profile Not Found"}</div>;
+    return (
+      <div className="flex min-h-[calc(100dvh-4rem)] w-full md:min-h-dvh">
+        <EmptyStateCanvas
+          fullBleed
+          className="min-h-[calc(100dvh-4rem)] md:min-h-dvh"
+          eyebrow="PROFILE ERROR"
+          title="Couldn’t load profile"
+          description={error || "Check your connection and try again."}
+          action={{
+            label: "RETRY",
+            onClick: () => setProfileRequestId((requestId) => requestId + 1),
+          }}
+          icon={
+            <svg
+              className="h-10 w-10"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="square"
+              strokeLinejoin="miter"
+              aria-hidden="true"
+            >
+              <path d="M8 3H5a2 2 0 0 0-2 2v3" />
+              <path d="M16 3h3a2 2 0 0 1 2 2v3" />
+              <path d="M21 16v3a2 2 0 0 1-2 2h-3" />
+              <path d="M8 21H5a2 2 0 0 1-2-2v-3" />
+              <path d="m8 8 8 8m0-8-8 8" />
+            </svg>
+          }
+        />
+      </div>
+    );
   }
 
   return (

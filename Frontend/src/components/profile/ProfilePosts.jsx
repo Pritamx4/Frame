@@ -37,17 +37,22 @@ const ProfilePosts = ({
           icon={
             <svg
               className="h-10 w-10"
-              viewBox="0 0 24 24"
+              viewBox="0 0 48 48"
               fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
+              stroke="#EDEDED"
+              strokeWidth="1.25"
               strokeLinecap="square"
               strokeLinejoin="miter"
               aria-hidden="true"
             >
-              <rect x="3" y="3" width="18" height="18" />
-              <circle cx="8.5" cy="8.5" r="1.5" />
-              <path d="m21 15-5-5L5 21" />
+              <rect x="5" y="5" width="17" height="17" strokeDasharray="2 2" />
+              <rect x="26" y="5" width="17" height="17" strokeDasharray="2 2" />
+              <rect x="5" y="26" width="17" height="17" strokeDasharray="2 2" />
+              <rect x="26" y="26" width="17" height="17" strokeDasharray="2 2" />
+              <circle cx="13.5" cy="13.5" r="2" stroke="#555555" />
+              <circle cx="34.5" cy="13.5" r="2" stroke="#555555" />
+              <circle cx="13.5" cy="34.5" r="2" stroke="#555555" />
+              <circle cx="34.5" cy="34.5" r="2" stroke="#555555" />
             </svg>
           }
         />
