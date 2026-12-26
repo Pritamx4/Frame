@@ -1,3 +1,6 @@
+import { useEffect, useRef } from "react";
+import { gsap } from "gsap";
+
 const baseProps = {
   fill: "none",
   xmlns: "http://www.w3.org/2000/svg",
@@ -5,17 +8,150 @@ const baseProps = {
   style: { display: "block" },
 };
 
+const animateHover = (svg, animation, isEntering) => {
+  const tween = (selector, properties) => {
+    const target = svg.querySelector(selector);
+    if (target) {
+      gsap.to(target, {
+        duration: 0.18,
+        ease: "power2.out",
+        overwrite: "auto",
+        ...properties,
+      });
+    }
+  };
+
+  if (animation === "broken-viewfinder") {
+    tween(".lost-tag", {
+      rotation: isEntering ? 14 : 10,
+      y: isEntering ? -2 : 0,
+      transformOrigin: "50% 50%",
+    });
+    tween(".film-sparks", {
+      scale: isEntering ? 1.25 : 1,
+      transformOrigin: "50% 50%",
+    });
+  } else if (animation === "empty-user-frame") {
+    tween(".ghost", { y: isEntering ? -5 : 0 });
+    tween(".question-left", {
+      rotation: isEntering ? -18 : -14,
+      transformOrigin: "50% 50%",
+    });
+    tween(".question-right", {
+      rotation: isEntering ? 18 : 14,
+      transformOrigin: "50% 50%",
+    });
+  } else if (animation === "empty-contact-sheet") {
+    tween(".sleepy-zzz", { y: isEntering ? -6 : 0 });
+    tween(".shutter-button", { y: isEntering ? 3 : 0 });
+  } else if (animation === "unfocused-search") {
+    tween(".clapper-arm", {
+      rotation: isEntering ? -18 : -14,
+      transformOrigin: "50% 50%",
+    });
+    tween(".curious-pupil", { x: isEntering ? 3 : 0 });
+  } else if (animation === "signal-lost") {
+    const spark = svg.querySelector(".signal-spark");
+    if (spark && isEntering) {
+      gsap.fromTo(
+        spark,
+        { opacity: 0.2, scale: 0.8, transformOrigin: "50% 50%" },
+        {
+          opacity: 1,
+          scale: 1.25,
+          duration: 0.12,
+          repeat: 1,
+          yoyo: true,
+          ease: "power2.out",
+          overwrite: "auto",
+        },
+      );
+    } else if (spark) {
+      gsap.to(spark, {
+        opacity: 1,
+        scale: 1,
+        duration: 0.12,
+        overwrite: "auto",
+      });
+    }
+    tween(".tripod-camera", {
+      x: isEntering ? 3 : 0,
+      rotation: isEntering ? -8 : -10,
+      transformOrigin: "50% 50%",
+    });
+  }
+};
+
+const AnimatedSvg = ({ animation, ariaLabel, width, className, children }) => {
+  const svgRef = useRef(null);
+  const hoverAllowedRef = useRef(false);
+
+  useEffect(() => {
+    const svg = svgRef.current;
+    const media = gsap.matchMedia();
+
+    media.add("(prefers-reduced-motion: no-preference)", () => {
+      gsap.fromTo(
+        svg,
+        { autoAlpha: 0, scale: 0.96, transformOrigin: "50% 50%" },
+        { autoAlpha: 1, scale: 1, duration: 0.32, ease: "power2.out" },
+      );
+
+      const hoverQuery = window.matchMedia("(hover: hover) and (pointer: fine)");
+      const updateHoverAvailability = () => {
+        hoverAllowedRef.current = hoverQuery.matches;
+      };
+      updateHoverAvailability();
+      hoverQuery.addEventListener("change", updateHoverAvailability);
+
+      return () => {
+        hoverQuery.removeEventListener("change", updateHoverAvailability);
+        hoverAllowedRef.current = false;
+      };
+    });
+
+    media.add("(prefers-reduced-motion: reduce)", () => {
+      hoverAllowedRef.current = false;
+      gsap.set(svg, { autoAlpha: 1, scale: 1 });
+    });
+
+    return () => media.revert();
+  }, []);
+
+  const handleMouseEnter = () => {
+    if (hoverAllowedRef.current) animateHover(svgRef.current, animation, true);
+  };
+
+  const handleMouseLeave = () => {
+    if (hoverAllowedRef.current) animateHover(svgRef.current, animation, false);
+  };
+
+  return (
+    <svg
+      ref={svgRef}
+      {...baseProps}
+      viewBox="0 0 240 160"
+      width={width}
+      aria-label={ariaLabel}
+      className={className}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+    >
+      {children}
+    </svg>
+  );
+};
+
 export const BrokenViewfinderIcon = ({ width = 220, className = "" }) => (
-  <svg
-    {...baseProps}
-    viewBox="0 0 240 160"
+  <AnimatedSvg
+    animation="broken-viewfinder"
+    ariaLabel="404 Frame not found"
     width={width}
-    aria-label="404 Frame not found"
     className={className}
   >
     <ellipse cx="122" cy="140" rx="82" ry="8" fill="#161616" />
 
-    <g stroke="#00F0FF" strokeWidth="2.5" strokeLinecap="round">
+    <g className="film-sparks" stroke="#00F0FF" strokeWidth="2.5" strokeLinecap="round">
       <line x1="28" y1="54" x2="36" y2="48" />
       <line x1="22" y1="68" x2="32" y2="66" />
       <line x1="204" y1="42" x2="212" y2="34" />
@@ -93,7 +229,7 @@ export const BrokenViewfinderIcon = ({ width = 220, className = "" }) => (
       />
     </g>
 
-    <g transform="translate(154, 18) rotate(10)">
+    <g className="lost-tag" transform="translate(154, 18) rotate(10)">
       <rect
         x="0"
         y="0"
@@ -115,20 +251,20 @@ export const BrokenViewfinderIcon = ({ width = 220, className = "" }) => (
         LOST!
       </text>
     </g>
-  </svg>
+  </AnimatedSvg>
 );
 
 export const EmptyUserFrameIcon = ({ width = 220, className = "" }) => (
-  <svg
-    {...baseProps}
-    viewBox="0 0 240 160"
+  <AnimatedSvg
+    animation="empty-user-frame"
+    ariaLabel="Account not found"
     width={width}
-    aria-label="Account not found"
     className={className}
   >
     <ellipse cx="120" cy="142" rx="68" ry="8" fill="#161616" />
 
     <text
+      className="question-left"
       x="54"
       y="54"
       fill="#00F0FF"
@@ -140,6 +276,7 @@ export const EmptyUserFrameIcon = ({ width = 220, className = "" }) => (
       ?
     </text>
     <text
+      className="question-right"
       x="182"
       y="46"
       fill="#555555"
@@ -172,6 +309,7 @@ export const EmptyUserFrameIcon = ({ width = 220, className = "" }) => (
       />
 
       <path
+        className="ghost"
         d="M28 82V50C28 36 37 26 48 26C59 26 68 36 68 50V82C63 77 58 82 53 77C48 82 43 77 38 82C33 77 28 82 28 82Z"
         fill="#EDEDED"
         stroke="#0A0A0A"
@@ -197,20 +335,24 @@ export const EmptyUserFrameIcon = ({ width = 220, className = "" }) => (
         @WHO?
       </text>
     </g>
-  </svg>
+  </AnimatedSvg>
 );
 
 export const EmptyContactSheetIcon = ({ width = 220, className = "" }) => (
-  <svg
-    {...baseProps}
-    viewBox="0 0 240 160"
+  <AnimatedSvg
+    animation="empty-contact-sheet"
+    ariaLabel="No posts yet"
     width={width}
-    aria-label="No posts yet"
     className={className}
   >
     <ellipse cx="120" cy="138" rx="74" ry="8" fill="#161616" />
 
-    <g fill="#00F0FF" fontFamily="ui-monospace, monospace" fontWeight="900">
+    <g
+      className="sleepy-zzz"
+      fill="#00F0FF"
+      fontFamily="ui-monospace, monospace"
+      fontWeight="900"
+    >
       <text x="162" y="48" fontSize="14" opacity="0.55">z</text>
       <text x="176" y="34" fontSize="18" opacity="0.8">Z</text>
       <text x="192" y="20" fontSize="22">Z</text>
@@ -218,6 +360,7 @@ export const EmptyContactSheetIcon = ({ width = 220, className = "" }) => (
 
     <g transform="translate(50, 48) rotate(-4)">
       <rect
+        className="shutter-button"
         x="20"
         y="-10"
         width="22"
@@ -273,15 +416,14 @@ export const EmptyContactSheetIcon = ({ width = 220, className = "" }) => (
       />
       <circle cx="120" cy="18" r="4" fill="#00F0FF" />
     </g>
-  </svg>
+  </AnimatedSvg>
 );
 
 export const UnfocusedSearchIcon = ({ width = 220, className = "" }) => (
-  <svg
-    {...baseProps}
-    viewBox="0 0 240 160"
+  <AnimatedSvg
+    animation="unfocused-search"
+    ariaLabel="No search results"
     width={width}
-    aria-label="No search results"
     className={className}
   >
     <ellipse cx="120" cy="140" rx="74" ry="8" fill="#161616" />
@@ -292,7 +434,7 @@ export const UnfocusedSearchIcon = ({ width = 220, className = "" }) => (
     </g>
 
     <g transform="translate(56, 38)">
-      <g transform="rotate(-14 0 18)">
+      <g className="clapper-arm" transform="rotate(-14 0 18)">
         <rect
           x="0"
           y="0"
@@ -319,8 +461,10 @@ export const UnfocusedSearchIcon = ({ width = 220, className = "" }) => (
 
       <ellipse cx="64" cy="58" rx="34" ry="20" fill="#151515" stroke="#EDEDED" strokeWidth="2.5" />
       <circle cx="52" cy="58" r="11" fill="#EDEDED" />
-      <circle cx="48" cy="58" r="5" fill="#0A0A0A" />
-      <circle cx="46" cy="55" r="2" fill="#00F0FF" />
+      <g className="curious-pupil">
+        <circle cx="48" cy="58" r="5" fill="#0A0A0A" />
+        <circle cx="46" cy="55" r="2" fill="#00F0FF" />
+      </g>
 
       <text
         x="114"
@@ -334,15 +478,14 @@ export const UnfocusedSearchIcon = ({ width = 220, className = "" }) => (
         0 HITS
       </text>
     </g>
-  </svg>
+  </AnimatedSvg>
 );
 
 export const SignalLostLensIcon = ({ width = 220, className = "" }) => (
-  <svg
-    {...baseProps}
-    viewBox="0 0 240 160"
+  <AnimatedSvg
+    animation="signal-lost"
+    ariaLabel="Signal lost"
     width={width}
-    aria-label="Signal lost"
     className={className}
   >
     <ellipse cx="120" cy="142" rx="74" ry="8" fill="#161616" />
@@ -386,7 +529,7 @@ export const SignalLostLensIcon = ({ width = 220, className = "" }) => (
         strokeWidth="3"
         strokeLinecap="round"
       />
-      <g transform="rotate(-10 24 22)">
+      <g className="tripod-camera" transform="rotate(-10 24 22)">
         <rect
           x="4"
           y="6"
@@ -435,6 +578,7 @@ export const SignalLostLensIcon = ({ width = 220, className = "" }) => (
         strokeLinecap="round"
       />
       <path
+        className="signal-spark"
         d="M30 4L38 13L30 22"
         stroke="#00F0FF"
         strokeWidth="2"
@@ -442,5 +586,5 @@ export const SignalLostLensIcon = ({ width = 220, className = "" }) => (
         strokeLinejoin="round"
       />
     </g>
-  </svg>
+  </AnimatedSvg>
 );
