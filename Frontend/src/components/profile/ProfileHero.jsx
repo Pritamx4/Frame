@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { PencilLineIcon, ShareIcon } from "lucide-react";
 import ProfileDetails from "./ProfileDetails";
 
-const ProfileHero = ({ user, profile, isOwnProfile, isEditing, onEdit, onShare }) => {
+const ProfileHero = ({ user, profile, isOwnProfile, isEditing, onEdit, onShare, onLogout }) => {
   const bannerInputRef = useRef(null);
   const [loadedBanner, setLoadedBanner] = useState(null);
   const bannerUrl = profile.banner;
@@ -10,7 +10,12 @@ const ProfileHero = ({ user, profile, isOwnProfile, isEditing, onEdit, onShare }
   return (
     <section className="grid grid-cols-1 gap-6 bg-[#0a0a0a] px-5 py-6 text-[#ededed] sm:px-8 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1fr)] lg:items-center lg:gap-10 lg:px-10 lg:py-8">
       <div className="order-2 lg:order-1">
-        <ProfileDetails user={user} profile={profile} isOwnProfile={isOwnProfile} />
+        <ProfileDetails
+          user={user}
+          profile={profile}
+          isOwnProfile={isOwnProfile}
+          onLogout={onLogout}
+        />
       </div>
 
       <div className="relative order-1 aspect-1.75/1 min-h-52 overflow-hidden rounded-3xl bg-[#111111] ring-1 ring-white/10 sm:min-h-64 lg:order-2 lg:max-h-112">
