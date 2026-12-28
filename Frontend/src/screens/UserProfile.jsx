@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { getApiUrl } from "../config/api";
 import Loading from "../components/Loading";
-import ProfileDetails from "../components/profile/ProfileDetails";
 import ProfileHero from "../components/profile/ProfileHero";
 import ProfilePosts from "../components/profile/ProfilePosts";
 import usePostActions from "../hooks/usePostActions";
@@ -27,6 +26,7 @@ const UserProfile = () => {
   const [updatedCaptions, setUpdatedCaptions] = useState("");
   const [profileRequestId, setProfileRequestId] = useState(0);
   const [isNotFound, setIsNotFound] = useState(false);
+  const [isEditingBanner, setIsEditingBanner] = useState(false);
   const { handleDelete, handleUpdate } = usePostActions({
     setPosts,
     caption: updatedCaptions,
@@ -53,6 +53,34 @@ const UserProfile = () => {
       if (error.name !== "AbortError") {
         console.error("Share failed:", error);
       }
+    }
+  };
+
+  const handleEdit = async (event) => {
+    const bannerFile = event.currentTarget.files?.[0];
+    event.currentTarget.value = "";
+    if (!isOwnProfile || !bannerFile) return;
+
+    const formData = new FormData();
+    formData.append("banner", bannerFile);
+    setIsEditingBanner(true);
+
+    try {
+      const response = await axios.put(getApiUrl("/api/profiles/me/banner"), formData);
+      const updatedBanner = response.data?.banner;
+      if (!updatedBanner) {
+        throw new Error("The server did not return the updated banner.");
+      }
+
+      setProfile((currentProfile) =>
+        currentProfile ? { ...currentProfile, banner: updatedBanner } : currentProfile
+      );
+      alert("Banner updated successfully.");
+    } catch (error) {
+      console.error("Error updating profile banner:", error);
+      alert(error.response?.data?.message || error.message || "Failed to update banner.");
+    } finally {
+      setIsEditingBanner(false);
     }
   };
 
@@ -103,7 +131,7 @@ const UserProfile = () => {
           setError(
             error.response?.status === 404
               ? "This creator profile could not be found."
-              : "Failed to fetch user profile",
+              : "Failed to fetch user profile"
           );
         }
       } finally {
@@ -134,9 +162,7 @@ const UserProfile = () => {
             label: "RETRY",
             onClick: () => setProfileRequestId((requestId) => requestId + 1),
           }}
-          icon={
-            isNotFound ? <EmptyUserFrameIcon /> : <SignalLostLensIcon />
-          }
+          icon={isNotFound ? <EmptyUserFrameIcon /> : <SignalLostLensIcon />}
         />
       </div>
     );
@@ -147,18 +173,22 @@ const UserProfile = () => {
   return (
     <div
       className={`w-full ${
-        isMobileEmpty
-          ? "flex min-h-[calc(100dvh-4rem)] flex-col md:min-h-0 md:block"
-          : ""
+        isMobileEmpty ? "flex min-h-[calc(100dvh-4rem)] flex-col md:min-h-0 md:block" : ""
       }`}
     >
-      <ProfileHero profile={profile} />
+      <ProfileHero
+        user={user}
+        profile={profile}
+        isOwnProfile={isOwnProfile}
+        isEditing={isEditingBanner}
+        onEdit={handleEdit}
+        onShare={handleShare}
+      />
       <div
         className={`w-full px-8 pb-8 ${
           isMobileEmpty ? "flex min-h-0 flex-1 flex-col md:block md:flex-none" : ""
         }`}
       >
-        <ProfileDetails user={user} profile={profile} onShare={handleShare} />
         <ProfilePosts
           posts={posts}
           postsLoading={postsLoading}
