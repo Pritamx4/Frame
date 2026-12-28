@@ -1,46 +1,61 @@
 import ProfileStats from "./ProfileStats";
-import { AtSign, MapPin, Share2, Tags, UserPlus } from "lucide-react";
+import { MapPin, PencilLineIcon, Plus, Tags } from "lucide-react";
 
-const ProfileDetails = ({ user, profile, onShare }) => (
-  <>
-    <div className="flex justify-end gap-4 py-4">
-      <button
-        onClick={() => alert("Follow clicked")}
-        className="flex h-12 w-28 items-center justify-center gap-2 rounded-full border-2 border-white text-white"
-      >
-        <UserPlus size={16} aria-hidden="true" />
-        Follow
-      </button>
-      <button
-        onClick={onShare}
-        className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-white text-white"
-        title="Share profile"
-        aria-label="Share profile"
-      >
-        <Share2 size={18} />
-      </button>
-    </div>
-
-    <div className="mt-8 flex flex-col gap-8 md:flex-row md:items-start md:justify-between ">
-      <div className="min-w-0 md:w-1/2">
-        <h1 className="text-3xl font-bold">{profile.nickname || user.username}</h1>
-        <p className="mt-1 font-semibold text-gray-600">@{user.username || "Unknown"}</p>
-        <p className="mt-4">{profile.bio || "No bio available."}</p>
-        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-gray-600">
-          <span className="inline-flex items-center gap-1.5">
-            <MapPin size={14} aria-hidden="true" />
-            {profile.location || "No location available."}
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Tags size={14} aria-hidden="true" />
-            {profile.skills?.length ? profile.skills.join(", ") : "No skills available."}
-          </span>
-        </div>
+const ProfileDetails = ({ user, profile, isOwnProfile, onEditProfile }) => (
+  <div className="flex min-w-0 flex-col gap-5">
+    <div className="flex min-w-0 items-center gap-4 sm:gap-5">
+      <img
+        src={profile.avatar}
+        alt="Profile"
+        className="h-20 w-20 shrink-0 rounded-full border-4 border-[#0a0a0a] object-cover ring-1 ring-white/15 sm:h-24 sm:w-24 lg:h-28 lg:w-28"
+      />
+      <div className="min-w-0">
+        <h1 className="truncate text-2xl font-bold sm:text-3xl">
+          {profile.nickname || user.username}
+        </h1>
+        <p className="mt-1 truncate text-sm text-[#888888] sm:text-base">
+          @{user.username || "Unknown"}
+        </p>
       </div>
-
-      <ProfileStats profile={profile} />
     </div>
-  </>
+
+    <ProfileStats profile={profile} />
+
+    <p className="max-w-2xl text-base leading-relaxed text-[#ededed] sm:text-lg">
+      {profile.bio || "No bio available."}
+    </p>
+
+    {(profile.location || profile.skills?.length > 0) && (
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-[#888888]">
+        {profile.location && (
+          <span className="inline-flex items-center gap-1.5">
+            <MapPin size={15} aria-hidden="true" />
+            {profile.location}
+          </span>
+        )}
+        {profile.skills?.length > 0 && (
+          <span className="inline-flex items-center gap-1.5">
+            <Tags size={15} aria-hidden="true" />
+            {profile.skills.join(", ")}
+          </span>
+        )}
+      </div>
+    )}
+
+    <div className="pt-1">
+      <button
+        onClick={isOwnProfile ? onEditProfile : () => alert("Follow clicked")}
+        className="flex h-11 min-w-28 shrink-0 items-center justify-center gap-2 rounded-2xl bg-[#ededed] px-5 text-sm font-semibold text-[#0a0a0a] transition-colors hover:bg-white"
+      >
+        {isOwnProfile ? (
+          <PencilLineIcon size={18} aria-hidden="true" />
+        ) : (
+          <Plus size={18} aria-hidden="true" />
+        )}
+        {isOwnProfile ? "Edit profile" : "Follow"}
+      </button>
+    </div>
+  </div>
 );
 
 export default ProfileDetails;
