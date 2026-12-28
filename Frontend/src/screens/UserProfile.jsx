@@ -1,6 +1,6 @@
 import axios from "axios";
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { getApiUrl } from "../config/api";
 import Loading from "../components/Loading";
 import ProfileHero from "../components/profile/ProfileHero";
@@ -14,6 +14,7 @@ import {
 
 const UserProfile = () => {
   const { username: profileUsername } = useParams();
+  const navigate = useNavigate();
   const isOwnProfile = !profileUsername;
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
@@ -53,6 +54,18 @@ const UserProfile = () => {
       if (error.name !== "AbortError") {
         console.error("Share failed:", error);
       }
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      await axios.post(getApiUrl("/api/auth/logout"), {}, { withCredentials: true });
+    } catch (error) {
+      console.error("Logout error:", error);
+    } finally {
+      localStorage.removeItem("isLoggedIn");
+      localStorage.removeItem("token");
+      navigate("/auth?tab=login");
     }
   };
 
@@ -183,6 +196,7 @@ const UserProfile = () => {
         isEditing={isEditingBanner}
         onEdit={handleEdit}
         onShare={handleShare}
+        onLogout={handleLogout}
       />
       <div
         className={`w-full px-8 pb-8 ${

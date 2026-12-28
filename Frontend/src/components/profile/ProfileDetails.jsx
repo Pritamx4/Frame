@@ -1,7 +1,7 @@
 import ProfileStats from "./ProfileStats";
-import { MapPin, PencilLineIcon, Plus, Tags } from "lucide-react";
+import { LogOut, MapPin, PencilLineIcon, Plus, Tags } from "lucide-react";
 
-const ProfileDetails = ({ user, profile, isOwnProfile, onEditProfile }) => (
+const ProfileDetails = ({ user, profile, isOwnProfile, onEditProfile, onLogout }) => (
   <div className="flex min-w-0 flex-col gap-5">
     <div className="flex min-w-0 items-center gap-4 sm:gap-5">
       <img
@@ -42,7 +42,7 @@ const ProfileDetails = ({ user, profile, isOwnProfile, onEditProfile }) => (
       </div>
     )}
 
-    <div className="pt-1">
+    <div className="flex flex-wrap gap-3 pt-1">
       <button
         onClick={isOwnProfile ? onEditProfile : () => alert("Follow clicked")}
         className="flex h-11 min-w-28 shrink-0 items-center justify-center gap-2 rounded-2xl bg-[#ededed] px-5 text-sm font-semibold text-[#0a0a0a] transition-colors hover:bg-white"
@@ -54,6 +54,16 @@ const ProfileDetails = ({ user, profile, isOwnProfile, onEditProfile }) => (
         )}
         {isOwnProfile ? "Edit profile" : "Follow"}
       </button>
+      {isOwnProfile && (
+        <button
+          type="button"
+          onClick={onLogout}
+          className="flex h-11 min-w-28 shrink-0 items-center justify-center gap-2 rounded-2xl border border-[#3a2525] bg-[#141010] px-5 text-sm font-semibold text-[#fca5a5] transition-colors hover:border-[#7f1d1d] hover:bg-[#1c1111] hover:text-[#fecaca] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400"
+        >
+          <LogOut size={18} aria-hidden="true" />
+          Log out
+        </button>
+      )}
     </div>
   </div>
 );
