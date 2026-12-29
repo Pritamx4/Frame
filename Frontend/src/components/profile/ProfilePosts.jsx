@@ -34,13 +34,13 @@ const ProfilePosts = ({
       <div
         className={`w-full ${
           isMobileEmpty
-            ? "flex min-h-[300px] flex-1 w-full flex-col sm:min-h-[340px] md:h-64 md:min-h-0 md:flex-none"
+            ? "flex min-h-75 flex-1 w-full flex-col sm:min-h-85 md:h-64 md:min-h-0 md:flex-none"
             : "h-28 md:h-64"
         }`}
       >
         <EmptyStateCanvas
           fullBleed
-          className="min-h-[300px] flex-1 py-10 px-6 sm:min-h-[340px] md:min-h-0 md:py-6 md:px-5"
+          className="min-h-75 flex-1 py-10 px-6 sm:min-h-85 md:min-h-0 md:py-6 md:px-5"
           title={isOwnProfile ? "No shots yet" : "Nothing here yet"}
           description={
             isOwnProfile
