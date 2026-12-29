@@ -1,13 +1,14 @@
 import axios from "axios";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { LogOutIcon } from "lucide-react";
+import { SettingsIcon } from "lucide-react";
 import { getApiUrl } from "../config/api";
 import Loading from "../components/ui/Loading";
 import ProfileHero from "../components/profile/ProfileHero";
 import ProfilePosts from "../components/profile/ProfilePosts";
 import usePostActions from "../hooks/usePostActions";
 import EmptyStateCanvas from "../components/illustrations/EmptyStateCanvas";
+import SettingsDrawer from "../components/drawers/SettingsDrawer";
 import {
   EmptyUserFrameIcon,
   SignalLostLensIcon,
@@ -29,6 +30,8 @@ const UserProfile = () => {
   const [profileRequestId, setProfileRequestId] = useState(0);
   const [isNotFound, setIsNotFound] = useState(false);
   const [isEditingBanner, setIsEditingBanner] = useState(false);
+  const [isSettingsOpen, setSettingsOpen] = useState(false);
+  const settingsRef = useRef(null);
   const { handleDelete, handleUpdate } = usePostActions({
     setPosts,
     caption: updatedCaptions,
@@ -37,6 +40,21 @@ const UserProfile = () => {
     setMenuOpenId,
   });
 
+  useEffect(() => {
+    if (!isSettingsOpen) return;
+
+    const handleClickOutside = (event) => {
+      if (settingsRef.current && !settingsRef.current.contains(event.target)) {
+        setSettingsOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [isSettingsOpen]);
+  
   const handleShare = async () => {
     const profileUrl = window.location.origin + `/profile/${user.username}`;
 
@@ -195,14 +213,30 @@ const UserProfile = () => {
         className="sticky top-0 z-30 flex w-full items-center justify-between border-b border-white/10 bg-[#0a0a0a]/95 px-5 py-3 text-[#ededed] backdrop-blur-sm sm:px-8 lg:px-14"
       >
         <span className="text-lg font-semibold">Profile</span>
-        <button
-          onClick={handleLogout}
-          className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#ededed] text-[#0a0a0a] transition-colors hover:bg-white"
-          title="Logout"
-          aria-label="Logout"
-        >
-          <LogOutIcon size={19} aria-hidden="true" />
-        </button>
+        <div className="relative" ref={settingsRef}>
+          <button
+            type="button"
+            onClick={() => setSettingsOpen((prev) => !prev)}
+            aria-expanded={isSettingsOpen}
+            aria-controls="settings-drawer"
+            className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#ededed] text-[#0a0a0a] transition-colors hover:bg-white"
+            title={isSettingsOpen ? "Close settings" : "Settings"}
+            aria-label={isSettingsOpen ? "Close settings" : "Settings"}
+          >
+            <SettingsIcon
+              size={19}
+              aria-hidden="true"
+              className={`transition-transform duration-300 ${
+                isSettingsOpen ? "rotate-90" : "rotate-0"
+              }`}
+            />
+          </button>
+          <SettingsDrawer
+            open={isSettingsOpen}
+            onClose={() => setSettingsOpen(false)}
+            onLogout={handleLogout}
+          />
+        </div>
       </nav>
       <ProfileHero
         user={user}
