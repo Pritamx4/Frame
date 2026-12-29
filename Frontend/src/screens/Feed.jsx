@@ -186,7 +186,7 @@ const Feed = () => {
             <SearchBar
               value={searchTerm}
               onChange={setSearchTerm}
-              className="order-3 mt-1 md:order-none md:mt-0"
+              className="order-3 mt-1 md:order-0 md:mt-0"
             />
 
             {isLoggedIn ? (
@@ -708,7 +708,7 @@ const Feed = () => {
             </div>
 
             {/* Dense aspect-ratio Bento Grid */}
-            <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-6 auto-rows-[140px] sm:auto-rows-[190px] lg:auto-rows-[210px] grid-flow-dense gap-2 sm:gap-3">
+            <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-6 auto-rows-35 sm:auto-rows-47.5 lg:auto-rows-52.5 grid-flow-dense gap-2 sm:gap-3">
               {filteredPosts.map((post, index) => {
                 const currentUserId = currentUser?._id || currentUser?.id;
                 const postAuthorId = getAuthorId(post.author || post.user);
