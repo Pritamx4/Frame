@@ -32,6 +32,7 @@ const UserProfile = () => {
   const [isEditingBanner, setIsEditingBanner] = useState(false);
   const [isSettingsOpen, setSettingsOpen] = useState(false);
   const settingsRef = useRef(null);
+  const drawerRef = useRef(null);
   const { handleDelete, handleUpdate } = usePostActions({
     setPosts,
     caption: updatedCaptions,
@@ -44,7 +45,9 @@ const UserProfile = () => {
     if (!isSettingsOpen) return;
 
     const handleClickOutside = (event) => {
-      if (settingsRef.current && !settingsRef.current.contains(event.target)) {
+      const clickedButton = settingsRef.current?.contains(event.target);
+      const clickedDrawer = drawerRef.current?.contains(event.target);
+      if (!clickedButton && !clickedDrawer) {
         setSettingsOpen(false);
       }
     };
@@ -213,30 +216,24 @@ const UserProfile = () => {
         className="sticky top-0 z-30 flex w-full items-center justify-between border-b border-white/10 bg-[#0a0a0a]/95 px-5 py-3 text-[#ededed] backdrop-blur-sm sm:px-8 lg:px-14"
       >
         <span className="text-lg font-semibold">Profile</span>
-        <div className="relative" ref={settingsRef}>
-          <button
-            type="button"
-            onClick={() => setSettingsOpen((prev) => !prev)}
-            aria-expanded={isSettingsOpen}
-            aria-controls="settings-drawer"
-            className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#ededed] text-[#0a0a0a] transition-colors hover:bg-white"
-            title={isSettingsOpen ? "Close settings" : "Settings"}
-            aria-label={isSettingsOpen ? "Close settings" : "Settings"}
-          >
-            <SettingsIcon
-              size={19}
-              aria-hidden="true"
-              className={`transition-transform duration-300 ${
-                isSettingsOpen ? "rotate-90" : "rotate-0"
-              }`}
-            />
-          </button>
-          <SettingsDrawer
-            open={isSettingsOpen}
-            onClose={() => setSettingsOpen(false)}
-            onLogout={handleLogout}
+        <button
+          ref={settingsRef}
+          type="button"
+          onClick={() => setSettingsOpen((prev) => !prev)}
+          aria-expanded={isSettingsOpen}
+          aria-controls="settings-drawer"
+          className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#ededed] text-[#0a0a0a] transition-colors hover:bg-white"
+          title={isSettingsOpen ? "Close settings" : "Settings"}
+          aria-label={isSettingsOpen ? "Close settings" : "Settings"}
+        >
+          <SettingsIcon
+            size={19}
+            aria-hidden="true"
+            className={`transition-transform duration-300 ${
+              isSettingsOpen ? "rotate-90" : "rotate-0"
+            }`}
           />
-        </div>
+        </button>
       </nav>
       <ProfileHero
         user={user}
@@ -266,6 +263,12 @@ const UserProfile = () => {
           onDelete={handleDelete}
         />
       </div>
+      <SettingsDrawer
+        open={isSettingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        onLogout={handleLogout}
+        drawerRef={drawerRef}
+      />
     </div>
   );
 };
