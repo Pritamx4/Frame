@@ -1,5 +1,5 @@
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
-import Navigation from "./components/Navigation";
+import Navigation from "./components/navigation/Navigation";
 import CreatePost from "./screens/CreatePost";
 import Feed from "./screens/Feed";
 import Auth from "./screens/Auth";

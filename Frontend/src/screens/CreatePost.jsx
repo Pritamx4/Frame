@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { getApiUrl } from "../config/api";
-import Loading from "../components/Loading";
+import Loading from "../components/ui/Loading";
 import ImageUploadZone from "../components/create-post/ImageUploadZone";
 import EmptyStateCanvas from "../components/illustrations/EmptyStateCanvas";
 

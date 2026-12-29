@@ -2,11 +2,10 @@ import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
 import gsap from "gsap";
-import { LogOut } from "lucide-react";
-import { getApiUrl } from "../config/api";
-import BrandIcon from "./BrandIcon";
-import FrameWordmark from "./FrameWordmark";
-import NavItem from "./navigation/NavItem";
+import { getApiUrl } from "../../config/api";
+import BrandIcon from "../ui/BrandIcon";
+import FrameWordmark from "../ui/FrameWordmark";
+import NavItem from "./NavItem";
 
 const DesktopNavItem = ({ to, active, icon, label, collapsed }) => (
   <Link
@@ -170,19 +169,6 @@ const Navigation = () => {
     };
   }, [location.pathname]);
 
-  const handleLogout = async () => {
-    try {
-      await axios.post(getApiUrl("/api/auth/logout"), {}, { withCredentials: true });
-    } catch (err) {
-      console.error("Logout error:", err);
-    } finally {
-      localStorage.removeItem("isLoggedIn");
-      localStorage.removeItem("token");
-      setUser(null);
-      navigate("/auth?tab=login");
-    }
-  };
-
   const isActive = (path) => location.pathname === path;
   const isExploreActive = location.pathname === "/" || location.pathname === "/feed";
 
@@ -203,7 +189,7 @@ const Navigation = () => {
       >
         {/* Top Section */}
         <div className="w-full">
-          <div className="flex h-16 items-center gap-3 px-[14px] select-none">
+          <div className="flex h-16 items-center gap-3 px-3.5 select-none">
             {isCollapsed ? (
               <button
                 type="button"
@@ -328,15 +314,7 @@ const Navigation = () => {
         >
           {user ? (
             isCollapsed ? (
-              <div className="flex flex-col items-center gap-2.5">
-                <button
-                  onClick={handleLogout}
-                  className="flex h-9 w-9 cursor-pointer items-center justify-center border-none bg-transparent text-[#666666] transition-colors hover:text-red-400"
-                  title="Sign Out"
-                  aria-label="Sign Out"
-                >
-                  <LogOut size={16} />
-                </button>
+              <div className="flex justify-center">
                 <button
                   onClick={() => navigate("/profile")}
                   className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full border-none bg-transparent p-0"
@@ -389,29 +367,6 @@ const Navigation = () => {
                   </div>
                 </button>
 
-                <button
-                  onClick={handleLogout}
-                  className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center border-none bg-transparent p-0 transition-colors"
-                  style={{ color: "#777777" }}
-                  onMouseEnter={(e) => (e.currentTarget.style.color = "#F87171")}
-                  onMouseLeave={(e) => (e.currentTarget.style.color = "#777777")}
-                  title="Sign Out"
-                  aria-label="Sign Out"
-                >
-                  <svg
-                    className="w-4 h-4"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.75"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                    <polyline points="16 17 21 12 16 7" />
-                    <line x1="21" y1="12" x2="9" y2="12" />
-                  </svg>
-                </button>
               </div>
             )
           ) : (
