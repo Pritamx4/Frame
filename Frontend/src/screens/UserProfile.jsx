@@ -1,8 +1,9 @@
 import axios from "axios";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { LogOutIcon } from "lucide-react";
 import { getApiUrl } from "../config/api";
-import Loading from "../components/Loading";
+import Loading from "../components/ui/Loading";
 import ProfileHero from "../components/profile/ProfileHero";
 import ProfilePosts from "../components/profile/ProfilePosts";
 import usePostActions from "../hooks/usePostActions";
@@ -189,6 +190,20 @@ const UserProfile = () => {
         isMobileEmpty ? "flex min-h-[calc(100dvh-4rem)] flex-col md:min-h-0 md:block" : ""
       }`}
     >
+      <nav
+        aria-label="Profile navigation"
+        className="sticky top-0 z-30 flex w-full items-center justify-between border-b border-white/10 bg-[#0a0a0a]/95 px-5 py-3 text-[#ededed] backdrop-blur-sm sm:px-8 lg:px-14"
+      >
+        <span className="text-lg font-semibold">Profile</span>
+        <button
+          onClick={handleLogout}
+          className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#ededed] text-[#0a0a0a] transition-colors hover:bg-white"
+          title="Logout"
+          aria-label="Logout"
+        >
+          <LogOutIcon size={19} aria-hidden="true" />
+        </button>
+      </nav>
       <ProfileHero
         user={user}
         profile={profile}
@@ -196,7 +211,6 @@ const UserProfile = () => {
         isEditing={isEditingBanner}
         onEdit={handleEdit}
         onShare={handleShare}
-        onLogout={handleLogout}
       />
       <div
         className={`w-full px-8 pb-8 ${

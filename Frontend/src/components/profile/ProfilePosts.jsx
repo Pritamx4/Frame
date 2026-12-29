@@ -1,6 +1,6 @@
 import EmptyStateCanvas from "../illustrations/EmptyStateCanvas";
 import { EmptyContactSheetIcon } from "../illustrations/EmptyStateIcons";
-import Loading from "../Loading";
+import Loading from "../ui/Loading";
 import PostCard from "../posts/PostCard";
 
 const ProfilePosts = ({

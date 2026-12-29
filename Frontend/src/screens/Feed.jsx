@@ -2,8 +2,8 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
 import { getApiUrl } from "../config/api";
-import BrandIcon from "../components/BrandIcon";
-import Loading from "../components/Loading";
+import BrandIcon from "../components/ui/BrandIcon";
+import Loading from "../components/ui/Loading";
 import PostCard from "../components/posts/PostCard";
 import EmptyStateCanvas from "../components/illustrations/EmptyStateCanvas";
 import {
