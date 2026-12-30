@@ -41,6 +41,9 @@ const UpdatePassword = () => {
         currentPassword: formData.currentPassword,
         newPassword: formData.newPassword,
       });
+      if (response.data?.accessToken) {
+        localStorage.setItem("token", response.data.accessToken);
+      }
       setStatus({
         type: "success",
         message: response.data?.message || "Password updated successfully.",

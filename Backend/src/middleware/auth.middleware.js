@@ -1,7 +1,8 @@
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
+import userModel from "../models/user.model.js";
 
-function verifyJWT(req, res, next) {
+async function verifyJWT(req, res, next) {
   const authHeader = req.headers.authorization;
   const bearerToken = authHeader?.startsWith("Bearer ") ? authHeader.slice(7).trim() : null;
   const tokens = [bearerToken, req.cookies?.accessToken].filter(Boolean);
@@ -30,6 +31,19 @@ function verifyJWT(req, res, next) {
         !mongoose.Types.ObjectId.isValid(decoded.userId)
       ) {
         continue;
+      }
+
+      const user = await userModel.findById(decoded.userId).select("tokenVersion").lean();
+      if (!user) {
+        return res.status(401).json({
+          message: "User not found.",
+        });
+      }
+
+      if ((decoded.tokenVersion ?? 0) !== (user.tokenVersion ?? 0)) {
+        return res.status(401).json({
+          message: "Session expired. Please sign in again.",
+        });
       }
 
       req.userId = decoded.userId;
