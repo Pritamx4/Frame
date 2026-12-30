@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import EmptyStateCanvas from "../illustrations/EmptyStateCanvas";
 import { EmptyContactSheetIcon } from "../illustrations/EmptyStateIcons";
 import Loading from "../ui/Loading";
@@ -22,10 +23,19 @@ const ProfilePosts = ({
       isMobileEmpty ? "flex min-h-0 flex-1 flex-col md:block md:flex-none" : ""
     }`}
   >
-    <div className="mb-4 flex items-center border-b border-[#222222] pb-3">
+    <div className="mb-4 flex items-center justify-between border-b border-[#222222] pb-3">
       <h2 className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#777777]">
         POSTS · {posts.length}
       </h2>
+      {isOwnProfile && !postsLoading && posts.length > 0 && (
+        <Link
+          to="/create"
+          state={{ from: "/profile" }}
+          className="hidden h-11 items-center justify-center rounded-2xl bg-red-600 px-6 text-sm font-semibold text-white transition-colors hover:bg-red-500 md:inline-flex"
+        >
+          Create
+        </Link>
+      )}
     </div>
 
     {postsLoading ? (
@@ -52,7 +62,7 @@ const ProfilePosts = ({
         />
       </div>
     ) : (
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-2 sm:gap-3">
+      <div className="columns-2 gap-3 sm:columns-3 sm:gap-4 lg:columns-4 xl:columns-5">
         {posts.map((post) => (
           <PostCard
             key={post._id}

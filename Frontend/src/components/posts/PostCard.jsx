@@ -37,6 +37,53 @@ const PostCard = ({
     }
   };
 
+  if (isProfileCard) {
+    return (
+      <div className="group relative mb-3 break-inside-avoid sm:mb-4">
+        <div className="relative overflow-hidden rounded-2xl bg-[#111111] ring-1 ring-white/10">
+          <img
+            src={post.image}
+            alt={post.caption || "User post"}
+            className="block h-auto w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+            loading="lazy"
+          />
+
+          <div
+            className={`pointer-events-none absolute inset-0 bg-black/20 opacity-0 transition-opacity duration-200 ${
+              updatePostId === post._id ? "opacity-0" : "group-hover:opacity-100"
+            }`}
+          />
+
+          {post.caption && updatePostId !== post._id && (
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-black/80 via-black/30 to-transparent p-3 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+              <p className="line-clamp-2 text-xs font-medium text-[#EDEDED]">{post.caption}</p>
+            </div>
+          )}
+
+          <CaptionEditor
+            post={post}
+            isOwnPost={isOwnPost}
+            updatePostId={updatePostId}
+            updatedCaptions={updatedCaptions}
+            setUpdatedCaptions={setUpdatedCaptions}
+            setUpdatePostId={setUpdatePostId}
+            onUpdate={onUpdate}
+          />
+        </div>
+
+        <PostOwnerMenu
+          post={post}
+          isOwnPost={isOwnPost}
+          menuOpenId={menuOpenId}
+          setMenuOpenId={setMenuOpenId}
+          setUpdatePostId={setUpdatePostId}
+          setUpdatedCaptions={setUpdatedCaptions}
+          onDelete={onDelete}
+        />
+      </div>
+    );
+  }
+
   return (
     <div
       className={

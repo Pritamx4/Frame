@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import axios from "axios";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { getApiUrl } from "../config/api";
 import Loading from "../components/ui/Loading";
 import ImageUploadZone from "../components/create-post/ImageUploadZone";
@@ -8,11 +8,23 @@ import EmptyStateCanvas from "../components/illustrations/EmptyStateCanvas";
 
 const CreatePost = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [preview, setPreview] = useState(null);
   const [fileName, setFileName] = useState("");
   const [authChecked, setAuthChecked] = useState(false);
+
+  const goBack = () => {
+    const from = location.state?.from;
+    if (from && from !== "/create" && !from.startsWith("/auth")) {
+      navigate(from, { replace: true });
+    } else if (window.history.state?.idx > 0) {
+      navigate(-1);
+    } else {
+      navigate("/feed", { replace: true });
+    }
+  };
 
   useEffect(() => {
     let isMounted = true;
@@ -89,7 +101,7 @@ const CreatePost = () => {
     try {
       await axios.post(getApiUrl("/api/posts"), formData);
 
-      navigate("/feed");
+      goBack();
     } catch (err) {
       setError(err.response?.data?.message || "Failed to create post. Please try again.");
     } finally {
@@ -275,7 +287,7 @@ const CreatePost = () => {
           <div style={{ display: "flex", gap: 10 }}>
             <button
               type="button"
-              onClick={() => navigate("/feed")}
+              onClick={goBack}
               style={{
                 flex: 1,
                 padding: "11px 16px",

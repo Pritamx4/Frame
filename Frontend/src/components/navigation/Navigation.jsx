@@ -437,6 +437,7 @@ const Navigation = () => {
         {user && (
           <Link
             to="/create"
+            state={{ from: location.pathname }}
             className="w-9 h-9 flex items-center justify-center transition-all active:scale-95 text-decoration-none"
             style={{
               backgroundColor: "#EDEDED",

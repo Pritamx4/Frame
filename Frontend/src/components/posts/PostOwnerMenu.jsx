@@ -1,3 +1,6 @@
+import { useEffect, useRef } from "react";
+import { MoreHorizontal } from "lucide-react";
+
 const PostOwnerMenu = ({
   post,
   isOwnPost,
@@ -7,95 +10,74 @@ const PostOwnerMenu = ({
   setUpdatedCaptions,
   onDelete,
 }) => {
+  const menuRef = useRef(null);
+  const isOpen = menuOpenId === post._id;
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleClickOutside = (event) => {
+      if (menuRef.current && !menuRef.current.contains(event.target)) {
+        setMenuOpenId(null);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [isOpen, setMenuOpenId]);
+
   if (!isOwnPost) return null;
 
   return (
-    <>
-      {/* Show post actions only on the logged-in user's own post */}
+    <div ref={menuRef}>
+      {/* Horizontal 3-dots trigger */}
       <button
-        className={`menu-btn absolute right-2 top-2 z-20 flex items-center justify-center p-1.5 text-[#EDEDED] opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 ${
-          menuOpenId === post._id ? "md:opacity-100" : ""
-        }`}
+        type="button"
         onClick={(e) => {
           e.stopPropagation();
-          setMenuOpenId(menuOpenId === post._id ? null : post._id);
-        }}
-        style={{
-          borderRadius: 0,
-          backgroundColor: "rgba(0,0,0,0.75)",
-          border: "none",
-          color: "#EDEDED",
-          cursor: "pointer",
+          setMenuOpenId(isOpen ? null : post._id);
         }}
         aria-label="Post actions"
+        aria-expanded={isOpen}
+        className={`menu-btn absolute right-2 top-1.5 z-20 flex cursor-pointer items-center justify-center p-1 text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)] transition-opacity hover:opacity-80 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 ${
+          isOpen ? "opacity-100 md:opacity-100" : "opacity-100"
+        }`}
       >
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-          <circle cx="12" cy="5" r="1.8" />
-          <circle cx="12" cy="12" r="1.8" />
-          <circle cx="12" cy="19" r="1.8" />
-        </svg>
+        <MoreHorizontal size={18} aria-hidden="true" />
       </button>
 
       {/* Dropdown */}
-      {menuOpenId === post._id && (
+      {isOpen && (
         <div
-          style={{
-            position: "absolute",
-            top: 38,
-            right: 8,
-            width: 128,
-            borderRadius: 0,
-            backgroundColor: "#1A1A1A",
-            border: "1px solid #2E2E2E",
-            overflow: "hidden",
-            zIndex: 30,
-            boxShadow: "0 8px 24px rgba(0,0,0,0.6)",
-          }}
           onClick={(e) => e.stopPropagation()}
+          className="absolute right-2 top-8 z-30 w-36 overflow-hidden rounded-xl border border-white/10 bg-[#141414]/95 p-1.5 shadow-2xl backdrop-blur-md"
         >
           <button
+            type="button"
             onClick={() => {
               setUpdatePostId(post._id);
               setUpdatedCaptions(post.caption || "");
               setMenuOpenId(null);
             }}
-            style={{
-              display: "block",
-              width: "100%",
-              padding: "10px 14px",
-              textAlign: "left",
-              fontSize: 12,
-              color: "#EDEDED",
-              background: "none",
-              border: "none",
-              cursor: "pointer",
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#222")}
-            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
+            className="w-full cursor-pointer rounded-lg px-3 py-2 text-left text-xs font-medium text-[#ededed]/90 transition-colors hover:bg-white/10 hover:text-white"
           >
             Edit Caption
           </button>
           <button
-            onClick={() => onDelete(post._id)}
-            style={{
-              display: "block",
-              width: "100%",
-              padding: "10px 14px",
-              textAlign: "left",
-              fontSize: 12,
-              color: "#F87171",
-              background: "none",
-              borderTop: "1px solid #222",
-              cursor: "pointer",
+            type="button"
+            onClick={() => {
+              setMenuOpenId(null);
+              onDelete(post._id);
             }}
-            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#1F0A0A")}
-            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
+            className="w-full cursor-pointer rounded-lg px-3 py-2 text-left text-xs font-medium text-red-400 transition-colors hover:bg-red-500/10 hover:text-red-300"
           >
             Delete
           </button>
         </div>
       )}
-    </>
+    </div>
   );
 };
 
