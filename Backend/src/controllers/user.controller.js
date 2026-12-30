@@ -8,6 +8,7 @@ import bcrypt from "bcrypt";
 import {
   generateAccessToken,
   setAccessTokenCookie,
+  clearAuthCookies,
   hashRefreshToken,
 } from "./auth.controller.js";
 
@@ -47,11 +48,29 @@ async function updateUserAccount(req, res) {
         });
       }
 
-      const normalizedUsername = username.trim().toLowerCase();
+      const trimmedUsername = username.trim();
 
-      if (normalizedUsername.length < 3 || normalizedUsername.length > 20) {
+      if (trimmedUsername.length < 3 || trimmedUsername.length > 20) {
         return res.status(400).json({
           message: "Username must be between 3 and 20 characters.",
+        });
+      }
+
+      if (/[A-Z]/.test(trimmedUsername)) {
+        return res.status(400).json({
+          message: "Uppercase letters are not allowed in username.",
+        });
+      }
+
+      if (/^[._]/.test(trimmedUsername)) {
+        return res.status(400).json({
+          message: "Username cannot start with a dot (.) or underscore (_).",
+        });
+      }
+
+      if (/[^a-z0-9._]/.test(trimmedUsername)) {
+        return res.status(400).json({
+          message: "Only lowercase letters, numbers, dots (.), and underscores (_) are allowed.",
         });
       }
     }
@@ -85,7 +104,7 @@ async function updateUserAccount(req, res) {
       });
     }
 
-    const normalizedUsername = username?.trim().toLowerCase();
+    const normalizedUsername = username?.trim();
     const normalizedEmail = email?.trim().toLowerCase();
 
     // Check whether at least one value actually changes
@@ -320,7 +339,7 @@ async function deleteUserAccount(req, res) {
       }
     });
 
-    res.clearCookie("token");
+    clearAuthCookies(res);
 
     return res.status(200).json({
       message: "User account deleted successfully",

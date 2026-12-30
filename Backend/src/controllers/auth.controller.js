@@ -422,7 +422,7 @@ async function logoutUser(req, res, next) {
   }
 }
 
-export { generateAccessToken, setAccessTokenCookie, hashRefreshToken };
+export { generateAccessToken, setAccessTokenCookie, clearAuthCookies, hashRefreshToken };
 
 export default {
   registerUser,
