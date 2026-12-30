@@ -6,6 +6,7 @@ import Auth from "./screens/Auth";
 import UserProfile from "./screens/UserProfile";
 import NotFound from "./screens/NotFound";
 import Settings from "./screens/Settings";
+import EditProfile from "./components/settings/EditProfile";
 
 const AppLayout = () => {
   const { pathname } = useLocation();
@@ -28,7 +29,7 @@ const AppLayout = () => {
           <Route path="/profile" element={<UserProfile />} />
           <Route path="/profile/:username" element={<UserProfile />} />
           <Route path="/settings" element={<Settings />}>
-            <Route path="profile" element={<div>Edit Profile</div>} />
+            <Route path="profile" element={<EditProfile/>} />
             <Route path="password" element={<div>Password</div>} />
             <Route path="manage" element={<div>Manage</div>} />
             <Route path="privacy" element={<div>Privacy</div>} />
