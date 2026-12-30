@@ -431,13 +431,13 @@ const EditProfile = () => {
             <div
               aria-hidden="true"
               onClick={() => setMediaMenu(null)}
-              className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-[2px]"
+              className="fixed inset-0 z-60 bg-black/60 backdrop-blur-[2px]"
             />
             <div
               role="dialog"
               aria-modal="true"
               aria-label={mediaMenu === "avatar" ? "Change profile photo" : "Change banner"}
-              className="fixed inset-x-0 bottom-0 z-[70] flex flex-col gap-1 rounded-t-2xl border-t border-white/10 bg-surface-2 p-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl md:inset-auto md:top-1/2 md:left-1/2 md:w-full md:max-w-xs md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-2xl md:border md:p-3"
+              className="fixed inset-x-0 bottom-0 z-70 flex flex-col gap-1 rounded-t-2xl border-t border-white/10 bg-surface-2 p-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl md:inset-auto md:top-1/2 md:left-1/2 md:w-full md:max-w-xs md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-2xl md:border md:p-3"
             >
               <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-white/15 md:hidden" />
               <p className="px-4 pt-1 pb-2 text-center text-sm font-semibold text-ink">
