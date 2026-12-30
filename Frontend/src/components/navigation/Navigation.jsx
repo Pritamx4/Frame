@@ -7,17 +7,20 @@ import BrandIcon from "../ui/BrandIcon";
 import FrameWordmark from "../ui/FrameWordmark";
 import NavItem from "./NavItem";
 
-const UserAvatar = ({ profile, user, avatarError, onError, size = "md" }) => {
+const UserAvatar = ({ profile, user, failedAvatarUrl, onError, size = "md" }) => {
   const isSmall = size === "sm";
-  const sizeClass = isSmall ? "h-5 w-5 text-[9px]" : "h-7 w-7 text-[10px]";
+  const sizeClass = isSmall ? "h-5 w-5 text-[9px]" : "h-8 w-8 text-[11px]";
+  const displayName = profile?.nickname || user.username || "User";
+  const avatarUrl = profile?.avatar;
 
-  if (profile?.avatar && !avatarError) {
+  if (avatarUrl && failedAvatarUrl !== avatarUrl) {
     return (
       <img
-        src={profile.avatar}
-        alt={user.username || "Profile"}
-        onError={onError}
-        className={`${sizeClass} shrink-0 rounded-full object-cover ring-1 ring-[#282828]`}
+        src={avatarUrl}
+        alt={displayName}
+        referrerPolicy="no-referrer"
+        onError={() => onError(avatarUrl)}
+        className={`${sizeClass} shrink-0 rounded-full bg-[#161616] object-cover object-center ring-1 ring-white/15`}
       />
     );
   }
@@ -28,7 +31,7 @@ const UserAvatar = ({ profile, user, avatarError, onError, size = "md" }) => {
         isSmall ? "bg-[#141414]" : "bg-[#161616]"
       }`}
     >
-      {user.username?.slice(0, 2) ?? "U"}
+      {displayName.slice(0, 2)}
     </div>
   );
 };
@@ -63,7 +66,7 @@ const Navigation = () => {
   const navigate = useNavigate();
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
-  const [avatarError, setAvatarError] = useState(false);
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState(null);
   const [isCollapsed, setIsCollapsed] = useState(
     () => localStorage.getItem("frame_sidebar_collapsed") === "true"
   );
@@ -82,7 +85,7 @@ const Navigation = () => {
         if (isMounted && res.status === 200 && res.data?.user) {
           setUser(res.data.user);
           setProfile(res.data.profile || null);
-          setAvatarError(false);
+          setFailedAvatarUrl(null);
           localStorage.setItem("isLoggedIn", "true");
         }
       } catch (error) {
@@ -105,7 +108,9 @@ const Navigation = () => {
 
   const isActive = (path) => location.pathname === path;
   const isExploreActive = location.pathname === "/" || location.pathname === "/feed";
+  const isProfileActive = location.pathname === "/profile";
   const toggleSidebar = () => setIsCollapsed((collapsed) => !collapsed);
+  const displayName = profile?.nickname || user?.username || "Profile";
 
   return (
     <>
@@ -183,49 +188,49 @@ const Navigation = () => {
         </div>
 
         {/* Bottom User Area */}
-        <div className={`border-t border-[#1A1A1A] ${isCollapsed ? "flex justify-center p-2" : "p-4"}`}>
+        <div className={`border-t border-[#1A1A1A] ${isCollapsed ? "flex justify-center p-2" : "p-3"}`}>
           {user ? (
             isCollapsed ? (
               <div className="flex justify-center">
                 <button
                   type="button"
                   onClick={() => navigate("/profile")}
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-none bg-transparent p-0"
-                  title={user.username || "Profile"}
-                  aria-label={user.username || "Profile"}
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-none bg-transparent p-0 transition-all ${
+                    isProfileActive ? "ring-1 ring-[#EDEDED] ring-offset-2 ring-offset-[#0A0A0A]" : ""
+                  }`}
+                  title={displayName}
+                  aria-label={displayName}
                 >
                   <UserAvatar
                     profile={profile}
                     user={user}
-                    avatarError={avatarError}
-                    onError={() => setAvatarError(true)}
+                    failedAvatarUrl={failedAvatarUrl}
+                    onError={setFailedAvatarUrl}
                   />
                 </button>
               </div>
             ) : (
-              <div className="flex items-center justify-between border border-[#202020] bg-[#0D0D0D] p-2.5 transition-all">
-                <button
-                  type="button"
-                  onClick={() => navigate("/profile")}
-                  className="flex min-w-0 flex-1 items-center gap-2.5 border-none bg-transparent p-0 text-left"
-                  title="View Profile"
-                >
-                  <UserAvatar
-                    profile={profile}
-                    user={user}
-                    avatarError={avatarError}
-                    onError={() => setAvatarError(true)}
-                  />
-                  <div className="flex min-w-0 flex-col pr-1">
-                    <span className="truncate text-xs font-semibold text-[#EDEDED]">
-                      {user.username}
-                    </span>
-                    <span className="truncate font-mono text-[9px] text-[#555555]">
-                      {user.email}
-                    </span>
-                  </div>
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => navigate("/profile")}
+                className={`flex w-full items-center gap-2.5 border-l-2 px-3 py-2.5 text-left transition-all duration-150 ${
+                  isProfileActive
+                    ? "border-l-[#EDEDED] bg-[#121212] text-[#EDEDED]"
+                    : "border-l-transparent bg-transparent text-[#CCCCCC] hover:border-l-[#333333] hover:bg-[#0F0F0F] hover:text-[#EDEDED]"
+                }`}
+                title="View Profile"
+                aria-current={isProfileActive ? "page" : undefined}
+              >
+                <UserAvatar
+                  profile={profile}
+                  user={user}
+                  failedAvatarUrl={failedAvatarUrl}
+                  onError={setFailedAvatarUrl}
+                />
+                <span className="min-w-0 flex-1 truncate text-xs font-medium">
+                  {displayName}
+                </span>
+              </button>
             )
           ) : isCollapsed ? (
             <Link
@@ -281,8 +286,8 @@ const Navigation = () => {
             <UserAvatar
               profile={profile}
               user={user}
-              avatarError={avatarError}
-              onError={() => setAvatarError(true)}
+              failedAvatarUrl={failedAvatarUrl}
+              onError={setFailedAvatarUrl}
               size="sm"
             />
             <span className="max-w-14 truncate font-mono text-[9px] uppercase tracking-wide">
