@@ -1,4 +1,4 @@
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeClosed } from "lucide-react";
 import { useState } from "react";
 
 const UpdatePassword = () => {
@@ -46,7 +46,7 @@ const UpdatePassword = () => {
               className={eyeBtnClass}
             >
               {show.current ? (
-                <EyeOff size={16} aria-hidden="true" />
+                <EyeClosed size={16} aria-hidden="true" />
               ) : (
                 <Eye size={16} aria-hidden="true" />
               )}
@@ -71,7 +71,7 @@ const UpdatePassword = () => {
               className={eyeBtnClass}
             >
               {show.new ? (
-                <EyeOff size={16} aria-hidden="true" />
+                <EyeClosed size={16} aria-hidden="true" />
               ) : (
                 <Eye size={16} aria-hidden="true" />
               )}
@@ -97,7 +97,7 @@ const UpdatePassword = () => {
               className={eyeBtnClass}
             >
               {show.confirm ? (
-                <EyeOff size={16} aria-hidden="true" />
+                <EyeClosed size={16} aria-hidden="true" />
               ) : (
                 <Eye size={16} aria-hidden="true" />
               )}
