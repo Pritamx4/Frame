@@ -1,7 +1,7 @@
 import { useState } from "react";
 import axios from "axios";
 import { getApiUrl } from "../../config/api";
-import { Eye, EyeClosed, AlertCircle, CheckCircle2 } from "lucide-react";
+import { Eye, EyeClosed, AlertCircle, CheckCircle2, LogOut } from "lucide-react";
 
 const UpdatePassword = () => {
   const [formData, setFormData] = useState({
@@ -11,6 +11,8 @@ const UpdatePassword = () => {
   });
   const [status, setStatus] = useState({ type: "", message: "" });
   const [saving, setSaving] = useState(false);
+  const [loggingOutAll, setLoggingOutAll] = useState(false);
+  const [sessionStatus, setSessionStatus] = useState({ type: "", message: "" });
   const [show, setShow] = useState({
     current: false,
     new: false,
@@ -63,6 +65,31 @@ const UpdatePassword = () => {
     }
   };
 
+  const handleLogoutOtherDevices = async () => {
+    if (loggingOutAll) return;
+
+    setLoggingOutAll(true);
+    setSessionStatus({ type: "", message: "" });
+
+    try {
+      const { data } = await axios.post(getApiUrl("/api/auth/logout-all"));
+      if (data?.accessToken) {
+        localStorage.setItem("token", data.accessToken);
+      }
+      setSessionStatus({
+        type: "success",
+        message: data?.message || "Signed out of all other devices.",
+      });
+    } catch (err) {
+      setSessionStatus({
+        type: "error",
+        message: err.response?.data?.message || "Failed to sign out of other devices.",
+      });
+    } finally {
+      setLoggingOutAll(false);
+    }
+  };
+
   const toggleShow = (field) => {
     setShow((prev) => ({ ...prev, [field]: !prev[field] }));
   };
@@ -77,8 +104,10 @@ const UpdatePassword = () => {
   return (
     <div className="flex flex-col gap-6 pb-8">
       <div className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold text-ink md:text-2xl">Update Password</h1>
-        <p className="text-sm text-muted">Change your password to keep your account secure.</p>
+        <h1 className="text-xl font-semibold text-ink md:text-2xl">Password & Security</h1>
+        <p className="text-sm text-muted">
+          Change your password and manage other signed-in devices.
+        </p>
       </div>
       <form className="flex w-full max-w-md flex-col gap-5" onSubmit={handleSubmit}>
         <div>
@@ -194,6 +223,44 @@ const UpdatePassword = () => {
           {saving ? "Saving…" : "Update Password"}
         </button>
       </form>
+
+      {/* Active Sessions */}
+      <div className="flex w-full max-w-md flex-col gap-4 rounded-2xl border border-line bg-surface p-5">
+        <div>
+          <h2 className="text-base font-semibold text-ink">Active Sessions</h2>
+          <p className="mt-1 text-sm text-muted">
+            Sign out of all other browsers and devices while staying logged in here.
+          </p>
+        </div>
+
+        {sessionStatus.message && (
+          <div
+            role="alert"
+            className={`flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs ${
+              sessionStatus.type === "error"
+                ? "border-red-500/30 border-l-2 border-l-red-500 bg-red-600/8 text-danger"
+                : "border-emerald-500/30 border-l-2 border-l-emerald-500 bg-emerald-600/8 text-emerald-300"
+            }`}
+          >
+            {sessionStatus.type === "error" ? (
+              <AlertCircle size={15} className="shrink-0" aria-hidden="true" />
+            ) : (
+              <CheckCircle2 size={15} className="shrink-0" aria-hidden="true" />
+            )}
+            <span>{sessionStatus.message}</span>
+          </div>
+        )}
+
+        <button
+          type="button"
+          disabled={loggingOutAll}
+          onClick={handleLogoutOtherDevices}
+          className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-line-2 bg-surface-2 px-4 text-sm font-medium text-ink transition-colors hover:bg-surface-3 disabled:opacity-50 sm:w-fit"
+        >
+          <LogOut size={15} aria-hidden="true" />
+          <span>{loggingOutAll ? "Signing out…" : "Log out other devices"}</span>
+        </button>
+      </div>
     </div>
   );
 };
