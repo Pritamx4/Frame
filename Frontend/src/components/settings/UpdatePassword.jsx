@@ -1,14 +1,64 @@
-import { Eye, EyeClosed } from "lucide-react";
 import { useState } from "react";
+import axios from "axios";
+import { getApiUrl } from "../../config/api";
+import { Eye, EyeClosed, AlertCircle, CheckCircle2 } from "lucide-react";
 
 const UpdatePassword = () => {
+  const [formData, setFormData] = useState({
+    currentPassword: "",
+    newPassword: "",
+    confirmPassword: "",
+  });
+  const [status, setStatus] = useState({ type: "", message: "" });
   const [saving, setSaving] = useState(false);
-  const [updating, setUpdating] = useState(false);
   const [show, setShow] = useState({
     current: false,
     new: false,
     confirm: false,
   });
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+    if (status.message) setStatus({ type: "", message: "" });
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (saving) return;
+    if (formData.newPassword.length < 8) {
+      setStatus({ type: "error", message: "New password must be at least 8 characters long." });
+      return;
+    }
+    if (formData.newPassword !== formData.confirmPassword) {
+      setStatus({ type: "error", message: "New password and confirm password do not match." });
+      return;
+    }
+    setSaving(true);
+    setStatus({ type: "", message: "" });
+    try {
+      const response = await axios.patch(getApiUrl("/api/users/me/password"), {
+        currentPassword: formData.currentPassword,
+        newPassword: formData.newPassword,
+      });
+      setStatus({
+        type: "success",
+        message: response.data?.message || "Password updated successfully.",
+      });
+      setFormData({
+        currentPassword: "",
+        newPassword: "",
+        confirmPassword: "",
+      });
+    } catch (error) {
+      setStatus({
+        type: "error",
+        message: error.response?.data?.message || "An error occurred while updating the password.",
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const toggleShow = (field) => {
     setShow((prev) => ({ ...prev, [field]: !prev[field] }));
@@ -27,7 +77,7 @@ const UpdatePassword = () => {
         <h1 className="text-xl font-semibold text-ink md:text-2xl">Update Password</h1>
         <p className="text-sm text-muted">Change your password to keep your account secure.</p>
       </div>
-      <form className="flex w-full max-w-md flex-col gap-5">
+      <form className="flex w-full max-w-md flex-col gap-5" onSubmit={handleSubmit}>
         <div>
           <label htmlFor="currentPassword" className={labelClass}>
             Current Password
@@ -37,7 +87,10 @@ const UpdatePassword = () => {
               id="currentPassword"
               type={show.current ? "text" : "password"}
               name="currentPassword"
+              value={formData.currentPassword}
+              onChange={handleChange}
               className={inputClass}
+              required
             />
             <button
               type="button"
@@ -62,7 +115,10 @@ const UpdatePassword = () => {
               id="newPassword"
               type={show.new ? "text" : "password"}
               name="newPassword"
+              value={formData.newPassword}
+              onChange={handleChange}
               className={inputClass}
+              required
             />
             <button
               type="button"
@@ -88,7 +144,10 @@ const UpdatePassword = () => {
               id="confirmPassword"
               type={show.confirm ? "text" : "password"}
               name="confirmPassword"
+              value={formData.confirmPassword}
+              onChange={handleChange}
               className={inputClass}
+              required
             />
             <button
               type="button"
@@ -104,14 +163,26 @@ const UpdatePassword = () => {
             </button>
           </div>
         </div>
+        {status.message && (
+          <div
+            role="alert"
+            className={`flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs ${
+              status.type === "error"
+                ? "border-red-500/30 border-l-2 border-l-red-500 bg-red-600/8 text-danger"
+                : "border-emerald-500/30 border-l-2 border-l-emerald-500 bg-emerald-600/8 text-emerald-300"
+            }`}
+          >
+            {status.type === "error" ? (
+              <AlertCircle size={15} className="shrink-0" aria-hidden="true" />
+            ) : (
+              <CheckCircle2 size={15} className="shrink-0" aria-hidden="true" />
+            )}
+            <span>{status.message}</span>
+          </div>
+        )}
         <button
           type="submit"
-          onClick={(e) => {
-            e.preventDefault();
-            setSaving(true);
-            setUpdating(true);
-          }}
-          disabled={saving || updating}
+          disabled={saving}
           className="h-11 w-full rounded-2xl bg-ink px-6 text-sm font-semibold text-bg transition-colors hover:bg-white disabled:opacity-50 sm:w-fit sm:self-end"
         >
           {saving ? "Saving…" : "Update Password"}
