@@ -216,7 +216,7 @@ const UserProfile = () => {
         className="sticky top-0 z-30 flex w-full items-center justify-between border-b border-white/10 bg-[#0a0a0a]/95 px-5 py-3 text-[#ededed] backdrop-blur-sm sm:px-8 lg:px-14"
       >
         <span className="text-lg font-semibold">Profile</span>
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={() =>
@@ -228,11 +228,11 @@ const UserProfile = () => {
                 },
               })
             }
-            className="flex h-11 w-11 items-center justify-center  text-white transition-colors hover:bg-white/15 hover:text-white md:hidden"
+            className="flex h-11 w-11 items-center justify-center rounded-xl text-[#ededed]/80 transition-colors hover:bg-white/10 hover:text-white md:hidden"
             title="Create post"
             aria-label="Create post"
           >
-            <Plus size={19} aria-hidden="true" />
+            <Plus size={24} aria-hidden="true" />
           </button>
           <button
             ref={settingsRef}
@@ -240,12 +240,12 @@ const UserProfile = () => {
             onClick={() => setSettingsOpen((prev) => !prev)}
             aria-expanded={isSettingsOpen}
             aria-controls="settings-drawer"
-            className="flex h-11 w-11 items-center justify-center text-white "
+            className="flex h-11 w-11 items-center justify-center rounded-xl text-[#ededed]/80 transition-colors hover:bg-white/10 hover:text-white"
             title={isSettingsOpen ? "Close settings" : "Settings"}
             aria-label={isSettingsOpen ? "Close settings" : "Settings"}
           >
             <SettingsIcon
-              size={19}
+              size={21}
               aria-hidden="true"
               className={`transition-transform duration-300 ${
                 isSettingsOpen ? "rotate-90" : "rotate-0"

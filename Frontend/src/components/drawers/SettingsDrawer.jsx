@@ -22,9 +22,9 @@ function SettingsDrawer({ open, onClose, onLogout, drawerRef }) {
           type="button"
           onClick={onClose}
           aria-label="Close settings"
-          className="flex h-11 w-11 items-center justify-center text-white"
+          className="flex h-11 w-11 items-center justify-center rounded-xl text-[#ededed]/80 transition-colors hover:bg-white/10 hover:text-white"
         >
-          <X size={19} aria-hidden="true" />
+          <X size={21} aria-hidden="true" />
         </button>
       </div>
 
