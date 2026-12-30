@@ -1,34 +1,51 @@
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, useLocation } from "react-router-dom";
 import Navigation from "./components/navigation/Navigation";
 import CreatePost from "./screens/CreatePost";
 import Feed from "./screens/Feed";
 import Auth from "./screens/Auth";
 import UserProfile from "./screens/UserProfile";
 import NotFound from "./screens/NotFound";
+import Settings from "./screens/Settings";
 
-const App = () => {
+const AppLayout = () => {
+  const { pathname } = useLocation();
+  const isSettings = pathname.startsWith("/settings");
+
   return (
-    <Router>
+    <div className="flex h-dvh min-h-0 flex-col bg-bg text-ink md:min-h-screen md:flex-row">
+      <Navigation />
       <div
-        className="h-dvh min-h-0 flex flex-col md:min-h-screen md:flex-row"
-        style={{ backgroundColor: "#0A0A0A", color: "#EDEDED" }}
+        className={`min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto ${
+          isSettings ? "pb-0" : "pb-16 md:pb-0"
+        }`}
       >
-        <Navigation />
-        <div className="min-h-0 flex-1 min-w-0 overflow-x-hidden overflow-y-auto pb-16 md:pb-0">
-          <Routes>
-            {/* Option 3: Unified Bento Gallery & Continuous Feed */}
-            <Route path="/" element={<Feed />} />
-            <Route path="/feed" element={<Feed />} />
-            <Route path="/create" element={<CreatePost />} />
-            <Route path="/auth" element={<Auth />} />
-            <Route path="/profile" element={<UserProfile />} />
-            <Route path="/profile/:username" element={<UserProfile />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </div>
+        <Routes>
+          {/* Option 3: Unified Bento Gallery & Continuous Feed */}
+          <Route path="/" element={<Feed />} />
+          <Route path="/feed" element={<Feed />} />
+          <Route path="/create" element={<CreatePost />} />
+          <Route path="/auth" element={<Auth />} />
+          <Route path="/profile" element={<UserProfile />} />
+          <Route path="/profile/:username" element={<UserProfile />} />
+          <Route path="/settings" element={<Settings />}>
+            <Route path="profile" element={<div>Edit Profile</div>} />
+            <Route path="password" element={<div>Password</div>} />
+            <Route path="manage" element={<div>Manage</div>} />
+            <Route path="privacy" element={<div>Privacy</div>} />
+            <Route path="notifications" element={<div>Notifications</div>} />
+            <Route path="appearance" element={<div>Appearance</div>} />
+          </Route>
+          <Route path="*" element={<NotFound />} />
+        </Routes>
       </div>
-    </Router>
+    </div>
   );
 };
+
+const App = () => (
+  <Router>
+    <AppLayout />
+  </Router>
+);
 
 export default App;

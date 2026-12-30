@@ -1,8 +1,10 @@
 import { useRef, useState } from "react";
-import { PencilLineIcon, ShareIcon ,Share2Icon } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { PencilLineIcon, ShareIcon, Share2Icon } from "lucide-react";
 import ProfileDetails from "./ProfileDetails";
 
 const ProfileHero = ({ user, profile, isOwnProfile, isEditing, onEdit, onShare }) => {
+  const navigate = useNavigate();
   const bannerInputRef = useRef(null);
   const [loadedBanner, setLoadedBanner] = useState(null);
   const bannerUrl = profile.banner;
@@ -10,7 +12,12 @@ const ProfileHero = ({ user, profile, isOwnProfile, isEditing, onEdit, onShare }
   return (
     <section className="grid grid-cols-1 gap-6 bg-bg text-ink sm:px-8 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1fr)] lg:items-center lg:gap-8 lg:px-14 lg:pt-8">
       <div className="order-2 lg:order-1">
-        <ProfileDetails user={user} profile={profile} isOwnProfile={isOwnProfile} />
+        <ProfileDetails
+          user={user}
+          profile={profile}
+          isOwnProfile={isOwnProfile}
+          onEditProfile={() => navigate("/settings/profile")}
+        />
       </div>
 
       <div className="relative order-1 aspect-1.75/1 min-h-52 overflow-hidden lg:rounded-3xl bg-surface ring-1 ring-white/10 sm:min-h-64 lg:order-2 lg:aspect-1.6/1 lg:max-h-112">
