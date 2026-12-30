@@ -6,7 +6,7 @@ const SettingsGroup = [
     title: "Account",
     items: [
       { to: "/settings/profile", label: "Edit Profile" },
-      { to: "/settings/password", label: "Password" },
+      { to: "/settings/password", label: "Password & Security" },
       { to: "/settings/manage", label: "Manage" },
     ],
   },

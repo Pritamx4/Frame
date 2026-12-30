@@ -1,9 +1,12 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { MapPin, PencilLineIcon, Plus, Tags } from "lucide-react";
 import ProfileStats from "./ProfileStats";
 
 const ProfileDetails = ({ user, profile, isOwnProfile, onEditProfile }) => {
+  const navigate = useNavigate();
   const [failedAvatarUrl, setFailedAvatarUrl] = useState(null);
+  const isLoggedIn = localStorage.getItem("isLoggedIn") === "true";
   const displayName = profile.nickname || user.username || "User";
   const hasAvatar = Boolean(profile.avatar) && failedAvatarUrl !== profile.avatar;
 
@@ -67,7 +70,17 @@ const ProfileDetails = ({ user, profile, isOwnProfile, onEditProfile }) => {
       <div className="flex flex-wrap gap-3 pt-1">
         <button
           type="button"
-          onClick={isOwnProfile ? onEditProfile : () => alert("Follow clicked")}
+          onClick={
+            isOwnProfile
+              ? onEditProfile
+              : () => {
+                  if (!isLoggedIn) {
+                    navigate("/auth?tab=login");
+                    return;
+                  }
+                  alert("Follow clicked");
+                }
+          }
           className="flex h-11 min-w-28 shrink-0 items-center justify-center gap-2 rounded-2xl bg-ink px-5 text-sm font-semibold text-bg transition-colors hover:bg-white"
         >
           {isOwnProfile ? (

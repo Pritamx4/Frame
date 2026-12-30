@@ -5,6 +5,7 @@ import sessionModel from "../models/session.model.js";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
 import crypto from "crypto";
+import { RESERVED_USERNAMES } from "../constants/reservedUsernames.js";
 
 const isProd = process.env.NODE_ENV === "production";
 const accessTokenExpiry = 15 * 60 * 1000;
@@ -211,6 +212,12 @@ async function registerUser(req, res, next) {
   if (!normalizedUsername || !normalizedEmail || typeof password !== "string" || !password) {
     return res.status(400).json({
       message: "Username, email and password are required.",
+    });
+  }
+
+  if (RESERVED_USERNAMES.has(normalizedUsername)) {
+    return res.status(400).json({
+      message: "This username is reserved. Please choose another.",
     });
   }
 
@@ -422,11 +429,72 @@ async function logoutUser(req, res, next) {
   }
 }
 
-export { generateAccessToken, setAccessTokenCookie, hashRefreshToken };
+async function revokeOtherSessions(user, req, res) {
+  const refreshToken = req.cookies?.refreshToken;
+  const currentRefreshTokenHash = refreshToken ? hashRefreshToken(refreshToken) : null;
+  const sessionFilter = {
+    user: user._id,
+    revokedAt: null,
+  };
+  if (currentRefreshTokenHash) {
+    sessionFilter.refreshTokenHash = { $ne: currentRefreshTokenHash };
+  }
+
+  const result = await sessionModel.updateMany(sessionFilter, {
+    $set: {
+      revokedAt: new Date(),
+    },
+  });
+
+  const accessToken = generateAccessToken(user);
+  setAccessTokenCookie(res, accessToken);
+
+  return {
+    accessToken,
+    revokedCount: result.modifiedCount ?? 0,
+  };
+}
+
+async function logoutAllOtherDevices(req, res, next) {
+  try {
+    const user = await userModel.findById(req.userId);
+    if (!user) {
+      return res.status(404).json({
+        message: "User not found.",
+      });
+    }
+
+    // Increment tokenVersion so every other device's access token fails immediately.
+    user.tokenVersion = (user.tokenVersion || 0) + 1;
+    await user.save();
+
+    const { accessToken, revokedCount } = await revokeOtherSessions(user, req, res);
+
+    return res.status(200).json({
+      message:
+        revokedCount > 0
+          ? `Signed out of ${revokedCount} other ${revokedCount === 1 ? "device" : "devices"}.`
+          : "All other sessions have been invalidated.",
+      accessToken,
+      revokedCount,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export {
+  generateAccessToken,
+  setAccessTokenCookie,
+  clearAuthCookies,
+  hashRefreshToken,
+  revokeOtherSessions,
+};
 
 export default {
   registerUser,
   loginUser,
   logoutUser,
+  logoutAllOtherDevices,
   refreshAccessToken,
 };

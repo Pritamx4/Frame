@@ -5,11 +5,8 @@ import profileModel from "../models/profile.model.js";
 import { deleteFile } from "../services/storage.service.js";
 import sessionModel from "../models/session.model.js";
 import bcrypt from "bcrypt";
-import {
-  generateAccessToken,
-  setAccessTokenCookie,
-  hashRefreshToken,
-} from "./auth.controller.js";
+import { clearAuthCookies, revokeOtherSessions } from "./auth.controller.js";
+import { RESERVED_USERNAMES } from "../constants/reservedUsernames.js";
 
 // ========================================
 // UPDATE USER PROFILE
@@ -47,11 +44,35 @@ async function updateUserAccount(req, res) {
         });
       }
 
-      const normalizedUsername = username.trim().toLowerCase();
+      const trimmedUsername = username.trim();
 
-      if (normalizedUsername.length < 3 || normalizedUsername.length > 20) {
+      if (trimmedUsername.length < 3 || trimmedUsername.length > 20) {
         return res.status(400).json({
           message: "Username must be between 3 and 20 characters.",
+        });
+      }
+
+      if (/[A-Z]/.test(trimmedUsername)) {
+        return res.status(400).json({
+          message: "Uppercase letters are not allowed in username.",
+        });
+      }
+
+      if (/^[._]/.test(trimmedUsername)) {
+        return res.status(400).json({
+          message: "Username cannot start with a dot (.) or underscore (_).",
+        });
+      }
+
+      if (/[^a-z0-9._]/.test(trimmedUsername)) {
+        return res.status(400).json({
+          message: "Only lowercase letters, numbers, dots (.), and underscores (_) are allowed.",
+        });
+      }
+
+      if (RESERVED_USERNAMES.has(trimmedUsername)) {
+        return res.status(400).json({
+          message: "This username is reserved. Please choose another.",
         });
       }
     }
@@ -85,7 +106,7 @@ async function updateUserAccount(req, res) {
       });
     }
 
-    const normalizedUsername = username?.trim().toLowerCase();
+    const normalizedUsername = username?.trim();
     const normalizedEmail = email?.trim().toLowerCase();
 
     // Check whether at least one value actually changes
@@ -221,25 +242,8 @@ async function updateUserPassword(req, res) {
     // Password hashing, passwordChangedAt, and tokenVersion bump happen in the User model pre-save hook.
     await user.save();
 
-    // Revoke all OTHER active refresh sessions (keep the current device logged in).
-    const refreshToken = req.cookies?.refreshToken;
-    const currentRefreshTokenHash = refreshToken ? hashRefreshToken(refreshToken) : null;
-    const sessionFilter = {
-      user: user._id,
-      revokedAt: null,
-    };
-    if (currentRefreshTokenHash) {
-      sessionFilter.refreshTokenHash = { $ne: currentRefreshTokenHash };
-    }
-    await sessionModel.updateMany(sessionFilter, {
-      $set: {
-        revokedAt: new Date(),
-      },
-    });
-
-    // Issue a fresh access token with the incremented tokenVersion so the current device stays logged in.
-    const accessToken = generateAccessToken(user);
-    setAccessTokenCookie(res, accessToken);
+    // Revoke all other refresh sessions and issue a fresh access token for the current device.
+    const { accessToken } = await revokeOtherSessions(user, req, res);
 
     return res.status(200).json({
       message: "Password updated successfully.",
@@ -320,7 +324,7 @@ async function deleteUserAccount(req, res) {
       }
     });
 
-    res.clearCookie("token");
+    clearAuthCookies(res);
 
     return res.status(200).json({
       message: "User account deleted successfully",

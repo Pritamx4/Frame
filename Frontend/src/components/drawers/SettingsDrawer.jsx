@@ -42,7 +42,7 @@ function SettingsDrawer({ open, onClose, onLogout, drawerRef }) {
           Edit Profile
         </button>
         <button type="button" className={itemClass} onClick={() => goTo("/settings/password")}>
-          Password
+          Password & Security
         </button>
         <button type="button" className={itemClass} onClick={() => goTo("/settings/manage")}>
           Manage

@@ -59,7 +59,7 @@ const UserProfile = () => {
   }, [isSettingsOpen]);
 
   const handleShare = async () => {
-    const profileUrl = window.location.origin + `/profile/${user.username}`;
+    const profileUrl = `${window.location.origin}/${user.username}`;
 
     try {
       if (navigator.share) {
@@ -216,45 +216,49 @@ const UserProfile = () => {
         className="sticky top-0 z-30 flex w-full items-center justify-between border-b border-white/10 bg-bg/95 px-5 py-3 text-ink backdrop-blur-sm sm:px-8 lg:px-14"
       >
         <span className="text-lg font-semibold">Profile</span>
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() =>
-              navigate("/create", {
-                state: {
-                  from: isOwnProfile
-                    ? "/profile"
-                    : `/profile/${encodeURIComponent(profileUsername)}`,
-                },
-              })
-            }
-            className="flex h-11 w-11 items-center justify-center rounded-xl text-ink/80 transition-colors hover:bg-white/10 hover:text-white md:hidden"
-            title="Create post"
-            aria-label="Create post"
-          >
-            <Plus size={24} aria-hidden="true" />
-          </button>
-          <button
-            ref={settingsRef}
-            type="button"
-            onClick={() => {
-              window.innerWidth < 768 ? navigate("/settings") : setSettingsOpen(!isSettingsOpen);
-            }}
-            aria-expanded={isSettingsOpen}
-            aria-controls="settings-drawer"
-            className="flex h-11 w-11 items-center justify-center rounded-xl text-ink/80 transition-colors hover:bg-white/10 hover:text-white"
-            title={isSettingsOpen ? "Close settings" : "Settings"}
-            aria-label={isSettingsOpen ? "Close settings" : "Settings"}
-          >
-            <SettingsIcon
-              size={21}
-              aria-hidden="true"
-              className={`transition-transform duration-300 ${
-                isSettingsOpen ? "rotate-90" : "rotate-0"
-              }`}
-            />
-          </button>
-        </div>
+        {isOwnProfile && (
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() =>
+                navigate("/create", {
+                  state: {
+                    from: "/profile",
+                  },
+                })
+              }
+              className="flex h-11 w-11 items-center justify-center rounded-xl text-ink/80 transition-colors hover:bg-white/10 hover:text-white md:hidden"
+              title="Create post"
+              aria-label="Create post"
+            >
+              <Plus size={24} aria-hidden="true" />
+            </button>
+            <button
+              ref={settingsRef}
+              type="button"
+              onClick={() => {
+                if (window.innerWidth < 768) {
+                  navigate("/settings");
+                } else {
+                  setSettingsOpen((prev) => !prev);
+                }
+              }}
+              aria-expanded={isSettingsOpen}
+              aria-controls="settings-drawer"
+              className="flex h-11 w-11 items-center justify-center rounded-xl text-ink/80 transition-colors hover:bg-white/10 hover:text-white"
+              title={isSettingsOpen ? "Close settings" : "Settings"}
+              aria-label={isSettingsOpen ? "Close settings" : "Settings"}
+            >
+              <SettingsIcon
+                size={21}
+                aria-hidden="true"
+                className={`transition-transform duration-300 ${
+                  isSettingsOpen ? "rotate-90" : "rotate-0"
+                }`}
+              />
+            </button>
+          </div>
+        )}
       </nav>
       <ProfileHero
         user={user}
@@ -284,12 +288,14 @@ const UserProfile = () => {
           onDelete={handleDelete}
         />
       </div>
-      <SettingsDrawer
-        open={isSettingsOpen}
-        onClose={() => setSettingsOpen(false)}
-        onLogout={handleLogout}
-        drawerRef={drawerRef}
-      />
+      {isOwnProfile && (
+        <SettingsDrawer
+          open={isSettingsOpen}
+          onClose={() => setSettingsOpen(false)}
+          onLogout={handleLogout}
+          drawerRef={drawerRef}
+        />
+      )}
     </div>
   );
 };

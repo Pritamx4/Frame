@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route, useLocation } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useParams } from "react-router-dom";
 import Navigation from "./components/navigation/Navigation";
 import CreatePost from "./screens/CreatePost";
 import Feed from "./screens/Feed";
@@ -8,6 +8,12 @@ import NotFound from "./screens/NotFound";
 import Settings from "./screens/Settings";
 import EditProfile from "./components/settings/EditProfile";
 import UpdatePassword from "./components/settings/UpdatePassword";
+import AccountSettings from "./components/settings/AccountSettings";
+
+const LegacyProfileRedirect = () => {
+  const { username } = useParams();
+  return <Navigate to={`/${encodeURIComponent(username || "")}`} replace />;
+};
 
 const AppLayout = () => {
   const { pathname } = useLocation();
@@ -28,15 +34,16 @@ const AppLayout = () => {
           <Route path="/create" element={<CreatePost />} />
           <Route path="/auth" element={<Auth />} />
           <Route path="/profile" element={<UserProfile />} />
-          <Route path="/profile/:username" element={<UserProfile />} />
+          <Route path="/profile/:username" element={<LegacyProfileRedirect />} />
           <Route path="/settings" element={<Settings />}>
             <Route path="profile" element={<EditProfile/>} />
             <Route path="password" element={<UpdatePassword/>} />
-            <Route path="manage" element={<div>Manage</div>} />
+            <Route path="manage" element={<AccountSettings/>} />
             <Route path="privacy" element={<div>Privacy</div>} />
             <Route path="notifications" element={<div>Notifications</div>} />
             <Route path="appearance" element={<div>Appearance</div>} />
           </Route>
+          <Route path="/:username" element={<UserProfile />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </div>
