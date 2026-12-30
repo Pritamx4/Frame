@@ -5,6 +5,7 @@ import sessionModel from "../models/session.model.js";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
 import crypto from "crypto";
+import { RESERVED_USERNAMES } from "../constants/reservedUsernames.js";
 
 const isProd = process.env.NODE_ENV === "production";
 const accessTokenExpiry = 15 * 60 * 1000;
@@ -211,6 +212,12 @@ async function registerUser(req, res, next) {
   if (!normalizedUsername || !normalizedEmail || typeof password !== "string" || !password) {
     return res.status(400).json({
       message: "Username, email and password are required.",
+    });
+  }
+
+  if (RESERVED_USERNAMES.has(normalizedUsername)) {
+    return res.status(400).json({
+      message: "This username is reserved. Please choose another.",
     });
   }
 

@@ -59,7 +59,7 @@ const UserProfile = () => {
   }, [isSettingsOpen]);
 
   const handleShare = async () => {
-    const profileUrl = window.location.origin + `/profile/${user.username}`;
+    const profileUrl = `${window.location.origin}/${user.username}`;
 
     try {
       if (navigator.share) {
@@ -224,7 +224,7 @@ const UserProfile = () => {
                 state: {
                   from: isOwnProfile
                     ? "/profile"
-                    : `/profile/${encodeURIComponent(profileUsername)}`,
+                    : `/${encodeURIComponent(profileUsername)}`,
                 },
               })
             }

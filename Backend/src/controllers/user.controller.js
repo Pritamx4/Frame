@@ -6,6 +6,7 @@ import { deleteFile } from "../services/storage.service.js";
 import sessionModel from "../models/session.model.js";
 import bcrypt from "bcrypt";
 import { clearAuthCookies, revokeOtherSessions } from "./auth.controller.js";
+import { RESERVED_USERNAMES } from "../constants/reservedUsernames.js";
 
 // ========================================
 // UPDATE USER PROFILE
@@ -66,6 +67,12 @@ async function updateUserAccount(req, res) {
       if (/[^a-z0-9._]/.test(trimmedUsername)) {
         return res.status(400).json({
           message: "Only lowercase letters, numbers, dots (.), and underscores (_) are allowed.",
+        });
+      }
+
+      if (RESERVED_USERNAMES.has(trimmedUsername)) {
+        return res.status(400).json({
+          message: "This username is reserved. Please choose another.",
         });
       }
     }
