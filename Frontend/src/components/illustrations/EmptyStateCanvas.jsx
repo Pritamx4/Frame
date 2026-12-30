@@ -349,14 +349,14 @@ const EmptyStateCanvas = ({
   return (
     <div
       ref={canvasRef}
-      className={`relative flex h-full flex-1 min-h-0 w-full flex-col items-center justify-center ${fullBleed ? "border-0" : "border border-[#222222]"} bg-[#0A0A0A] px-6 py-3 text-center md:px-5 md:py-6 ${className}`}
+      className={`relative flex h-full flex-1 min-h-0 w-full flex-col items-center justify-center ${fullBleed ? "border-0" : "border border-[#222222]"} bg-transparent px-6 py-3 text-center md:px-5 md:py-6 ${className}`}
     >
       {decorationLayer}
 
       {children ? (
         <div className="relative z-10 flex items-center justify-center">{children}</div>
       ) : (
-        <div className="relative z-10 flex shrink-0 flex-col items-center justify-center max-w-md bg-[#0A0A0A] px-4 py-3">
+        <div className="relative z-10 flex shrink-0 flex-col items-center justify-center max-w-md bg-transparent px-4 py-3">
           {icon && (
             <div className="mb-2 flex items-center justify-center text-[#666666] md:mb-3">
               {icon}
