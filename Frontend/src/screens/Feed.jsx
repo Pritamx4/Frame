@@ -1,10 +1,12 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
+import { Plus } from "lucide-react";
 import { getApiUrl } from "../config/api";
 import BrandIcon from "../components/ui/BrandIcon";
 import Loading from "../components/ui/Loading";
 import PostCard from "../components/posts/PostCard";
+import SpotlightHero from "../components/feed/SpotlightHero";
 import EmptyStateCanvas from "../components/illustrations/EmptyStateCanvas";
 import {
   SignalLostLensIcon,
@@ -94,94 +96,33 @@ const Feed = () => {
     setMenuOpenId,
   });
 
-  // Responsive: mobile = 2 cols, desktop = 4 cols
-  const [cols, setCols] = useState(window.innerWidth >= 768 ? 4 : 2);
-  useEffect(() => {
-    const onResize = () => setCols(window.innerWidth >= 768 ? 4 : 2);
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
-  }, []);
-
-  const isMobile = cols === 2;
-
   const isLoggedIn = localStorage.getItem("isLoggedIn") === "true";
   const normalizedSearchTerm = searchTerm.trim().toLowerCase();
   const filteredPosts = normalizedSearchTerm
     ? posts.filter((post) => {
         const caption = String(post.caption || "").toLowerCase();
-        const authorName = String(
-          getAuthorName(post.author || post.user),
-        ).toLowerCase();
+        const authorName = String(getAuthorName(post.author || post.user) || "").toLowerCase();
         return (
-          caption.includes(normalizedSearchTerm) ||
-          authorName.includes(normalizedSearchTerm)
+          caption.includes(normalizedSearchTerm) || authorName.includes(normalizedSearchTerm)
         );
       })
     : posts;
   const hasSearchQuery = normalizedSearchTerm.length > 0;
-  const isStudioEmpty =
-    !isLoading &&
-    !error &&
-    !hasSearchQuery &&
-    filteredPosts.length === 0;
 
   return (
-    <main
-      className="flex h-[calc(100dvh-4rem)] flex-col overflow-hidden md:h-dvh"
-      style={{
-        height: isMobile ? "calc(100dvh - 64px)" : "100dvh",
-        backgroundColor: "#0A0A0A",
-        padding: isMobile ? "16px" : "28px 32px 56px",
-      }}
-    >
-      <div
-        style={{
-          maxWidth: "1380px",
-          margin: "0 auto",
-          width: "100%",
-          flex: 1,
-          display: "flex",
-          flexDirection: "column",
-          minHeight: 0,
-        }}
-      >
+    <main className="flex h-[calc(100dvh-4rem)] flex-col overflow-hidden bg-[#0A0A0A] p-4 md:h-dvh md:px-8 md:pt-7 md:pb-14">
+      <div className="mx-auto flex min-h-0 w-full max-w-[1380px] flex-1 flex-col">
         {/* ── TOP EDITORIAL HEADER ── */}
-        <div
-          className="sticky top-0 z-30 shrink-0 flex flex-wrap items-center justify-between gap-y-2 border-b border-[#222222] bg-[#0A0A0A] md:relative md:flex-nowrap md:gap-4 md:border-[#1A1A1A]"
-          style={{
-            marginBottom: 0,
-            paddingBottom: isMobile ? 10 : 18,
-          }}
-        >
+        <div className="sticky top-0 z-30 flex shrink-0 flex-wrap items-center justify-between gap-y-2 border-b border-[#222222] bg-[#0A0A0A] pb-2.5 md:relative md:flex-nowrap md:gap-4 md:border-[#1A1A1A] md:pb-[18px]">
           <div>
-            <span
-              style={{
-                fontSize: 9,
-                fontWeight: 600,
-                textTransform: "uppercase",
-                fontFamily: "monospace",
-                letterSpacing: "0.14em",
-                color: "#555555",
-                display: "block",
-                marginBottom: 4,
-              }}
-            >
+            <span className="mb-1 block font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#555555]">
               {filteredPosts.length} {filteredPosts.length === 1 ? "SHOT" : "SHOTS"}
             </span>
-            <h1
-              className="font-masthead"
-              style={{
-                fontSize: isMobile ? 26 : 34,
-                color: "#EDEDED",
-                margin: 0,
-                lineHeight: 1.1,
-              }}
-            >
+            <h1 className="font-masthead m-0 text-[26px] leading-[1.1] text-[#EDEDED] md:text-[34px]">
               Still & Raw
             </h1>
           </div>
 
-          {/* Right-Side Actions (At exact horizontal level) */}
           <div className="contents md:flex md:items-center md:gap-3">
             <SearchBar
               value={searchTerm}
@@ -192,58 +133,17 @@ const Feed = () => {
             {isLoggedIn ? (
               <Link
                 to="/create"
-                className="order-2 h-9 md:h-auto"
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 6,
-                  padding: isMobile ? "0 12px" : "8px 16px",
-                  borderRadius: 0, // Laser-sharp
-                  fontSize: 12,
-                  fontWeight: 700,
-                  fontFamily: "monospace",
-                  letterSpacing: "0.08em",
-                  textTransform: "uppercase",
-                  backgroundColor: "#EDEDED",
-                  color: "#0A0A0A",
-                  textDecoration: "none",
-                  transition: "all 0.15s ease",
-                }}
-                onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#FFFFFF")}
-                onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "#EDEDED")}
+                state={{ from: "/feed" }}
+                className="order-2 inline-flex h-9 items-center gap-1.5 bg-[#EDEDED] px-3 font-mono text-xs font-bold uppercase tracking-[0.08em] text-[#0A0A0A] no-underline transition-all duration-150 hover:bg-white md:h-auto md:px-4 md:py-2"
               >
-                <svg
-                  width="12"
-                  height="12"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.5"
-                >
-                  <line x1="12" y1="5" x2="12" y2="19" />
-                  <line x1="5" y1="12" x2="19" y2="12" />
-                </svg>
+                <Plus size={12} strokeWidth={2.5} aria-hidden="true" />
                 <span className="md:hidden">CREATE</span>
                 <span className="hidden md:inline">Create Post</span>
               </Link>
             ) : (
               <Link
                 to="/auth?tab=login"
-                className="order-2 h-9 bg-[#EDEDED] text-[#0A0A0A] hover:bg-white"
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 6,
-                  padding: "0 14px",
-                  borderRadius: 0,
-                  fontSize: 11,
-                  fontWeight: 600,
-                  fontFamily: "monospace",
-                  letterSpacing: "0.08em",
-                  textTransform: "uppercase",
-                  textDecoration: "none",
-                  transition: "all 0.15s ease",
-                }}
+                className="order-2 inline-flex h-9 items-center gap-1.5 bg-[#EDEDED] px-3.5 font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#0A0A0A] no-underline transition-all duration-150 hover:bg-white"
               >
                 <span>Sign In to Upload</span>
               </Link>
@@ -251,20 +151,13 @@ const Feed = () => {
           </div>
         </div>
 
-        <div
-          className="flex flex-1 min-h-0 flex-col overflow-x-hidden overflow-y-auto"
-          style={
-            isStudioEmpty
-              ? { display: "flex", flexDirection: "column" }
-              : undefined
-          }
-        >
+        <div className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto">
           {/* Loading State */}
           {isLoading && <Loading />}
 
           {/* Error State */}
           {!isLoading && error && (
-            <div className="flex flex-1 w-full min-h-0 items-center justify-center overflow-hidden">
+            <div className="flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden">
               <EmptyStateCanvas
                 eyebrow="NETWORK ERROR"
                 title="Couldn’t load feed"
@@ -278,505 +171,91 @@ const Feed = () => {
             </div>
           )}
 
-        {/* ── STITCH BENTO GALLERY HERO (Curator Spotlight) ── */}
-        {!isLoading && !error && filteredPosts.length > 0 && (
-          <section style={{ marginBottom: 40 }}>
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: isMobile
-                  ? "1fr"
-                  : filteredPosts.length >= 2
-                    ? "7fr 5fr"
-                    : "1fr",
-                gap: 12,
-                minHeight: isMobile ? "auto" : "360px",
-              }}
-            >
-              {/* Primary Hero Spotlight Card (posts[0]) */}
-              <div
-                style={{
-                  position: "relative",
-                  overflow: "hidden",
-                  borderRadius: 0,
-                  border: "1px solid #1F1F1F",
-                  backgroundColor: "#111111",
-                  minHeight: isMobile ? "240px" : "360px",
-                }}
-                onMouseEnter={(e) => {
-                  const img = e.currentTarget.querySelector("img");
-                  if (img) img.style.transform = "scale(1.03)";
-                }}
-                onMouseLeave={(e) => {
-                  const img = e.currentTarget.querySelector("img");
-                  if (img) img.style.transform = "scale(1)";
-                }}
-              >
-                <img
-                  src={filteredPosts[0].image}
-                  alt={filteredPosts[0].caption || "Featured Spotlight"}
-                  style={{
-                    width: "100%",
-                    height: "100%",
-                    objectFit: "cover",
-                    display: "block",
-                    transition: "transform 0.5s ease",
-                  }}
-                />
+          {/* Curator Spotlight Hero */}
+          {!isLoading && !error && filteredPosts.length > 0 && (
+            <SpotlightHero
+              posts={filteredPosts}
+              getAuthorName={getAuthorName}
+              getAuthorInitial={getAuthorInitial}
+            />
+          )}
 
-                {/* Top Metadata Badges */}
-                <div
-                  style={{
-                    position: "absolute",
-                    top: 16,
-                    left: 16,
-                    zIndex: 10,
-                    display: "flex",
-                    gap: 8,
-                    flexWrap: "wrap",
-                  }}
-                >
-                  <span
-                    style={{
-                      backgroundColor: "#0A0A0A",
-                      border: "1px solid #282828",
-                      padding: "4px 10px",
-                      fontSize: 9,
-                      fontFamily: "monospace",
-                      textTransform: "uppercase",
-                      letterSpacing: "0.12em",
-                      color: "#EDEDED",
-                      borderRadius: 0,
-                    }}
-                  >
-                    ● CURATOR SPOTLIGHT
-                  </span>
-                  <span
-                    style={{
-                      backgroundColor: "rgba(10,10,10,0.75)",
-                      backdropFilter: "blur(6px)",
-                      border: "1px solid rgba(255,255,255,0.08)",
-                      padding: "4px 10px",
-                      fontSize: 9,
-                      fontFamily: "monospace",
-                      color: "#888888",
-                      borderRadius: 0,
-                    }}
-                  >
-                    RAW · 35MM EXPOSURE
+          {/* Continuous Bento Feed Section */}
+          {!isLoading && !error && filteredPosts.length > 0 && (
+            <div>
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[#161616] pb-3.5">
+                <div className="flex items-center gap-2.5">
+                  <span className="inline-block h-1.5 w-1.5 bg-[#EDEDED]" />
+                  <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#888888]">
+                    Full Community Stream
                   </span>
                 </div>
-
-                {/* Bottom Gradient & Information */}
-                <div
-                  style={{
-                    position: "absolute",
-                    bottom: 0,
-                    left: 0,
-                    right: 0,
-                    padding: isMobile ? "16px" : "24px",
-                    background:
-                      "linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.4) 65%, transparent 100%)",
-                  }}
-                >
-                  <h2
-                    style={{
-                      fontSize: isMobile ? 16 : 22,
-                      fontWeight: 700,
-                      color: "#EDEDED",
-                      margin: "0 0 6px",
-                      letterSpacing: "-0.02em",
-                      lineHeight: 1.3,
-                    }}
-                  >
-                    {filteredPosts[0].caption || "Featured Composition"}
-                  </h2>
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 8,
-                      marginTop: 6,
-                    }}
-                  >
-                    <div
-                      style={{
-                        width: 18,
-                        height: 18,
-                        borderRadius: "50%",
-                        backgroundColor: "#222222",
-                        border: "1px solid #333333",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        fontSize: 9,
-                        fontWeight: 700,
-                        color: "#EDEDED",
-                      }}
-                    >
-                      {getAuthorInitial(filteredPosts[0].author)}
-                    </div>
-                    <span
-                      style={{
-                        fontSize: 11,
-                        fontFamily: "monospace",
-                        color: "#AAAAAA",
-                      }}
-                    >
-                      Captured by @{getAuthorName(filteredPosts[0].author)}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Secondary Companion Panel (posts[1] or Manifesto Box) */}
-              {filteredPosts.length >= 2 ? (
-                <div
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: 12,
-                    minHeight: isMobile ? "240px" : "360px",
-                  }}
-                >
-                  {/* Secondary Photo Card */}
-                  <div
-                    style={{
-                      flex: 1,
-                      position: "relative",
-                      overflow: "hidden",
-                      borderRadius: 0,
-                      border: "1px solid #1F1F1F",
-                      backgroundColor: "#111111",
-                      minHeight: "170px",
-                    }}
-                    onMouseEnter={(e) => {
-                      const img = e.currentTarget.querySelector("img");
-                      if (img) img.style.transform = "scale(1.03)";
-                    }}
-                    onMouseLeave={(e) => {
-                      const img = e.currentTarget.querySelector("img");
-                      if (img) img.style.transform = "scale(1)";
-                    }}
-                  >
-                    <img
-                      src={filteredPosts[1].image}
-                      alt={filteredPosts[1].caption || "Archive spotlight"}
-                      style={{
-                        width: "100%",
-                        height: "100%",
-                        objectFit: "cover",
-                        display: "block",
-                        transition: "transform 0.5s ease",
-                      }}
-                    />
-                    <div
-                      style={{
-                        position: "absolute",
-                        top: 12,
-                        left: 12,
-                      }}
-                    >
-                      <span
-                        style={{
-                          backgroundColor: "#0A0A0A",
-                          border: "1px solid #282828",
-                          padding: "3px 8px",
-                          fontSize: 8,
-                          fontFamily: "monospace",
-                          letterSpacing: "0.1em",
-                          color: "#EDEDED",
-                        }}
-                      >
-                        FRAME // 02
-                      </span>
-                    </div>
-                    <div
-                      style={{
-                        position: "absolute",
-                        bottom: 0,
-                        left: 0,
-                        right: 0,
-                        padding: "14px",
-                        background:
-                          "linear-gradient(to top, rgba(0,0,0,0.88) 0%, transparent 100%)",
-                      }}
-                    >
-                      <p
-                        style={{
-                          fontSize: 13,
-                          color: "#EDEDED",
-                          margin: 0,
-                          fontWeight: 600,
-                        }}
-                      >
-                        {filteredPosts[1].caption || "Secondary Exhibition"}
-                      </p>
-                      <span
-                        style={{
-                          fontSize: 9,
-                          fontFamily: "monospace",
-                          color: "#888888",
-                          display: "block",
-                          marginTop: 2,
-                        }}
-                      >
-                        @{getAuthorName(filteredPosts[1].author)}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Third Card or Manifesto Card */}
-                  {filteredPosts.length >= 3 ? (
-                    <div
-                      style={{
-                        flex: 1,
-                        position: "relative",
-                        overflow: "hidden",
-                        borderRadius: 0,
-                        border: "1px solid #1F1F1F",
-                        backgroundColor: "#111111",
-                        minHeight: "170px",
-                      }}
-                      onMouseEnter={(e) => {
-                        const img = e.currentTarget.querySelector("img");
-                        if (img) img.style.transform = "scale(1.03)";
-                      }}
-                      onMouseLeave={(e) => {
-                        const img = e.currentTarget.querySelector("img");
-                        if (img) img.style.transform = "scale(1)";
-                      }}
-                    >
-                      <img
-                        src={filteredPosts[2].image}
-                        alt={filteredPosts[2].caption || "Archive spotlight"}
-                        style={{
-                          width: "100%",
-                          height: "100%",
-                          objectFit: "cover",
-                          display: "block",
-                          transition: "transform 0.5s ease",
-                        }}
-                      />
-                      <div
-                        style={{
-                          position: "absolute",
-                          top: 12,
-                          left: 12,
-                        }}
-                      >
-                        <span
-                          style={{
-                            backgroundColor: "#0A0A0A",
-                            border: "1px solid #282828",
-                            padding: "3px 8px",
-                            fontSize: 8,
-                            fontFamily: "monospace",
-                            letterSpacing: "0.1em",
-                            color: "#EDEDED",
-                          }}
-                        >
-                          FRAME // 03
-                        </span>
-                      </div>
-                      <div
-                        style={{
-                          position: "absolute",
-                          bottom: 0,
-                          left: 0,
-                          right: 0,
-                          padding: "14px",
-                          background:
-                            "linear-gradient(to top, rgba(0,0,0,0.88) 0%, transparent 100%)",
-                        }}
-                      >
-                        <p
-                          style={{
-                            fontSize: 13,
-                            color: "#EDEDED",
-                            margin: 0,
-                            fontWeight: 600,
-                          }}
-                        >
-                          {filteredPosts[2].caption || "Tertiary Exhibition"}
-                        </p>
-                      </div>
-                    </div>
-                  ) : (
-                    <div
-                      style={{
-                        flex: 1,
-                        backgroundColor: "#111111",
-                        border: "1px solid #1F1F1F",
-                        borderRadius: 0,
-                        padding: "20px",
-                        display: "flex",
-                        flexDirection: "column",
-                        justifyContent: "space-between",
-                      }}
-                    >
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 10,
-                        }}
-                      >
-                        <BrandIcon size={26} strokeWidth={1.5} />
-                        <span
-                          style={{
-                            fontSize: 11,
-                            fontFamily: "monospace",
-                            letterSpacing: "0.1em",
-                            color: "#888888",
-                          }}
-                        >
-                          FRAME ARCHIVE
-                        </span>
-                      </div>
-                      <p
-                        style={{
-                          fontSize: 12,
-                          color: "#777777",
-                          margin: "12px 0 0",
-                          lineHeight: 1.5,
-                        }}
-                      >
-                        A minimal sanctuary for pure light and shadow. Preserving visual narratives
-                        across space and time.
-                      </p>
-                    </div>
-                  )}
-                </div>
-              ) : null}
-            </div>
-          </section>
-        )}
-
-        {/* ── CONTINUOUS BENTO FEED SECTION ── */}
-        {!isLoading && !error && filteredPosts.length > 0 && (
-          <div>
-            {/* Section Divider Bar */}
-            <div
-              style={{
-                marginBottom: 20,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                flexWrap: "wrap",
-                gap: 12,
-                borderBottom: "1px solid #161616",
-                paddingBottom: 14,
-              }}
-            >
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 10,
-                }}
-              >
-                <span
-                  style={{
-                    width: 6,
-                    height: 6,
-                    backgroundColor: "#EDEDED",
-                    display: "inline-block",
-                  }}
-                />
-                <span
-                  style={{
-                    fontSize: 11,
-                    fontFamily: "monospace",
-                    textTransform: "uppercase",
-                    letterSpacing: "0.14em",
-                    color: "#888888",
-                  }}
-                >
-                  Full Community Stream
+                <span className="font-mono text-[10px] text-[#555555]">
+                  ALL ARCHIVED WORKS ({filteredPosts.length})
                 </span>
               </div>
-              <span
-                style={{
-                  fontSize: 10,
-                  fontFamily: "monospace",
-                  color: "#555555",
-                }}
-              >
-                ALL ARCHIVED WORKS ({filteredPosts.length})
-              </span>
-            </div>
 
-            {/* Dense aspect-ratio Bento Grid */}
-            <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-6 auto-rows-35 sm:auto-rows-47.5 lg:auto-rows-52.5 grid-flow-dense gap-2 sm:gap-3">
-              {filteredPosts.map((post, index) => {
-                const currentUserId = currentUser?._id || currentUser?.id;
-                const postAuthorId = getAuthorId(post.author || post.user);
-                const isOwnPost = Boolean(
-                  currentUserId && postAuthorId && String(currentUserId) === String(postAuthorId)
-                );
+              <div className="grid auto-rows-35 grid-flow-dense grid-cols-2 gap-2 sm:auto-rows-47.5 sm:gap-3 md:grid-cols-4 lg:auto-rows-52.5 xl:grid-cols-6">
+                {filteredPosts.map((post, index) => {
+                  const currentUserId = currentUser?._id || currentUser?.id;
+                  const postAuthorId = getAuthorId(post.author || post.user);
+                  const isOwnPost = Boolean(
+                    currentUserId && postAuthorId && String(currentUserId) === String(postAuthorId)
+                  );
 
-                return (
-                  <PostCard
-                    key={post._id}
-                    post={post}
-                    index={index}
-                    isOwnPost={isOwnPost}
-                    menuOpenId={menuOpenId}
-                    updatePostId={updatePostId}
-                    updatedCaptions={updatedCaptions}
-                    setUpdatedCaptions={setUpdatedCaptions}
-                    setUpdatePostId={setUpdatePostId}
-                    setMenuOpenId={setMenuOpenId}
-                    onUpdate={handleUpdate}
-                    onDelete={handleDelete}
-                    getAuthorName={getAuthorName}
-                    getAuthorInitial={getAuthorInitial}
-                  />
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* ── VS-CODE STYLE SCATTERED WORKBENCH EMPTY STATE ── */}
-          {!isLoading &&
-            !error &&
-            hasSearchQuery &&
-            filteredPosts.length === 0 && (
-              <div className="flex w-full flex-1 h-full min-h-0 items-center justify-center overflow-hidden">
-                <EmptyStateCanvas
-                  fullBleed
-                  eyebrow="SEARCH"
-                  title="No matches found"
-                  description="Try another caption or username."
-                  action={{
-                    label: "CLEAR SEARCH",
-                    onClick: () => setSearchTerm(""),
-                  }}
-                  icon={<UnfocusedSearchIcon />}
-                />
+                  return (
+                    <PostCard
+                      key={post._id}
+                      post={post}
+                      index={index}
+                      isOwnPost={isOwnPost}
+                      menuOpenId={menuOpenId}
+                      updatePostId={updatePostId}
+                      updatedCaptions={updatedCaptions}
+                      setUpdatedCaptions={setUpdatedCaptions}
+                      setUpdatePostId={setUpdatePostId}
+                      setMenuOpenId={setMenuOpenId}
+                      onUpdate={handleUpdate}
+                      onDelete={handleDelete}
+                      getAuthorName={getAuthorName}
+                      getAuthorInitial={getAuthorInitial}
+                    />
+                  );
+                })}
               </div>
-            )}
+            </div>
+          )}
 
-          {!isLoading &&
-            !error &&
-            !hasSearchQuery &&
-            filteredPosts.length === 0 && (
+          {/* Search Empty State */}
+          {!isLoading && !error && hasSearchQuery && filteredPosts.length === 0 && (
+            <div className="flex h-full min-h-0 w-full flex-1 items-center justify-center overflow-hidden">
               <EmptyStateCanvas
                 fullBleed
-                className="flex-1 min-h-0"
+                eyebrow="SEARCH"
+                title="No matches found"
+                description="Try another caption or username."
+                action={{
+                  label: "CLEAR SEARCH",
+                  onClick: () => setSearchTerm(""),
+                }}
+                icon={<UnfocusedSearchIcon />}
+              />
+            </div>
+          )}
+
+          {/* Default Empty Archive State */}
+          {!isLoading && !error && !hasSearchQuery && filteredPosts.length === 0 && (
+            <EmptyStateCanvas fullBleed className="min-h-0 flex-1">
+              <Link
+                to={isLoggedIn ? "/create" : "/auth?tab=register"}
+                className="inline-flex text-[#EDEDED] opacity-25 transition-all duration-300 hover:scale-105 hover:opacity-85"
+                title="Initialize Archive"
+                aria-label="Initialize Archive"
               >
-                <Link
-                  to={isLoggedIn ? "/create" : "/auth?tab=register"}
-                  className="inline-flex text-[#EDEDED] opacity-25 transition-all duration-300 hover:scale-105 hover:opacity-85"
-                  title="Initialize Archive"
-                  aria-label="Initialize Archive"
-                >
-                  <BrandIcon size={128} strokeWidth={1.5} />
-                </Link>
-              </EmptyStateCanvas>
-            )}
+                <BrandIcon size={128} strokeWidth={1.5} />
+              </Link>
+            </EmptyStateCanvas>
+          )}
         </div>
       </div>
     </main>
