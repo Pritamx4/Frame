@@ -81,19 +81,19 @@ const Auth = () => {
   const hasPasswordError = Boolean(error) && (isLogin || lowerError.includes("password"));
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#0A0A0A] px-4 py-6">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-bg px-4 py-6">
       <EmptyStateCanvas decorationsOnly iconCount={10} />
 
-      <div className="relative z-10 w-full max-w-[400px] border border-[#1E1E1E] bg-[#111111] px-8 pt-9 pb-8">
+      <div className="relative z-10 w-full max-w-[400px] border border-line-subtle bg-surface px-8 pt-9 pb-8">
         {/* Brand Header */}
         <div className="mb-7 flex select-none flex-col items-center text-center">
-          <div className="mb-3.5 flex items-center justify-center text-[#EDEDED]">
+          <div className="mb-3.5 flex items-center justify-center text-ink">
             <BrandIcon size={44} strokeWidth={1.5} />
           </div>
-          <h1 className="m-0 text-[22px] font-bold tracking-[-0.03em] text-[#EDEDED]">
+          <h1 className="m-0 text-[22px] font-bold tracking-[-0.03em] text-ink">
             {isLogin ? "Welcome back" : "Create an account"}
           </h1>
-          <p className="mt-1.5 mb-0 text-[13px] text-[#666666]">
+          <p className="mt-1.5 mb-0 text-[13px] text-subtle">
             {isLogin
               ? "Sign in to explore your photography feed"
               : "Join the minimal visual archive"}
@@ -101,7 +101,7 @@ const Auth = () => {
         </div>
 
         {/* Tab Switcher */}
-        <div className="mb-6 flex border border-[#1F1F1F] bg-[#0A0A0A] p-[3px]">
+        <div className="mb-6 flex border border-line-subtle bg-bg p-[3px]">
           {TABS.map(({ key, label }) => {
             const active = (key === "login") === isLogin;
             return (
@@ -111,8 +111,8 @@ const Auth = () => {
                 onClick={() => handleTabChange(key === "login")}
                 className={`flex-1 border-none py-[9px] text-xs transition-all duration-150 ${
                   active
-                    ? "bg-[#1E1E1E] font-semibold text-[#EDEDED]"
-                    : "bg-transparent font-medium text-[#666666]"
+                    ? "bg-surface-3 font-semibold text-ink"
+                    : "bg-transparent font-medium text-subtle"
                 }`}
               >
                 {label}
@@ -175,7 +175,7 @@ const Auth = () => {
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute right-3 flex border-none bg-transparent p-1 text-[#555555] transition-colors duration-150 hover:text-[#EDEDED]"
+                className="absolute right-3 flex border-none bg-transparent p-1 text-subtle transition-colors duration-150 hover:text-ink"
                 aria-label="Toggle password visibility"
               >
                 {showPassword ? (
@@ -190,20 +190,20 @@ const Auth = () => {
           <button
             type="submit"
             disabled={loading}
-            className="mt-1 flex w-full items-center justify-center gap-2 border-none bg-[#EDEDED] px-[18px] py-3 text-[13px] font-semibold text-[#0A0A0A] transition-colors duration-150 hover:bg-white disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-[#EDEDED]"
+            className="mt-1 flex w-full items-center justify-center gap-2 border-none bg-ink px-[18px] py-3 text-[13px] font-semibold text-bg transition-colors duration-150 hover:bg-white disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-ink"
           >
             {loading ? "Please wait…" : isLogin ? "Sign In" : "Create Account"}
           </button>
         </form>
 
         {/* Footer Switcher */}
-        <div className="mt-6 border-t border-[#1C1C1C] pt-[18px] text-center">
-          <p className="m-0 text-xs text-[#666666]">
+        <div className="mt-6 border-t border-line-subtle pt-[18px] text-center">
+          <p className="m-0 text-xs text-subtle">
             {isLogin ? "Don't have an account? " : "Already have an account? "}
             <button
               type="button"
               onClick={() => handleTabChange(!isLogin)}
-              className="border-none bg-transparent p-0 text-xs font-semibold text-[#EDEDED] underline"
+              className="border-none bg-transparent p-0 text-xs font-semibold text-ink underline"
             >
               {isLogin ? "Register" : "Sign in"}
             </button>

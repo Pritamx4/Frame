@@ -110,15 +110,15 @@ const Feed = () => {
   const hasSearchQuery = normalizedSearchTerm.length > 0;
 
   return (
-    <main className="flex h-[calc(100dvh-4rem)] flex-col overflow-hidden bg-[#0A0A0A] p-4 md:h-dvh md:px-8 md:pt-7 md:pb-14">
+    <main className="flex h-[calc(100dvh-4rem)] flex-col overflow-hidden bg-bg p-4 md:h-dvh md:px-8 md:pt-7 md:pb-14">
       <div className="mx-auto flex min-h-0 w-full max-w-[1380px] flex-1 flex-col">
         {/* ── TOP EDITORIAL HEADER ── */}
-        <div className="sticky top-0 z-30 flex shrink-0 flex-wrap items-center justify-between gap-y-2 border-b border-[#222222] bg-[#0A0A0A] pb-2.5 md:relative md:flex-nowrap md:gap-4 md:border-[#1A1A1A] md:pb-[18px]">
+        <div className="sticky top-0 z-30 flex shrink-0 flex-wrap items-center justify-between gap-y-2 border-b border-line bg-bg pb-2.5 md:relative md:flex-nowrap md:gap-4 md:border-line-subtle md:pb-[18px]">
           <div>
-            <span className="mb-1 block font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#555555]">
+            <span className="mb-1 block font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-subtle">
               {filteredPosts.length} {filteredPosts.length === 1 ? "SHOT" : "SHOTS"}
             </span>
-            <h1 className="font-masthead m-0 text-[26px] leading-[1.1] text-[#EDEDED] md:text-[34px]">
+            <h1 className="font-masthead m-0 text-[26px] leading-[1.1] text-ink md:text-[34px]">
               Still & Raw
             </h1>
           </div>
@@ -134,7 +134,7 @@ const Feed = () => {
               <Link
                 to="/create"
                 state={{ from: "/feed" }}
-                className="order-2 inline-flex h-9 items-center gap-1.5 bg-[#EDEDED] px-3 font-mono text-xs font-bold uppercase tracking-[0.08em] text-[#0A0A0A] no-underline transition-all duration-150 hover:bg-white md:h-auto md:px-4 md:py-2"
+                className="order-2 inline-flex h-9 items-center gap-1.5 bg-ink px-3 font-mono text-xs font-bold uppercase tracking-[0.08em] text-bg no-underline transition-all duration-150 hover:bg-white md:h-auto md:px-4 md:py-2"
               >
                 <Plus size={12} strokeWidth={2.5} aria-hidden="true" />
                 <span className="md:hidden">CREATE</span>
@@ -143,7 +143,7 @@ const Feed = () => {
             ) : (
               <Link
                 to="/auth?tab=login"
-                className="order-2 inline-flex h-9 items-center gap-1.5 bg-[#EDEDED] px-3.5 font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#0A0A0A] no-underline transition-all duration-150 hover:bg-white"
+                className="order-2 inline-flex h-9 items-center gap-1.5 bg-ink px-3.5 font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-bg no-underline transition-all duration-150 hover:bg-white"
               >
                 <span>Sign In to Upload</span>
               </Link>
@@ -183,14 +183,14 @@ const Feed = () => {
           {/* Continuous Bento Feed Section */}
           {!isLoading && !error && filteredPosts.length > 0 && (
             <div>
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[#161616] pb-3.5">
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-line-subtle pb-3.5">
                 <div className="flex items-center gap-2.5">
-                  <span className="inline-block h-1.5 w-1.5 bg-[#EDEDED]" />
-                  <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#888888]">
+                  <span className="inline-block h-1.5 w-1.5 bg-ink" />
+                  <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
                     Full Community Stream
                   </span>
                 </div>
-                <span className="font-mono text-[10px] text-[#555555]">
+                <span className="font-mono text-[10px] text-subtle">
                   ALL ARCHIVED WORKS ({filteredPosts.length})
                 </span>
               </div>
@@ -248,7 +248,7 @@ const Feed = () => {
             <EmptyStateCanvas fullBleed className="min-h-0 flex-1">
               <Link
                 to={isLoggedIn ? "/create" : "/auth?tab=register"}
-                className="inline-flex text-[#EDEDED] opacity-25 transition-all duration-300 hover:scale-105 hover:opacity-85"
+                className="inline-flex text-ink opacity-25 transition-all duration-300 hover:scale-105 hover:opacity-85"
                 title="Initialize Archive"
                 aria-label="Initialize Archive"
               >

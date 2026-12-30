@@ -1,16 +1,17 @@
 import { Link } from "react-router-dom";
 
-const NavItem = ({ to, active, icon, children }) => (
+const NavItem = ({ to, active, icon, label }) => (
   <Link
     to={to}
-    className={`relative flex h-full w-14 flex-col items-center justify-center gap-1 no-underline transition-colors ${
+    aria-label={label}
+    title={label}
+    className={`relative flex h-full w-14 items-center justify-center no-underline transition-colors ${
       active
-        ? "text-[#EDEDED] before:absolute before:top-0 before:h-px before:w-8 before:bg-[#EDEDED]"
-        : "text-[#555555]"
+        ? "text-ink before:absolute before:top-0 before:h-px before:w-8 before:bg-ink"
+        : "text-subtle hover:text-ink"
     }`}
   >
     {icon}
-    <span className="font-mono text-[9px] uppercase tracking-wide">{children}</span>
   </Link>
 );
 

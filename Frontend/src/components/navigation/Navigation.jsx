@@ -9,7 +9,7 @@ import NavItem from "./NavItem";
 
 const UserAvatar = ({ profile, user, failedAvatarUrl, onError, size = "md" }) => {
   const isSmall = size === "sm";
-  const sizeClass = isSmall ? "h-5 w-5 text-[9px]" : "h-8 w-8 text-[11px]";
+  const sizeClass = isSmall ? "h-6 w-6 text-[9px]" : "h-8 w-8 text-[11px]";
   const displayName = profile?.nickname || user.username || "User";
   const avatarUrl = profile?.avatar;
 
@@ -20,15 +20,15 @@ const UserAvatar = ({ profile, user, failedAvatarUrl, onError, size = "md" }) =>
         alt={displayName}
         referrerPolicy="no-referrer"
         onError={() => onError(avatarUrl)}
-        className={`${sizeClass} shrink-0 rounded-full bg-[#161616] object-cover object-center ring-1 ring-white/15`}
+        className={`${sizeClass} shrink-0 rounded-full bg-surface-2 object-cover object-center ring-1 ring-white/15`}
       />
     );
   }
 
   return (
     <div
-      className={`${sizeClass} flex shrink-0 items-center justify-center rounded-full border border-[#282828] font-bold uppercase text-[#EDEDED] ${
-        isSmall ? "bg-[#141414]" : "bg-[#161616]"
+      className={`${sizeClass} flex shrink-0 items-center justify-center rounded-full border border-line-2 font-bold uppercase text-ink ${
+        isSmall ? "bg-surface-2" : "bg-surface-2"
       }`}
     >
       {displayName.slice(0, 2)}
@@ -43,13 +43,13 @@ const DesktopNavItem = ({ to, active, icon, label, collapsed }) => (
       collapsed ? "mx-auto h-10 w-10 justify-center p-0" : "w-full gap-3 px-3.5 py-2.5"
     } ${
       active
-        ? `border border-[#242424] bg-[#121212] font-semibold text-[#EDEDED] ${
-            collapsed ? "" : "border-l-2 border-l-[#EDEDED]"
+        ? `border border-line bg-surface-2 font-semibold text-ink ${
+            collapsed ? "" : "border-l-2 border-l-ink"
           }`
-        : `border border-transparent bg-transparent font-medium text-[#777777] hover:bg-[#0F0F0F] hover:text-[#EDEDED] ${
+        : `border border-transparent bg-transparent font-medium text-muted hover:bg-surface hover:text-ink ${
             collapsed
-              ? "hover:border-[#222222]"
-              : "border-l-2 border-l-transparent hover:border-l-[#333333]"
+              ? "hover:border-line"
+              : "border-l-2 border-l-transparent hover:border-l-line-strong"
           }`
     }`}
     title={collapsed ? label : undefined}
@@ -116,7 +116,7 @@ const Navigation = () => {
     <>
       {/* ── DESKTOP SIDEBAR (Laser-Sharp Edgy Minimalist) ── */}
       <aside
-        className="sticky top-0 z-40 hidden h-screen shrink-0 select-none flex-col justify-between overflow-x-hidden border-r border-[#1A1A1A] bg-[#0A0A0A] transition-[width] duration-250 ease-out motion-reduce:transition-none md:flex"
+        className="sticky top-0 z-40 hidden h-screen shrink-0 select-none flex-col justify-between overflow-x-hidden border-r border-line-subtle bg-bg transition-[width] duration-250 ease-out motion-reduce:transition-none md:flex"
         style={{ width: isCollapsed ? 68 : 240 }}
       >
         {/* Top Section */}
@@ -126,7 +126,7 @@ const Navigation = () => {
               <button
                 type="button"
                 onClick={toggleSidebar}
-                className="group relative flex h-10 w-10 shrink-0 items-center justify-center border border-transparent bg-transparent p-0 text-[#EDEDED] transition-colors hover:border-[#222222] hover:bg-[#151515]"
+                className="group relative flex h-10 w-10 shrink-0 items-center justify-center border border-transparent bg-transparent p-0 text-ink transition-colors hover:border-line hover:bg-surface-2"
                 title="Expand sidebar"
                 aria-label="Expand sidebar"
               >
@@ -141,20 +141,20 @@ const Navigation = () => {
               <>
                 <Link
                   to="/"
-                  className="flex h-10 w-10 shrink-0 items-center justify-center text-[#EDEDED]"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center text-ink"
                   aria-label="Frame home"
                 >
                   <BrandIcon size={38} strokeWidth={1.6} />
                 </Link>
-                <Link to="/" className="flex flex-col whitespace-nowrap text-[#EDEDED]">
-                  <FrameWordmark height={12} className="-ml-2 text-[#EDEDED]" />
-                  <span className="mt-1 font-mono text-[8px] uppercase tracking-[0.18em] text-[#555555]">
+                <Link to="/" className="flex flex-col whitespace-nowrap text-ink">
+                  <FrameWordmark height={12} className="-ml-2 text-ink" />
+                  <span className="mt-1 font-mono text-[8px] uppercase tracking-[0.18em] text-subtle">
                     Visual Feed
                   </span>
                 </Link>
                 <button
                   type="button"
-                  className="ml-auto flex h-8 w-8 shrink-0 items-center justify-center border border-transparent bg-transparent p-1.5 text-[#666666] transition-colors hover:border-[#222222] hover:bg-[#151515] hover:text-[#EDEDED]"
+                  className="ml-auto flex h-8 w-8 shrink-0 items-center justify-center border border-transparent bg-transparent p-1.5 text-subtle transition-colors hover:border-line hover:bg-surface-2 hover:text-ink"
                   onClick={toggleSidebar}
                   title="Collapse sidebar"
                   aria-label="Collapse sidebar"
@@ -188,7 +188,7 @@ const Navigation = () => {
         </div>
 
         {/* Bottom User Area */}
-        <div className={`border-t border-[#1A1A1A] ${isCollapsed ? "flex justify-center p-2" : "p-3"}`}>
+        <div className={`border-t border-line-subtle ${isCollapsed ? "flex justify-center p-2" : "p-3"}`}>
           {user ? (
             isCollapsed ? (
               <div className="flex justify-center">
@@ -196,7 +196,7 @@ const Navigation = () => {
                   type="button"
                   onClick={() => navigate("/profile")}
                   className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-none bg-transparent p-0 transition-all ${
-                    isProfileActive ? "ring-1 ring-[#EDEDED] ring-offset-2 ring-offset-[#0A0A0A]" : ""
+                    isProfileActive ? "ring-1 ring-ink ring-offset-2 ring-offset-bg" : ""
                   }`}
                   title={displayName}
                   aria-label={displayName}
@@ -215,8 +215,8 @@ const Navigation = () => {
                 onClick={() => navigate("/profile")}
                 className={`flex w-full items-center gap-2.5 border-l-2 px-3 py-2.5 text-left transition-all duration-150 ${
                   isProfileActive
-                    ? "border-l-[#EDEDED] bg-[#121212] text-[#EDEDED]"
-                    : "border-l-transparent bg-transparent text-[#CCCCCC] hover:border-l-[#333333] hover:bg-[#0F0F0F] hover:text-[#EDEDED]"
+                    ? "border-l-ink bg-surface-2 text-ink"
+                    : "border-l-transparent bg-transparent text-[#CCCCCC] hover:border-l-line-strong hover:bg-surface hover:text-ink"
                 }`}
                 title="View Profile"
                 aria-current={isProfileActive ? "page" : undefined}
@@ -235,14 +235,14 @@ const Navigation = () => {
           ) : isCollapsed ? (
             <Link
               to="/auth?tab=login"
-              className="flex h-10 w-10 items-center justify-center border border-transparent text-[#777777] transition-colors hover:border-[#222222] hover:bg-[#151515] hover:text-[#EDEDED]"
+              className="flex h-10 w-10 items-center justify-center border border-transparent text-muted transition-colors hover:border-line hover:bg-surface-2 hover:text-ink"
               title="Sign In"
               aria-label="Sign In"
             >
               <UserRound size={16} strokeWidth={1.75} aria-hidden="true" />
             </Link>
           ) : (
-            <div className="flex items-center gap-2 px-2 py-1 text-[#444444]">
+            <div className="flex items-center gap-2 px-2 py-1 text-faint">
               <UserRound size={13} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
               <span className="font-mono text-[9px] uppercase tracking-widest">
                 Guest Session
@@ -253,24 +253,22 @@ const Navigation = () => {
       </aside>
 
       {/* ── MOBILE BOTTOM BAR ── */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 flex h-14 select-none items-center justify-around border-t border-[#222222] bg-[#0A0A0A]/95 px-4 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-40 flex h-14 select-none items-center justify-around border-t border-line bg-bg/95 px-4 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm md:hidden">
         <NavItem
           to="/feed"
           active={isExploreActive}
-          variant="mobile"
-          icon={<LayoutGrid size={20} strokeWidth={1.75} aria-hidden="true" />}
-        >
-          Explore
-        </NavItem>
+          label="Explore"
+          icon={<LayoutGrid size={22} strokeWidth={1.75} aria-hidden="true" />}
+        />
 
         {user && (
           <Link
             to="/create"
             state={{ from: location.pathname }}
-            className="flex h-9 w-9 items-center justify-center bg-[#EDEDED] text-[#0A0A0A] no-underline transition-all active:scale-95"
+            className="flex h-9 w-9 items-center justify-center bg-ink text-bg no-underline transition-all active:scale-95"
             aria-label="Upload"
           >
-            <Plus size={16} strokeWidth={2.5} aria-hidden="true" />
+            <Plus size={18} strokeWidth={2.5} aria-hidden="true" />
           </Link>
         )}
 
@@ -279,30 +277,35 @@ const Navigation = () => {
           <button
             type="button"
             onClick={() => navigate("/profile")}
-            className="flex w-14 flex-col items-center gap-1 border-none bg-transparent py-1 text-[#777777] transition-colors"
+            className={`relative flex h-full w-14 items-center justify-center border-none bg-transparent transition-colors ${
+              isProfileActive
+                ? "before:absolute before:top-0 before:h-px before:w-8 before:bg-ink"
+                : ""
+            }`}
             title="Profile"
             aria-label="Profile"
           >
-            <UserAvatar
-              profile={profile}
-              user={user}
-              failedAvatarUrl={failedAvatarUrl}
-              onError={setFailedAvatarUrl}
-              size="sm"
-            />
-            <span className="max-w-14 truncate font-mono text-[9px] uppercase tracking-wide">
-              Profile
+            <span
+              className={`flex rounded-full transition-all ${
+                isProfileActive ? "ring-1 ring-ink ring-offset-2 ring-offset-bg" : ""
+              }`}
+            >
+              <UserAvatar
+                profile={profile}
+                user={user}
+                failedAvatarUrl={failedAvatarUrl}
+                onError={setFailedAvatarUrl}
+                size="sm"
+              />
             </span>
           </button>
         ) : (
           <NavItem
             to="/auth?tab=login"
             active={isActive("/auth")}
-            variant="mobile"
-            icon={<UserRound size={20} strokeWidth={1.75} aria-hidden="true" />}
-          >
-            Sign In
-          </NavItem>
+            label="Sign In"
+            icon={<UserRound size={22} strokeWidth={1.75} aria-hidden="true" />}
+          />
         )}
       </nav>
     </>

@@ -250,7 +250,7 @@ const createScatteredLayout = (width, height, iconCount) => {
 };
 
 const ACTION_CLASS =
-  "mt-3 inline-flex h-8 items-center justify-center border border-[#333333] bg-[#EDEDED] px-4 font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-[#0A0A0A] transition-colors hover:bg-white md:mt-5 md:h-9";
+  "mt-3 inline-flex h-8 items-center justify-center border border-line-strong bg-ink px-4 font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-bg transition-colors hover:bg-white md:mt-5 md:h-9";
 
 const EmptyStateCanvas = ({
   icon,
@@ -349,7 +349,7 @@ const EmptyStateCanvas = ({
   return (
     <div
       ref={canvasRef}
-      className={`relative flex h-full flex-1 min-h-0 w-full flex-col items-center justify-center ${fullBleed ? "border-0" : "border border-[#222222]"} bg-transparent px-6 py-3 text-center md:px-5 md:py-6 ${className}`}
+      className={`relative flex h-full flex-1 min-h-0 w-full flex-col items-center justify-center ${fullBleed ? "border-0" : "border border-line"} bg-transparent px-6 py-3 text-center md:px-5 md:py-6 ${className}`}
     >
       {decorationLayer}
 
@@ -358,18 +358,18 @@ const EmptyStateCanvas = ({
       ) : (
         <div className="relative z-10 flex shrink-0 flex-col items-center justify-center max-w-md bg-transparent px-4 py-3">
           {icon && (
-            <div className="mb-2 flex items-center justify-center text-[#666666] md:mb-3">
+            <div className="mb-2 flex items-center justify-center text-subtle md:mb-3">
               {icon}
             </div>
           )}
           {eyebrow && (
-            <p className="mb-2 font-mono text-[9px] uppercase tracking-[0.16em] text-[#666666]">
+            <p className="mb-2 font-mono text-[9px] uppercase tracking-[0.16em] text-subtle">
               {eyebrow}
             </p>
           )}
-          {title && <h2 className="font-masthead text-lg text-[#EDEDED] md:text-xl">{title}</h2>}
+          {title && <h2 className="font-masthead text-lg text-ink md:text-xl">{title}</h2>}
           {description && (
-            <p className="mt-1 max-w-sm font-mono text-[11px] leading-relaxed text-[#666666] md:mt-2">
+            <p className="mt-1 max-w-sm font-mono text-[11px] leading-relaxed text-subtle md:mt-2">
               {description}
             </p>
           )}

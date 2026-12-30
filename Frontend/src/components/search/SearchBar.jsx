@@ -60,7 +60,7 @@ const SearchBar = ({ value, onChange, className = "" }) => {
 
   return (
     <div
-      className={`group flex h-8 items-center gap-2 border border-[#222222] bg-[#0A0A0A] px-2.5 transition-all duration-200 focus-within:border-[#444444] ${
+      className={`group flex h-8 items-center gap-2 border border-line bg-bg px-2.5 transition-all duration-200 focus-within:border-line-strong ${
         isExpanded || hasQuery ? "w-full md:w-64" : "w-full md:w-44"
       } ${className}`}
     >
@@ -71,7 +71,7 @@ const SearchBar = ({ value, onChange, className = "" }) => {
             strokeWidth={1.75}
             aria-hidden="true"
             className={`shrink-0 ${
-              hasQuery ? "text-[#EDEDED]" : "text-[#666666] group-focus-within:text-[#EDEDED]"
+              hasQuery ? "text-ink" : "text-subtle group-focus-within:text-ink"
             }`}
           />
 
@@ -85,7 +85,7 @@ const SearchBar = ({ value, onChange, className = "" }) => {
               if (!value) setIsExpanded(false);
             }}
             placeholder="Search captions or creators"
-            className="flex-1 min-w-0 bg-transparent font-mono text-[10px] text-[#EDEDED] placeholder:text-[#555555] outline-none"
+            className="flex-1 min-w-0 bg-transparent font-mono text-[10px] text-ink placeholder:text-subtle outline-none"
             aria-label="Search captions or creators"
           />
 
@@ -97,7 +97,7 @@ const SearchBar = ({ value, onChange, className = "" }) => {
                 onChange("");
                 inputRef.current?.focus();
               }}
-              className="flex shrink-0 items-center justify-center border-none bg-transparent p-0.5 text-[#666666] transition-colors hover:text-[#EDEDED]"
+              className="flex shrink-0 items-center justify-center border-none bg-transparent p-0.5 text-subtle transition-colors hover:text-ink"
               aria-label="Clear search"
             >
               <X size={14} strokeWidth={1.75} aria-hidden="true" />
@@ -110,7 +110,7 @@ const SearchBar = ({ value, onChange, className = "" }) => {
             ref={triggerRef}
             type="button"
             onClick={() => setIsExpanded(true)}
-            className="flex min-w-0 flex-1 items-center gap-2 border-none bg-transparent p-0 text-left font-mono text-[10px] uppercase tracking-widest text-[#777777] transition-colors hover:text-[#EDEDED]"
+            className="flex min-w-0 flex-1 items-center gap-2 border-none bg-transparent p-0 text-left font-mono text-[10px] uppercase tracking-widest text-muted transition-colors hover:text-ink"
             aria-label="Search archive"
             aria-expanded={false}
           >
@@ -119,13 +119,13 @@ const SearchBar = ({ value, onChange, className = "" }) => {
               strokeWidth={1.75}
               aria-hidden="true"
               className={`shrink-0 ${
-                hasQuery ? "text-[#EDEDED]" : "text-[#666666] group-focus-within:text-[#EDEDED]"
+                hasQuery ? "text-ink" : "text-subtle group-focus-within:text-ink"
               }`}
             />
             <span>Search</span>
           </button>
           {!hasQuery && (
-            <kbd className="hidden border border-[#222222] px-1 text-[10px] text-[#444444] sm:inline">
+            <kbd className="hidden border border-line px-1 text-[10px] text-faint sm:inline">
               /
             </kbd>
           )}

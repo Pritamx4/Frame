@@ -213,7 +213,7 @@ const UserProfile = () => {
     >
       <nav
         aria-label="Profile navigation"
-        className="sticky top-0 z-30 flex w-full items-center justify-between border-b border-white/10 bg-[#0a0a0a]/95 px-5 py-3 text-[#ededed] backdrop-blur-sm sm:px-8 lg:px-14"
+        className="sticky top-0 z-30 flex w-full items-center justify-between border-b border-white/10 bg-bg/95 px-5 py-3 text-ink backdrop-blur-sm sm:px-8 lg:px-14"
       >
         <span className="text-lg font-semibold">Profile</span>
         <div className="flex items-center gap-1">
@@ -228,7 +228,7 @@ const UserProfile = () => {
                 },
               })
             }
-            className="flex h-11 w-11 items-center justify-center rounded-xl text-[#ededed]/80 transition-colors hover:bg-white/10 hover:text-white md:hidden"
+            className="flex h-11 w-11 items-center justify-center rounded-xl text-ink/80 transition-colors hover:bg-white/10 hover:text-white md:hidden"
             title="Create post"
             aria-label="Create post"
           >
@@ -240,7 +240,7 @@ const UserProfile = () => {
             onClick={() => setSettingsOpen((prev) => !prev)}
             aria-expanded={isSettingsOpen}
             aria-controls="settings-drawer"
-            className="flex pointer h-11 w-11 items-center justify-center rounded-xl text-[#ededed]/80 transition-colors hover:bg-white/10 hover:text-white"
+            className="flex pointer h-11 w-11 items-center justify-center rounded-xl text-ink/80 transition-colors hover:bg-white/10 hover:text-white"
             title={isSettingsOpen ? "Close settings" : "Settings"}
             aria-label={isSettingsOpen ? "Close settings" : "Settings"}
           >
@@ -263,7 +263,7 @@ const UserProfile = () => {
         onShare={handleShare}
       />
       <div
-        className={`w-full px-4 pb-8 sm:px-8 lg:px-14 ${
+        className={`w-full px-2 pb-8 sm:px-8 lg:px-14 ${
           isMobileEmpty ? "flex min-h-0 flex-1 flex-col md:block md:flex-none" : ""
         }`}
       >

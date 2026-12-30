@@ -39,8 +39,8 @@ const PostCard = ({
 
   if (isProfileCard) {
     return (
-      <div className="group relative mb-3 break-inside-avoid sm:mb-4">
-        <div className="relative overflow-hidden rounded-2xl bg-[#111111] ring-1 ring-white/10">
+      <div className="group relative mb-2 break-inside-avoid sm:mb-3">
+        <div className="relative overflow-hidden rounded-xl bg-surface ring-1 ring-white/10 sm:rounded-2xl">
           <img
             src={post.image}
             alt={post.caption || "User post"}
@@ -56,7 +56,7 @@ const PostCard = ({
 
           {post.caption && updatePostId !== post._id && (
             <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-black/80 via-black/30 to-transparent p-3 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-              <p className="line-clamp-2 text-xs font-medium text-[#EDEDED]">{post.caption}</p>
+              <p className="line-clamp-2 text-xs font-medium text-ink">{post.caption}</p>
             </div>
           )}
 
@@ -86,7 +86,7 @@ const PostCard = ({
 
   return (
     <div
-      className={`group relative h-full w-full cursor-pointer overflow-hidden border border-[#222222] bg-[#0A0A0A] ${spanClassName}`}
+      className={`group relative h-full w-full cursor-pointer overflow-hidden border border-line bg-bg ${spanClassName}`}
     >
       <img
         src={post.image}
@@ -96,8 +96,8 @@ const PostCard = ({
         loading="lazy"
       />
 
-      <div className="pointer-events-none absolute top-2 left-2 z-10 flex items-center gap-[5px] border border-white/10 bg-[#0A0A0A]/72 px-2 py-[3px] backdrop-blur-[6px]">
-        <span className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-full border border-[#333333] bg-[#222222] text-[8px] font-bold uppercase text-[#EDEDED]">
+      <div className="pointer-events-none absolute top-2 left-2 z-10 flex items-center gap-[5px] border border-white/10 bg-bg/72 px-2 py-[3px] backdrop-blur-[6px]">
+        <span className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-full border border-line-strong bg-line text-[8px] font-bold uppercase text-ink">
           {getAuthorInitial(post.author)}
         </span>
         <span className="font-mono text-[9px] tracking-[0.04em] text-[#D4D4D4]">
@@ -115,13 +115,13 @@ const PostCard = ({
           }}
         >
           {post.caption && (
-            <p className="mb-1 line-clamp-2 text-xs leading-[1.4] font-medium text-[#EDEDED]">
+            <p className="mb-1 line-clamp-2 text-xs leading-[1.4] font-medium text-ink">
               {post.caption}
             </p>
           )}
           <div className="mt-0.5 flex items-center gap-1.5">
-            <span className="font-mono text-[9px] text-[#888888]">Captured by</span>
-            <span className="font-mono text-[10px] font-semibold text-[#EDEDED]">
+            <span className="font-mono text-[9px] text-muted">Captured by</span>
+            <span className="font-mono text-[10px] font-semibold text-ink">
               @{getAuthorName(post.author)}
             </span>
           </div>

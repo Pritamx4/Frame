@@ -23,8 +23,8 @@ const ProfilePosts = ({
       isMobileEmpty ? "flex min-h-0 flex-1 flex-col md:block md:flex-none" : ""
     }`}
   >
-    <div className="mb-4 flex items-center justify-between border-b border-[#222222] pb-3">
-      <h2 className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#777777]">
+    <div className="mb-4 flex items-center justify-between border-b border-line pb-3">
+      <h2 className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
         POSTS · {posts.length}
       </h2>
       {isOwnProfile && !postsLoading && posts.length > 0 && (
@@ -62,7 +62,7 @@ const ProfilePosts = ({
         />
       </div>
     ) : (
-      <div className="columns-2 gap-3 sm:columns-3 sm:gap-4 lg:columns-4 xl:columns-5">
+      <div className="columns-3 gap-2 sm:gap-3 md:columns-[200px] lg:columns-[220px]">
         {posts.map((post) => (
           <PostCard
             key={post._id}

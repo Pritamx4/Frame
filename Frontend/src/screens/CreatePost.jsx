@@ -110,21 +110,21 @@ const CreatePost = () => {
   if (!authChecked) return <Loading />;
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#0A0A0A] px-5 py-10">
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-bg px-5 py-10">
       <EmptyStateCanvas decorationsOnly iconCount={10} />
       <div className="relative z-10 w-full max-w-[480px]">
         {/* Header */}
         <div className="mb-7">
           <div className="mb-1.5 flex items-center gap-2">
-            <Upload size={14} strokeWidth={1.75} className="text-[#444]" aria-hidden="true" />
-            <span className="text-[9px] font-semibold uppercase tracking-[0.12em] text-[#444]">
+            <Upload size={14} strokeWidth={1.75} className="text-faint" aria-hidden="true" />
+            <span className="text-[9px] font-semibold uppercase tracking-[0.12em] text-faint">
               New Publication
             </span>
           </div>
-          <h1 className="m-0 text-2xl font-bold tracking-[-0.02em] text-[#EDEDED]">
+          <h1 className="m-0 text-2xl font-bold tracking-[-0.02em] text-ink">
             Upload Photo
           </h1>
-          <p className="mt-1.5 mb-0 text-[13px] text-[#666]">
+          <p className="mt-1.5 mb-0 text-[13px] text-subtle">
             Share a photograph with the community.
           </p>
         </div>
@@ -133,7 +133,7 @@ const CreatePost = () => {
         {error && (
           <div
             role="alert"
-            className="mb-5 flex items-center gap-2 rounded-lg border border-red-600/20 bg-red-600/8 px-3.5 py-2.5 text-xs text-[#F87171]"
+            className="mb-5 flex items-center gap-2 rounded-lg border border-red-600/20 bg-red-600/8 px-3.5 py-2.5 text-xs text-danger"
           >
             <AlertCircle size={13} strokeWidth={2} className="shrink-0" aria-hidden="true" />
             {error}
@@ -147,7 +147,7 @@ const CreatePost = () => {
           <div>
             <label
               htmlFor="caption"
-              className="mb-2 flex items-center gap-1.5 text-[11px] font-medium text-[#666]"
+              className="mb-2 flex items-center gap-1.5 text-[11px] font-medium text-subtle"
             >
               <MessageSquare size={12} strokeWidth={2} aria-hidden="true" />
               Caption
@@ -157,18 +157,18 @@ const CreatePost = () => {
               id="caption"
               name="caption"
               placeholder="Write a caption or photography notes…"
-              className="h-[88px] w-full resize-none rounded-xl border border-[#1F1F1F] bg-[#111] px-3.5 py-3 text-[13px] text-[#EDEDED] outline-none transition-colors duration-150 focus:border-[#333]"
+              className="h-[88px] w-full resize-none rounded-xl border border-line-subtle bg-surface px-3.5 py-3 text-[13px] text-ink outline-none transition-colors duration-150 focus:border-line-strong"
             />
           </div>
 
-          <div className="h-px bg-[#141414]" />
+          <div className="h-px bg-surface-2" />
 
           {/* Actions */}
           <div className="flex gap-2.5">
             <button
               type="button"
               onClick={goBack}
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-[10px] border border-[#1F1F1F] bg-transparent px-4 py-[11px] text-[13px] font-medium text-[#666] transition-colors duration-150 hover:border-[#333] hover:text-[#EDEDED]"
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-[10px] border border-line-subtle bg-transparent px-4 py-[11px] text-[13px] font-medium text-subtle transition-colors duration-150 hover:border-line-strong hover:text-ink"
             >
               <ArrowLeft size={13} strokeWidth={2} aria-hidden="true" />
               Back
@@ -176,7 +176,7 @@ const CreatePost = () => {
             <button
               type="submit"
               disabled={loading}
-              className="flex flex-2 items-center justify-center gap-2 rounded-[10px] border-none bg-[#EDEDED] px-4 py-[11px] text-[13px] font-semibold text-[#0A0A0A] transition-colors duration-150 hover:bg-white disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-[#EDEDED]"
+              className="flex flex-2 items-center justify-center gap-2 rounded-[10px] border-none bg-ink px-4 py-[11px] text-[13px] font-semibold text-bg transition-colors duration-150 hover:bg-white disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-ink"
             >
               {loading ? (
                 "Publishing…"
