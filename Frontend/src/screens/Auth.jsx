@@ -1,11 +1,17 @@
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import axios from "axios";
+import { AlertCircle, Eye, EyeOff, Lock, Mail, UserRound } from "lucide-react";
 import { getApiUrl } from "../config/api";
 import BrandIcon from "../components/ui/BrandIcon";
 import Loading from "../components/ui/Loading";
 import EmptyStateCanvas from "../components/illustrations/EmptyStateCanvas";
 import AuthField from "../components/auth/AuthField";
+
+const TABS = [
+  { key: "login", label: "Sign In" },
+  { key: "register", label: "Register" },
+];
 
 const Auth = () => {
   const navigate = useNavigate();
@@ -18,27 +24,24 @@ const Auth = () => {
     password: "",
   });
   const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState("");
-  const [isError, setIsError] = useState(false);
+  const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-    if (message) setMessage("");
+    setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+    if (error) setError("");
   };
 
   const handleTabChange = (loginState) => {
     setSearchParams({ tab: loginState ? "login" : "register" });
-    setMessage("");
-    setIsError(false);
+    setError("");
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
     setLoading(true);
-    setMessage("");
-    setIsError(false);
+    setError("");
 
     const endpoint = isLogin ? getApiUrl("/api/auth/login") : getApiUrl("/api/auth/register");
 
@@ -51,161 +54,66 @@ const Auth = () => {
       : formData;
 
     try {
-      const res = await axios.post(endpoint, payload);
-      const data = res.data;
+      const { data } = await axios.post(endpoint, payload);
 
       if (!data.accessToken) {
         throw new Error("Access token was not received from server.");
       }
 
-      // Save the access token
       localStorage.setItem("token", data.accessToken);
-
-      // Update login status
       localStorage.setItem("isLoggedIn", "true");
-
-      // Login and registration both lead to Feed
       navigate("/feed");
-    } catch (error) {
-      setIsError(true);
-      setMessage(error.response?.data?.message || error.message || "Authentication failed.");
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          (isLogin && err.response?.status === 401
+            ? "Invalid credentials."
+            : err.message || "Something went wrong. Please try again.")
+      );
     } finally {
       setLoading(false);
     }
   };
 
-  const inputWrap = {
-    position: "relative",
-    display: "flex",
-    alignItems: "center",
-  };
-  const inputStyle = {
-    width: "100%",
-    borderRadius: 0, // Laser sharp edgy design as requested
-    padding: "12px 14px 12px 42px",
-    fontSize: 13,
-    outline: "none",
-    boxSizing: "border-box",
-    backgroundColor: "#0A0A0A",
-    border: "1px solid #222222",
-    color: "#EDEDED",
-    transition: "border-color 0.15s ease",
-    fontFamily: "inherit",
-  };
-  const iconStyle = {
-    position: "absolute",
-    left: 14,
-    pointerEvents: "none",
-    color: "#555555",
-  };
+  const lowerError = error.toLowerCase();
+  const hasUsernameError = Boolean(error) && (isLogin || lowerError.includes("username"));
+  const hasEmailError = Boolean(error) && !isLogin && lowerError.includes("email");
+  const hasPasswordError = Boolean(error) && (isLogin || lowerError.includes("password"));
 
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        backgroundColor: "#0A0A0A",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "24px 16px",
-        position: "relative",
-        overflow: "hidden",
-      }}
-    >
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#0A0A0A] px-4 py-6">
       <EmptyStateCanvas decorationsOnly iconCount={10} />
-      {/* ── AUTH CONTAINER CARD (Clean, Sharp, Non-Cyberpunk) ── */}
-      <div
-        style={{
-          position: "relative",
-          zIndex: 10,
-          width: "100%",
-          maxWidth: 400,
-          backgroundColor: "#111111",
-          border: "1px solid #1E1E1E",
-          borderRadius: 0, // Laser-sharp 0px
-          padding: "36px 32px 32px",
-        }}
-      >
-        {/* Brand Header — Borderless, Free-standing */}
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            textAlign: "center",
-            marginBottom: 28,
-            userSelect: "none",
-          }}
-        >
-          <div
-            style={{
-              color: "#EDEDED",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              marginBottom: 14,
-            }}
-          >
+
+      <div className="relative z-10 w-full max-w-[400px] border border-[#1E1E1E] bg-[#111111] px-8 pt-9 pb-8">
+        {/* Brand Header */}
+        <div className="mb-7 flex select-none flex-col items-center text-center">
+          <div className="mb-3.5 flex items-center justify-center text-[#EDEDED]">
             <BrandIcon size={44} strokeWidth={1.5} />
           </div>
-          <h1
-            style={{
-              fontSize: 22,
-              fontWeight: 700,
-              color: "#EDEDED",
-              margin: 0,
-              letterSpacing: "-0.03em",
-            }}
-          >
+          <h1 className="m-0 text-[22px] font-bold tracking-[-0.03em] text-[#EDEDED]">
             {isLogin ? "Welcome back" : "Create an account"}
           </h1>
-          <p
-            style={{
-              fontSize: 13,
-              color: "#666666",
-              marginTop: 6,
-              marginBottom: 0,
-            }}
-          >
+          <p className="mt-1.5 mb-0 text-[13px] text-[#666666]">
             {isLogin
               ? "Sign in to explore your photography feed"
               : "Join the minimal visual archive"}
           </p>
         </div>
 
-        {/* Tab Switcher (Minimal, Laser-Sharp) */}
-        <div
-          style={{
-            display: "flex",
-            backgroundColor: "#0A0A0A",
-            border: "1px solid #1F1F1F",
-            borderRadius: 0,
-            padding: 3,
-            marginBottom: 24,
-          }}
-        >
-          {[
-            { key: "login", label: "Sign In" },
-            { key: "register", label: "Register" },
-          ].map(({ key, label }) => {
+        {/* Tab Switcher */}
+        <div className="mb-6 flex border border-[#1F1F1F] bg-[#0A0A0A] p-[3px]">
+          {TABS.map(({ key, label }) => {
             const active = (key === "login") === isLogin;
             return (
               <button
                 key={key}
                 type="button"
                 onClick={() => handleTabChange(key === "login")}
-                style={{
-                  flex: 1,
-                  padding: "9px 0",
-                  borderRadius: 0,
-                  fontSize: 12,
-                  fontWeight: active ? 600 : 500,
-                  border: "none",
-                  cursor: "pointer",
-                  transition: "all 0.15s ease",
-                  backgroundColor: active ? "#1E1E1E" : "transparent",
-                  color: active ? "#EDEDED" : "#666666",
-                }}
+                className={`flex-1 border-none py-[9px] text-xs transition-all duration-150 ${
+                  active
+                    ? "bg-[#1E1E1E] font-semibold text-[#EDEDED]"
+                    : "bg-transparent font-medium text-[#666666]"
+                }`}
               >
                 {label}
               </button>
@@ -213,62 +121,34 @@ const Auth = () => {
           })}
         </div>
 
-        {/* Status Message */}
-        {message && (
+        {/* Error Message */}
+        {error && (
           <div
-            style={{
-              marginBottom: 18,
-              padding: "10px 14px",
-              borderRadius: 0,
-              fontSize: 12,
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              backgroundColor: isError ? "rgba(220,38,38,0.08)" : "rgba(34,197,94,0.08)",
-              border: `1px solid ${isError ? "#7F1D1D" : "#14532D"}`,
-              color: isError ? "#FCA5A5" : "#86EFAC",
-            }}
+            role="alert"
+            className="mb-[18px] flex items-start gap-2.5 border border-[#7F1D1D]/70 border-l-2 border-l-red-500 bg-red-600/8 px-3.5 py-2.5 text-xs leading-relaxed text-[#FCA5A5]"
           >
-            <span>{isError ? "✕" : "✓"}</span>
-            <span>{message}</span>
+            <AlertCircle
+              size={14}
+              strokeWidth={1.75}
+              className="mt-0.5 shrink-0 text-red-400"
+              aria-hidden="true"
+            />
+            <span>{error}</span>
           </div>
         )}
 
         {/* Form Fields */}
-        <form
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: 16,
-          }}
-          onSubmit={handleSubmit}
-        >
-          {/* Username or Email */}
+        <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
           <AuthField
             label={isLogin ? "Username or Email" : "Username"}
             name="username"
             placeholder={isLogin ? "Enter your username or email" : "Choose a username"}
             value={formData.username}
             onChange={handleChange}
-            inputWrap={inputWrap}
-            inputStyle={inputStyle}
-            iconStyle={iconStyle}
-            icon={
-              <svg
-                width="15"
-                height="15"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-              >
-                <circle cx="12" cy="8" r="4" />
-                <path d="M20 21a8 8 0 0 0-16 0" />
-              </svg>
-            }
+            hasError={hasUsernameError}
+            icon={<UserRound size={15} strokeWidth={1.5} aria-hidden="true" />}
           />
 
-          {/* Email (Register only) */}
           {!isLogin && (
             <AuthField
               label="Email Address"
@@ -277,26 +157,11 @@ const Auth = () => {
               placeholder="Enter your email"
               value={formData.email}
               onChange={handleChange}
-              inputWrap={inputWrap}
-              inputStyle={inputStyle}
-              iconStyle={iconStyle}
-              icon={
-                <svg
-                  width="15"
-                  height="15"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                >
-                  <rect width="20" height="16" x="2" y="4" />
-                  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-                </svg>
-              }
+              hasError={hasEmailError}
+              icon={<Mail size={15} strokeWidth={1.5} aria-hidden="true" />}
             />
           )}
 
-          {/* Password */}
           <AuthField
             label="Password"
             type={showPassword ? "text" : "password"}
@@ -304,130 +169,48 @@ const Auth = () => {
             placeholder="••••••••"
             value={formData.password}
             onChange={handleChange}
-            inputWrap={inputWrap}
-            inputStyle={{ ...inputStyle, paddingRight: 42 }}
-            iconStyle={iconStyle}
-            icon={
-              <svg
-                width="15"
-                height="15"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-              >
-                <rect width="18" height="11" x="3" y="11" />
-                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-              </svg>
-            }
+            hasError={hasPasswordError}
+            icon={<Lock size={15} strokeWidth={1.5} aria-hidden="true" />}
             trailing={
               <button
                 type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                style={{
-                  position: "absolute",
-                  right: 12,
-                  background: "none",
-                  border: "none",
-                  cursor: "pointer",
-                  color: "#555555",
-                  padding: 4,
-                  display: "flex",
-                  transition: "color 0.15s ease",
-                }}
-                onMouseEnter={(e) => (e.currentTarget.style.color = "#EDEDED")}
-                onMouseLeave={(e) => (e.currentTarget.style.color = "#555555")}
+                onClick={() => setShowPassword((prev) => !prev)}
+                className="absolute right-3 flex border-none bg-transparent p-1 text-[#555555] transition-colors duration-150 hover:text-[#EDEDED]"
                 aria-label="Toggle password visibility"
               >
                 {showPassword ? (
-                  <svg
-                    width="15"
-                    height="15"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                  >
-                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
-                    <line x1="1" y1="1" x2="23" y2="23" />
-                  </svg>
+                  <EyeOff size={15} strokeWidth={1.5} aria-hidden="true" />
                 ) : (
-                  <svg
-                    width="15"
-                    height="15"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                  >
-                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                    <circle cx="12" cy="12" r="3" />
-                  </svg>
+                  <Eye size={15} strokeWidth={1.5} aria-hidden="true" />
                 )}
               </button>
             }
           />
 
-          {/* Submit Button (Laser-Sharp, Clean Contrast) */}
           <button
             type="submit"
             disabled={loading}
-            style={{
-              width: "100%",
-              padding: "12px 18px",
-              borderRadius: 0,
-              border: "none",
-              marginTop: 4,
-              fontSize: 13,
-              fontWeight: 600,
-              cursor: loading ? "not-allowed" : "pointer",
-              backgroundColor: "#EDEDED",
-              color: "#0A0A0A",
-              opacity: loading ? 0.6 : 1,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 8,
-              transition: "background-color 0.15s ease",
-            }}
-            onMouseEnter={(e) => !loading && (e.currentTarget.style.backgroundColor = "#FFFFFF")}
-            onMouseLeave={(e) => !loading && (e.currentTarget.style.backgroundColor = "#EDEDED")}
+            className="mt-1 flex w-full items-center justify-center gap-2 border-none bg-[#EDEDED] px-[18px] py-3 text-[13px] font-semibold text-[#0A0A0A] transition-colors duration-150 hover:bg-white disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-[#EDEDED]"
           >
             {loading ? "Please wait…" : isLogin ? "Sign In" : "Create Account"}
           </button>
         </form>
 
         {/* Footer Switcher */}
-        <div
-          style={{
-            marginTop: 24,
-            paddingTop: 18,
-            borderTop: "1px solid #1C1C1C",
-            textAlign: "center",
-          }}
-        >
-          <p style={{ fontSize: 12, color: "#666666", margin: 0 }}>
+        <div className="mt-6 border-t border-[#1C1C1C] pt-[18px] text-center">
+          <p className="m-0 text-xs text-[#666666]">
             {isLogin ? "Don't have an account? " : "Already have an account? "}
             <button
               type="button"
               onClick={() => handleTabChange(!isLogin)}
-              style={{
-                background: "none",
-                border: "none",
-                cursor: "pointer",
-                fontSize: 12,
-                fontWeight: 600,
-                color: "#EDEDED",
-                textDecoration: "underline",
-                padding: 0,
-                fontFamily: "inherit",
-              }}
+              className="border-none bg-transparent p-0 text-xs font-semibold text-[#EDEDED] underline"
             >
               {isLogin ? "Register" : "Sign in"}
             </button>
           </p>
         </div>
       </div>
+
       {loading && <Loading />}
     </div>
   );

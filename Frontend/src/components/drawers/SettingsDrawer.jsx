@@ -4,7 +4,7 @@ function SettingsDrawer({ open, onClose, onLogout, drawerRef }) {
   const sectionClass =
     "px-4 pt-5 pb-1.5 text-xs font-semibold tracking-wider text-white/40 uppercase md:px-3 md:pt-2 md:pb-1 md:text-[11px]";
   const itemClass =
-    "w-full rounded-xl px-4 py-3.5 text-left text-lg text-[#ededed]/90 transition-colors hover:bg-white/10 hover:text-white md:px-3 md:py-2 md:text-sm";
+    "w-full rounded-xl pointer px-4 py-3.5 text-left text-lg text-[#ededed]/90 transition-colors hover:bg-white/10 hover:text-white md:px-3 md:py-2 md:text-sm";
 
   return (
     <div

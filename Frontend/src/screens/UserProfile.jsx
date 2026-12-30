@@ -240,7 +240,7 @@ const UserProfile = () => {
             onClick={() => setSettingsOpen((prev) => !prev)}
             aria-expanded={isSettingsOpen}
             aria-controls="settings-drawer"
-            className="flex h-11 w-11 items-center justify-center rounded-xl text-[#ededed]/80 transition-colors hover:bg-white/10 hover:text-white"
+            className="flex pointer h-11 w-11 items-center justify-center rounded-xl text-[#ededed]/80 transition-colors hover:bg-white/10 hover:text-white"
             title={isSettingsOpen ? "Close settings" : "Settings"}
             aria-label={isSettingsOpen ? "Close settings" : "Settings"}
           >
