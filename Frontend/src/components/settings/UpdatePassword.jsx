@@ -90,6 +90,7 @@ const UpdatePassword = () => {
               id="currentPassword"
               type={show.current ? "text" : "password"}
               name="currentPassword"
+              placeholder="Current Password"
               value={formData.currentPassword}
               onChange={handleChange}
               className={inputClass}
@@ -118,6 +119,7 @@ const UpdatePassword = () => {
               id="newPassword"
               type={show.new ? "text" : "password"}
               name="newPassword"
+              placeholder="New Password"
               value={formData.newPassword}
               onChange={handleChange}
               className={inputClass}
@@ -147,6 +149,7 @@ const UpdatePassword = () => {
               id="confirmPassword"
               type={show.confirm ? "text" : "password"}
               name="confirmPassword"
+              placeholder="Confirm Password"
               value={formData.confirmPassword}
               onChange={handleChange}
               className={inputClass}
