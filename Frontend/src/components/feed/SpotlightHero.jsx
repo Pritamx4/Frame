@@ -113,8 +113,8 @@ const SpotlightHero = ({ posts, getAuthorName, getAuthorInitial }) => {
                   </span>
                 </div>
                 <p className="mt-2 mb-0 line-clamp-3 text-[11px] leading-[1.45] text-muted md:mt-3 md:line-clamp-none md:text-xs md:leading-[1.5]">
-                  A minimal sanctuary for pure light and shadow. Preserving visual narratives
-                  across space and time.
+                  A minimal sanctuary for pure light and shadow. Preserving visual narratives across
+                  space and time.
                 </p>
               </div>
             )}
@@ -126,3 +126,4 @@ const SpotlightHero = ({ posts, getAuthorName, getAuthorInitial }) => {
 };
 
 export default SpotlightHero;
+
