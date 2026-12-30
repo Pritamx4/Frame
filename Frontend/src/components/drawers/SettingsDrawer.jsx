@@ -4,13 +4,13 @@ function SettingsDrawer({ open, onClose, onLogout, drawerRef }) {
   const sectionClass =
     "px-4 pt-5 pb-1.5 text-xs font-semibold tracking-wider text-white/40 uppercase md:px-3 md:pt-2 md:pb-1 md:text-[11px]";
   const itemClass =
-    "w-full rounded-xl px-4 py-3.5 text-left text-lg text-[#ededed]/90 transition-colors hover:bg-white/10 hover:text-white md:px-3 md:py-2 md:text-sm";
+    "w-full rounded-xl pointer px-4 py-3.5 text-left text-lg text-ink/90 transition-colors hover:bg-white/10 hover:text-white md:px-3 md:py-2 md:text-sm";
 
   return (
     <div
       ref={drawerRef}
       id="settings-drawer"
-      className={`fixed inset-0 z-50 flex h-dvh w-screen flex-col overflow-hidden bg-[#0a0a0a] text-[#ededed] transition-all duration-300 ease-out md:inset-auto md:top-[76px] md:right-8 md:h-auto md:w-52 md:origin-top md:rounded-2xl md:border md:border-white/10 lg:right-14 ${
+      className={`fixed inset-0 z-50 flex h-dvh w-screen flex-col overflow-hidden bg-bg text-ink transition-all duration-300 ease-out md:inset-auto md:top-[76px] md:right-8 md:h-auto md:w-52 md:origin-top md:rounded-2xl md:border md:border-white/10 lg:right-14 ${
         open
           ? "visible translate-y-0 opacity-100 md:scale-y-100"
           : "invisible pointer-events-none translate-y-3 opacity-0 md:translate-y-0 md:scale-y-0"
@@ -22,9 +22,9 @@ function SettingsDrawer({ open, onClose, onLogout, drawerRef }) {
           type="button"
           onClick={onClose}
           aria-label="Close settings"
-          className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#ededed] text-[#0a0a0a] transition-colors hover:bg-white"
+          className="flex h-11 w-11 items-center justify-center rounded-xl text-ink/80 transition-colors hover:bg-white/10 hover:text-white"
         >
-          <X size={19} aria-hidden="true" />
+          <X size={21} aria-hidden="true" />
         </button>
       </div>
 

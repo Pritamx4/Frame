@@ -1,61 +1,85 @@
-import ProfileStats from "./ProfileStats";
+import { useState } from "react";
 import { MapPin, PencilLineIcon, Plus, Tags } from "lucide-react";
+import ProfileStats from "./ProfileStats";
 
-const ProfileDetails = ({ user, profile, isOwnProfile, onEditProfile, }) => (
-  <div className="flex min-w-0 flex-col gap-5 px-4 pb-4 lg:px-0">
-    <div className="flex min-w-0 items-center gap-4 sm:gap-5">
-      <img
-        src={profile.avatar}
-        alt="Profile"
-        className="h-20 w-20 shrink-0 rounded-full border-4 border-[#0a0a0a] object-cover ring-1 ring-white/15 sm:h-24 sm:w-24 lg:h-28 lg:w-28"
-      />
-      <div className="min-w-0">
-        <h1 className="truncate text-2xl font-bold sm:text-3xl">
-          {profile.nickname || user.username}
-        </h1>
-        <p className="mt-1 truncate text-sm text-[#888888] sm:text-base">
-          @{user.username || "Unknown"}
-        </p>
-      </div>
-    </div>
+const ProfileDetails = ({ user, profile, isOwnProfile, onEditProfile }) => {
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState(null);
+  const displayName = profile.nickname || user.username || "User";
+  const hasAvatar = Boolean(profile.avatar) && failedAvatarUrl !== profile.avatar;
 
-    <ProfileStats profile={profile} />
-
-    <p className="max-w-2xl text-base leading-relaxed text-[#ededed] sm:text-lg">
-      {profile.bio || "No bio available."}
-    </p>
-
-    {(profile.location || profile.skills?.length > 0) && (
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-[#888888]">
-        {profile.location && (
-          <span className="inline-flex items-center gap-1.5">
-            <MapPin size={15} aria-hidden="true" />
-            {profile.location}
-          </span>
-        )}
-        {profile.skills?.length > 0 && (
-          <span className="inline-flex items-center gap-1.5">
-            <Tags size={15} aria-hidden="true" />
-            {profile.skills.join(", ")}
-          </span>
-        )}
-      </div>
-    )}
-
-    <div className="flex flex-wrap gap-3 pt-1">
-      <button
-        onClick={isOwnProfile ? onEditProfile : () => alert("Follow clicked")}
-        className="flex h-11 min-w-28 shrink-0 items-center justify-center gap-2 rounded-2xl bg-[#ededed] px-5 text-sm font-semibold text-[#0a0a0a] transition-colors hover:bg-white"
-      >
-        {isOwnProfile ? (
-          <PencilLineIcon size={18} aria-hidden="true" />
+  return (
+    <div className="flex min-w-0 flex-col gap-5 px-4 pb-4 lg:px-0">
+      <div className="flex min-w-0 items-center gap-3.5 sm:gap-4">
+        {hasAvatar ? (
+          <img
+            src={profile.avatar}
+            alt={displayName}
+            referrerPolicy="no-referrer"
+            onError={() => setFailedAvatarUrl(profile.avatar)}
+            className="h-16 w-16 shrink-0 rounded-full bg-surface-2 object-cover object-center ring-1 ring-white/10 sm:h-20 sm:w-20 lg:h-24 lg:w-24"
+          />
         ) : (
-          <Plus size={18} aria-hidden="true" />
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-surface-2 text-lg font-semibold uppercase text-ink ring-1 ring-white/10 sm:h-20 sm:w-20 sm:text-xl lg:h-24 lg:w-24 lg:text-2xl">
+            {displayName.slice(0, 2)}
+          </div>
         )}
-        {isOwnProfile ? "Edit profile" : "Follow"}
-      </button>
+        <div className="min-w-0">
+          <h1 className="truncate text-xl font-semibold leading-tight tracking-[-0.02em] text-ink sm:text-2xl">
+            {displayName}
+          </h1>
+          {user.username && (
+            <p className="mt-0.5 truncate text-xs font-normal text-muted sm:text-sm">
+              {user.username}
+            </p>
+          )}
+        </div>
+      </div>
+
+      <ProfileStats profile={profile} />
+
+      {(profile.bio || isOwnProfile) && (
+        <p
+          className={`max-w-2xl whitespace-pre-line text-base leading-relaxed sm:text-lg ${
+            profile.bio ? "text-ink" : "text-subtle"
+          }`}
+        >
+          {profile.bio || "No bio yet."}
+        </p>
+      )}
+
+      {(profile.location || profile.skills?.length > 0) && (
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted">
+          {profile.location && (
+            <span className="inline-flex items-center gap-1.5">
+              <MapPin size={15} aria-hidden="true" />
+              {profile.location}
+            </span>
+          )}
+          {profile.skills?.length > 0 && (
+            <span className="inline-flex items-center gap-1.5">
+              <Tags size={15} aria-hidden="true" />
+              {profile.skills.join(", ")}
+            </span>
+          )}
+        </div>
+      )}
+
+      <div className="flex flex-wrap gap-3 pt-1">
+        <button
+          type="button"
+          onClick={isOwnProfile ? onEditProfile : () => alert("Follow clicked")}
+          className="flex h-11 min-w-28 shrink-0 items-center justify-center gap-2 rounded-2xl bg-ink px-5 text-sm font-semibold text-bg transition-colors hover:bg-white"
+        >
+          {isOwnProfile ? (
+            <PencilLineIcon size={18} aria-hidden="true" />
+          ) : (
+            <Plus size={18} aria-hidden="true" />
+          )}
+          {isOwnProfile ? "Edit profile" : "Follow"}
+        </button>
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 export default ProfileDetails;

@@ -1,7 +1,7 @@
 import axios from "axios";
 import { useEffect, useState, useRef } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { SettingsIcon } from "lucide-react";
+import { Plus, SettingsIcon } from "lucide-react";
 import { getApiUrl } from "../config/api";
 import Loading from "../components/ui/Loading";
 import ProfileHero from "../components/profile/ProfileHero";
@@ -213,27 +213,46 @@ const UserProfile = () => {
     >
       <nav
         aria-label="Profile navigation"
-        className="sticky top-0 z-30 flex w-full items-center justify-between border-b border-white/10 bg-[#0a0a0a]/95 px-5 py-3 text-[#ededed] backdrop-blur-sm sm:px-8 lg:px-14"
+        className="sticky top-0 z-30 flex w-full items-center justify-between border-b border-white/10 bg-bg/95 px-5 py-3 text-ink backdrop-blur-sm sm:px-8 lg:px-14"
       >
         <span className="text-lg font-semibold">Profile</span>
-        <button
-          ref={settingsRef}
-          type="button"
-          onClick={() => setSettingsOpen((prev) => !prev)}
-          aria-expanded={isSettingsOpen}
-          aria-controls="settings-drawer"
-          className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#ededed] text-[#0a0a0a] transition-colors hover:bg-white"
-          title={isSettingsOpen ? "Close settings" : "Settings"}
-          aria-label={isSettingsOpen ? "Close settings" : "Settings"}
-        >
-          <SettingsIcon
-            size={19}
-            aria-hidden="true"
-            className={`transition-transform duration-300 ${
-              isSettingsOpen ? "rotate-90" : "rotate-0"
-            }`}
-          />
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() =>
+              navigate("/create", {
+                state: {
+                  from: isOwnProfile
+                    ? "/profile"
+                    : `/profile/${encodeURIComponent(profileUsername)}`,
+                },
+              })
+            }
+            className="flex h-11 w-11 items-center justify-center rounded-xl text-ink/80 transition-colors hover:bg-white/10 hover:text-white md:hidden"
+            title="Create post"
+            aria-label="Create post"
+          >
+            <Plus size={24} aria-hidden="true" />
+          </button>
+          <button
+            ref={settingsRef}
+            type="button"
+            onClick={() => setSettingsOpen((prev) => !prev)}
+            aria-expanded={isSettingsOpen}
+            aria-controls="settings-drawer"
+            className="flex pointer h-11 w-11 items-center justify-center rounded-xl text-ink/80 transition-colors hover:bg-white/10 hover:text-white"
+            title={isSettingsOpen ? "Close settings" : "Settings"}
+            aria-label={isSettingsOpen ? "Close settings" : "Settings"}
+          >
+            <SettingsIcon
+              size={21}
+              aria-hidden="true"
+              className={`transition-transform duration-300 ${
+                isSettingsOpen ? "rotate-90" : "rotate-0"
+              }`}
+            />
+          </button>
+        </div>
       </nav>
       <ProfileHero
         user={user}
@@ -244,7 +263,7 @@ const UserProfile = () => {
         onShare={handleShare}
       />
       <div
-        className={`w-full px-8 pb-8 ${
+        className={`w-full px-2 pb-8 sm:px-8 lg:px-14 ${
           isMobileEmpty ? "flex min-h-0 flex-1 flex-col md:block md:flex-none" : ""
         }`}
       >

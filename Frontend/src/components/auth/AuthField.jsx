@@ -7,41 +7,41 @@ const AuthField = ({
   onChange,
   icon,
   trailing,
-  inputStyle,
-  inputWrap,
-  iconStyle,
+  hasError = false,
   required = true,
-}) => {
-  return (
-    <div>
-      <label
-        style={{
-          display: "block",
-          fontSize: 11,
-          fontWeight: 500,
-          color: "#777777",
-          marginBottom: 6,
-        }}
+}) => (
+  <div>
+    <label
+      htmlFor={name}
+      className="mb-1.5 block text-[11px] font-medium text-muted"
+    >
+      {label}
+    </label>
+    <div className="relative flex items-center">
+      <span
+        className={`pointer-events-none absolute left-3.5 transition-colors duration-150 ${
+          hasError ? "text-red-400/80" : "text-subtle"
+        }`}
       >
-        {label}
-      </label>
-      <div style={inputWrap}>
-        <span style={iconStyle}>{icon}</span>
-        <input
-          type={type}
-          name={name}
-          placeholder={placeholder}
-          value={value}
-          onChange={onChange}
-          required={required}
-          style={inputStyle}
-          onFocus={(e) => (e.target.style.borderColor = "#444444")}
-          onBlur={(e) => (e.target.style.borderColor = "#222222")}
-        />
-        {trailing}
-      </div>
+        {icon}
+      </span>
+      <input
+        id={name}
+        type={type}
+        name={name}
+        placeholder={placeholder}
+        value={value}
+        onChange={onChange}
+        required={required}
+        className={`w-full border bg-bg py-3 pl-[42px] text-[13px] text-ink outline-none transition-colors duration-150 ${
+          hasError
+            ? "border-red-500/50 focus:border-red-500/80"
+            : "border-line focus:border-line-strong"
+        } ${trailing ? "pr-[42px]" : "pr-3.5"}`}
+      />
+      {trailing}
     </div>
-  );
-};
+  </div>
+);
 
 export default AuthField;

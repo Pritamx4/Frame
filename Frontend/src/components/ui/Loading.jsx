@@ -21,10 +21,7 @@ const Loading = ({
   }, [onComplete]);
 
   useEffect(() => {
-    if (delay <= 0) {
-      setVisible(true);
-      return;
-    }
+    if (delay <= 0) return;
     const timer = setTimeout(() => setVisible(true), delay);
     return () => clearTimeout(timer);
   }, [delay]);

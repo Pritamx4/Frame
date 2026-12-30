@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import axios from "axios";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { AlertCircle, ArrowLeft, MessageSquare, Send, Upload } from "lucide-react";
 import { getApiUrl } from "../config/api";
 import Loading from "../components/ui/Loading";
 import ImageUploadZone from "../components/create-post/ImageUploadZone";
@@ -8,11 +9,23 @@ import EmptyStateCanvas from "../components/illustrations/EmptyStateCanvas";
 
 const CreatePost = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [preview, setPreview] = useState(null);
   const [fileName, setFileName] = useState("");
   const [authChecked, setAuthChecked] = useState(false);
+
+  const goBack = () => {
+    const from = location.state?.from;
+    if (from && from !== "/create" && !from.startsWith("/auth")) {
+      navigate(from, { replace: true });
+    } else if (window.history.state?.idx > 0) {
+      navigate(-1);
+    } else {
+      navigate("/feed", { replace: true });
+    }
+  };
 
   useEffect(() => {
     let isMounted = true;
@@ -65,11 +78,9 @@ const CreatePost = () => {
     setFileName(file.name);
 
     const reader = new FileReader();
-
     reader.onloadend = () => {
       setPreview(reader.result);
     };
-
     reader.readAsDataURL(file);
   };
 
@@ -88,8 +99,7 @@ const CreatePost = () => {
 
     try {
       await axios.post(getApiUrl("/api/posts"), formData);
-
-      navigate("/feed");
+      goBack();
     } catch (err) {
       setError(err.response?.data?.message || "Failed to create post. Please try again.");
     } finally {
@@ -100,75 +110,21 @@ const CreatePost = () => {
   if (!authChecked) return <Loading />;
 
   return (
-    <main
-      style={{
-        minHeight: "100vh",
-        backgroundColor: "#0A0A0A",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "40px 20px",
-        position: "relative",
-        overflow: "hidden",
-      }}
-    >
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-bg px-5 py-10">
       <EmptyStateCanvas decorationsOnly iconCount={10} />
-      <div style={{ width: "100%", maxWidth: 480, position: "relative", zIndex: 10 }}>
+      <div className="relative z-10 w-full max-w-[480px]">
         {/* Header */}
-        <div style={{ marginBottom: 28 }}>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              marginBottom: 6,
-            }}
-          >
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="#444"
-              strokeWidth="1.75"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-              <polyline points="17 8 12 3 7 8" />
-              <line x1="12" y1="3" x2="12" y2="15" />
-            </svg>
-            <span
-              style={{
-                fontSize: 9,
-                fontWeight: 600,
-                textTransform: "uppercase",
-                letterSpacing: "0.12em",
-                color: "#444",
-              }}
-            >
+        <div className="mb-7">
+          <div className="mb-1.5 flex items-center gap-2">
+            <Upload size={14} strokeWidth={1.75} className="text-faint" aria-hidden="true" />
+            <span className="text-[9px] font-semibold uppercase tracking-[0.12em] text-faint">
               New Publication
             </span>
           </div>
-          <h1
-            style={{
-              fontSize: 24,
-              fontWeight: 700,
-              letterSpacing: "-0.02em",
-              color: "#EDEDED",
-              margin: 0,
-            }}
-          >
+          <h1 className="m-0 text-2xl font-bold tracking-[-0.02em] text-ink">
             Upload Photo
           </h1>
-          <p
-            style={{
-              fontSize: 13,
-              color: "#666",
-              marginTop: 6,
-              marginBottom: 0,
-            }}
-          >
+          <p className="mt-1.5 mb-0 text-[13px] text-subtle">
             Share a photograph with the community.
           </p>
         </div>
@@ -176,186 +132,57 @@ const CreatePost = () => {
         {/* Error */}
         {error && (
           <div
-            style={{
-              marginBottom: 20,
-              padding: "10px 14px",
-              borderRadius: 8,
-              fontSize: 12,
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              backgroundColor: "rgba(220,38,38,0.08)",
-              border: "1px solid rgba(220,38,38,0.2)",
-              color: "#F87171",
-            }}
+            role="alert"
+            className="mb-5 flex items-center gap-2 rounded-lg border border-red-600/20 bg-red-600/8 px-3.5 py-2.5 text-xs text-danger"
           >
-            <svg
-              width="13"
-              height="13"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <circle cx="12" cy="12" r="10" />
-              <line x1="12" y1="8" x2="12" y2="12" />
-              <line x1="12" y1="16" x2="12.01" y2="16" />
-            </svg>
+            <AlertCircle size={13} strokeWidth={2} className="shrink-0" aria-hidden="true" />
             {error}
           </div>
         )}
 
-        <form
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: 20,
-          }}
-          onSubmit={submitHandler}
-        >
-          {/* Image upload */}
+        <form className="flex flex-col gap-5" onSubmit={submitHandler}>
           <ImageUploadZone preview={preview} fileName={fileName} onFileChange={handleFileChange} />
 
           {/* Caption */}
           <div>
             <label
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 6,
-                fontSize: 11,
-                fontWeight: 500,
-                color: "#666",
-                marginBottom: 8,
-              }}
+              htmlFor="caption"
+              className="mb-2 flex items-center gap-1.5 text-[11px] font-medium text-subtle"
             >
-              <svg
-                width="12"
-                height="12"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-              </svg>
+              <MessageSquare size={12} strokeWidth={2} aria-hidden="true" />
               Caption
-              <span style={{ color: "#2E2E2E", fontWeight: 400 }}>— optional</span>
+              <span className="font-normal text-[#2E2E2E]">— optional</span>
             </label>
             <textarea
+              id="caption"
               name="caption"
               placeholder="Write a caption or photography notes…"
-              style={{
-                width: "100%",
-                borderRadius: 12,
-                padding: "12px 14px",
-                fontSize: 13,
-                outline: "none",
-                resize: "none",
-                backgroundColor: "#111",
-                border: "1px solid #1F1F1F",
-                color: "#EDEDED",
-                height: 88,
-                boxSizing: "border-box",
-                transition: "border-color 0.15s",
-                fontFamily: "inherit",
-              }}
-              onFocus={(e) => (e.target.style.borderColor = "#333")}
-              onBlur={(e) => (e.target.style.borderColor = "#1F1F1F")}
+              className="h-[88px] w-full resize-none rounded-xl border border-line-subtle bg-surface px-3.5 py-3 text-[13px] text-ink outline-none transition-colors duration-150 focus:border-line-strong"
             />
           </div>
 
-          <div style={{ height: 1, backgroundColor: "#141414" }} />
+          <div className="h-px bg-surface-2" />
 
           {/* Actions */}
-          <div style={{ display: "flex", gap: 10 }}>
+          <div className="flex gap-2.5">
             <button
               type="button"
-              onClick={() => navigate("/feed")}
-              style={{
-                flex: 1,
-                padding: "11px 16px",
-                borderRadius: 10,
-                fontSize: 13,
-                fontWeight: 500,
-                cursor: "pointer",
-                backgroundColor: "transparent",
-                border: "1px solid #1F1F1F",
-                color: "#666",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 6,
-                transition: "border-color 0.15s, color 0.15s",
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.borderColor = "#333";
-                e.currentTarget.style.color = "#EDEDED";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.borderColor = "#1F1F1F";
-                e.currentTarget.style.color = "#666";
-              }}
+              onClick={goBack}
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-[10px] border border-line-subtle bg-transparent px-4 py-[11px] text-[13px] font-medium text-subtle transition-colors duration-150 hover:border-line-strong hover:text-ink"
             >
-              <svg
-                width="13"
-                height="13"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <line x1="19" y1="12" x2="5" y2="12" />
-                <polyline points="12 19 5 12 12 5" />
-              </svg>
+              <ArrowLeft size={13} strokeWidth={2} aria-hidden="true" />
               Back
             </button>
             <button
               type="submit"
               disabled={loading}
-              style={{
-                flex: 2,
-                padding: "11px 16px",
-                borderRadius: 10,
-                fontSize: 13,
-                fontWeight: 600,
-                cursor: loading ? "not-allowed" : "pointer",
-                backgroundColor: "#EDEDED",
-                color: "#0A0A0A",
-                border: "none",
-                opacity: loading ? 0.5 : 1,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 8,
-                transition: "background 0.15s",
-              }}
-              onMouseEnter={(e) => !loading && (e.currentTarget.style.backgroundColor = "#FFF")}
-              onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "#EDEDED")}
+              className="flex flex-2 items-center justify-center gap-2 rounded-[10px] border-none bg-ink px-4 py-[11px] text-[13px] font-semibold text-bg transition-colors duration-150 hover:bg-white disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-ink"
             >
               {loading ? (
                 "Publishing…"
               ) : (
                 <>
-                  <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <line x1="22" y1="2" x2="11" y2="13" />
-                    <polygon points="22 2 15 22 11 13 2 9 22 2" />
-                  </svg>
+                  <Send size={14} strokeWidth={2} aria-hidden="true" />
                   Publish to Feed
                 </>
               )}
