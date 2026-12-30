@@ -86,12 +86,12 @@ const PostCard = ({
 
   return (
     <div
-      className={`group relative h-full w-full cursor-pointer overflow-hidden border border-line bg-bg ${spanClassName}`}
+      className={`group relative mb-2 break-inside-avoid cursor-pointer overflow-hidden border border-line bg-bg sm:mb-3 md:mb-0 md:h-full md:w-full ${spanClassName}`}
     >
       <img
         src={post.image}
         alt={post.caption || "Post"}
-        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+        className="block h-auto w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] md:h-full"
         onLoad={handleImageLoad}
         loading="lazy"
       />

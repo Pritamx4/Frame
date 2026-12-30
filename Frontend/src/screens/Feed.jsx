@@ -195,7 +195,7 @@ const Feed = () => {
                 </span>
               </div>
 
-              <div className="grid auto-rows-35 grid-flow-dense grid-cols-2 gap-2 sm:auto-rows-47.5 sm:gap-3 md:grid-cols-4 lg:auto-rows-52.5 xl:grid-cols-6">
+              <div className="columns-2 gap-2 sm:gap-3 md:grid md:auto-rows-47.5 md:grid-flow-dense md:grid-cols-4 lg:auto-rows-52.5 xl:grid-cols-6">
                 {filteredPosts.map((post, index) => {
                   const currentUserId = currentUser?._id || currentUser?.id;
                   const postAuthorId = getAuthorId(post.author || post.user);
