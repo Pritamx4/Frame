@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Search, X } from "lucide-react";
 
 const SearchBar = ({ value, onChange, className = "" }) => {
   const [isExpanded, setIsExpanded] = useState(false);
@@ -65,23 +66,14 @@ const SearchBar = ({ value, onChange, className = "" }) => {
     >
       {isExpanded ? (
         <>
-          <svg
-            className={`h-4 w-4 shrink-0 ${
-              hasQuery
-                ? "text-[#EDEDED]"
-                : "text-[#666666] group-focus-within:text-[#EDEDED]"
-            }`}
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.75"
-            strokeLinecap="round"
-            strokeLinejoin="round"
+          <Search
+            size={16}
+            strokeWidth={1.75}
             aria-hidden="true"
-          >
-            <circle cx="11" cy="11" r="7" />
-            <line x1="16" y1="16" x2="21" y2="21" />
-          </svg>
+            className={`shrink-0 ${
+              hasQuery ? "text-[#EDEDED]" : "text-[#666666] group-focus-within:text-[#EDEDED]"
+            }`}
+          />
 
           <input
             ref={inputRef}
@@ -108,19 +100,7 @@ const SearchBar = ({ value, onChange, className = "" }) => {
               className="flex shrink-0 items-center justify-center border-none bg-transparent p-0.5 text-[#666666] transition-colors hover:text-[#EDEDED]"
               aria-label="Clear search"
             >
-              <svg
-                className="h-3.5 w-3.5"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.75"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <line x1="18" y1="6" x2="6" y2="18" />
-                <line x1="6" y1="6" x2="18" y2="18" />
-              </svg>
+              <X size={14} strokeWidth={1.75} aria-hidden="true" />
             </button>
           )}
         </>
@@ -134,23 +114,14 @@ const SearchBar = ({ value, onChange, className = "" }) => {
             aria-label="Search archive"
             aria-expanded={false}
           >
-            <svg
-              className={`h-4 w-4 shrink-0 ${
-                hasQuery
-                  ? "text-[#EDEDED]"
-                  : "text-[#666666] group-focus-within:text-[#EDEDED]"
-              }`}
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.75"
-              strokeLinecap="round"
-              strokeLinejoin="round"
+            <Search
+              size={16}
+              strokeWidth={1.75}
               aria-hidden="true"
-            >
-              <circle cx="11" cy="11" r="7" />
-              <line x1="16" y1="16" x2="21" y2="21" />
-            </svg>
+              className={`shrink-0 ${
+                hasQuery ? "text-[#EDEDED]" : "text-[#666666] group-focus-within:text-[#EDEDED]"
+              }`}
+            />
             <span>Search</span>
           </button>
           {!hasQuery && (

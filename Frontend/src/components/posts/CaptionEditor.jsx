@@ -11,70 +11,30 @@ const CaptionEditor = ({
 
   return (
     <div
-      style={{
-        position: "absolute",
-        bottom: 0,
-        left: 0,
-        right: 0,
-        background: "rgba(0,0,0,0.95)",
-        padding: 12,
-      }}
+      className="absolute inset-x-0 bottom-0 bg-black/95 p-3"
       onClick={(e) => e.stopPropagation()}
     >
       <input
         value={updatedCaptions}
         onChange={(e) => setUpdatedCaptions(e.target.value)}
         placeholder="Edit caption…"
-        style={{
-          width: "100%",
-          borderRadius: 0,
-          padding: "6px 10px",
-          fontSize: 12,
-          outline: "none",
-          boxSizing: "border-box",
-          backgroundColor: "#1A1A1A",
-          border: "1px solid #2E2E2E",
-          color: "#EDEDED",
-        }}
-        onFocus={(e) => (e.target.style.borderColor = "#444")}
-        onBlur={(e) => (e.target.style.borderColor = "#2E2E2E")}
+        className="w-full border border-[#2E2E2E] bg-[#1A1A1A] px-2.5 py-1.5 text-xs text-[#EDEDED] outline-none focus:border-[#444]"
       />
-      <div
-        style={{
-          marginTop: 8,
-          display: "flex",
-          gap: 8,
-        }}
-      >
+      <div className="mt-2 flex gap-2">
         <button
+          type="button"
           onClick={() => onUpdate(post._id)}
-          style={{
-            borderRadius: 0,
-            padding: "4px 12px",
-            fontSize: 12,
-            fontWeight: 600,
-            backgroundColor: "#EDEDED",
-            color: "#0A0A0A",
-            border: "none",
-            cursor: "pointer",
-          }}
+          className="border-none bg-[#EDEDED] px-3 py-1 text-xs font-semibold text-[#0A0A0A]"
         >
           Save
         </button>
         <button
+          type="button"
           onClick={() => {
             setUpdatePostId(null);
             setUpdatedCaptions("");
           }}
-          style={{
-            borderRadius: 0,
-            padding: "4px 12px",
-            fontSize: 12,
-            backgroundColor: "#1A1A1A",
-            border: "1px solid #2E2E2E",
-            color: "#888",
-            cursor: "pointer",
-          }}
+          className="border border-[#2E2E2E] bg-[#1A1A1A] px-3 py-1 text-xs text-[#888]"
         >
           Cancel
         </button>

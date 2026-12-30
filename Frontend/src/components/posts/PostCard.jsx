@@ -86,152 +86,45 @@ const PostCard = ({
 
   return (
     <div
-      className={
-        isProfileCard
-          ? "group relative aspect-4/5 overflow-hidden border border-[#222222] bg-[#0A0A0A]"
-          : `group relative h-full w-full cursor-pointer overflow-hidden border border-[#222222] bg-[#0A0A0A] ${spanClassName}`
-      }
-      onMouseEnter={(e) => {
-        if (!isProfileCard) {
-          const overlay = e.currentTarget.querySelector(".caption-overlay");
-          if (overlay) overlay.style.opacity = "1";
-        }
-      }}
-      onMouseLeave={(e) => {
-        if (!isProfileCard) {
-          const overlay = e.currentTarget.querySelector(".caption-overlay");
-          if (overlay) overlay.style.opacity = "0";
-        }
-      }}
+      className={`group relative h-full w-full cursor-pointer overflow-hidden border border-[#222222] bg-[#0A0A0A] ${spanClassName}`}
     >
       <img
         src={post.image}
-        alt={post.caption || (isProfileCard ? "User post" : "Post")}
-        className={`w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]${
-          isProfileCard ? " object-center" : ""
-        }`}
-        onLoad={isProfileCard ? undefined : handleImageLoad}
-        loading={isProfileCard ? undefined : "lazy"}
+        alt={post.caption || "Post"}
+        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+        onLoad={handleImageLoad}
+        loading="lazy"
       />
 
-      {!isProfileCard && (
-        <div
-          style={{
-            position: "absolute",
-            top: 8,
-            left: 8,
-            zIndex: 10,
-            display: "flex",
-            alignItems: "center",
-            gap: 5,
-            padding: "3px 8px",
-            backgroundColor: "rgba(10, 10, 10, 0.72)",
-            backdropFilter: "blur(6px)",
-            border: "1px solid rgba(255, 255, 255, 0.1)",
-            borderRadius: 0,
-            pointerEvents: "none",
-          }}
-        >
-          <span
-            style={{
-              width: 14,
-              height: 14,
-              borderRadius: "50%",
-              backgroundColor: "#222222",
-              border: "1px solid #333333",
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontSize: 8,
-              fontWeight: 700,
-              textTransform: "uppercase",
-              color: "#EDEDED",
-            }}
-          >
-            {getAuthorInitial(post.author)}
-          </span>
-          <span
-            style={{
-              fontSize: 9,
-              fontFamily: "monospace",
-              color: "#D4D4D4",
-              letterSpacing: "0.04em",
-            }}
-          >
-            @{getAuthorName(post.author)}
-          </span>
-        </div>
-      )}
+      <div className="pointer-events-none absolute top-2 left-2 z-10 flex items-center gap-[5px] border border-white/10 bg-[#0A0A0A]/72 px-2 py-[3px] backdrop-blur-[6px]">
+        <span className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-full border border-[#333333] bg-[#222222] text-[8px] font-bold uppercase text-[#EDEDED]">
+          {getAuthorInitial(post.author)}
+        </span>
+        <span className="font-mono text-[9px] tracking-[0.04em] text-[#D4D4D4]">
+          @{getAuthorName(post.author)}
+        </span>
+      </div>
 
       {/* Caption & details overlay (hover) */}
-      {!isProfileCard && updatePostId !== post._id && (
+      {updatePostId !== post._id && (
         <div
-          className="caption-overlay"
+          className="pointer-events-none absolute inset-0 flex flex-col justify-end p-3.5 opacity-0 transition-opacity duration-200 group-hover:opacity-100"
           style={{
-            position: "absolute",
-            inset: "0 0 0 0",
             background:
               "linear-gradient(to top, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.2) 55%, transparent 100%)",
-            padding: "14px",
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "flex-end",
-            opacity: 0,
-            transition: "opacity 0.2s ease",
-            pointerEvents: "none",
           }}
         >
           {post.caption && (
-            <p
-              style={{
-                fontSize: 12,
-                color: "#EDEDED",
-                lineHeight: 1.4,
-                margin: "0 0 4px",
-                display: "-webkit-box",
-                WebkitLineClamp: 2,
-                WebkitBoxOrient: "vertical",
-                overflow: "hidden",
-                fontWeight: 500,
-              }}
-            >
+            <p className="mb-1 line-clamp-2 text-xs leading-[1.4] font-medium text-[#EDEDED]">
               {post.caption}
             </p>
           )}
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-              marginTop: 2,
-            }}
-          >
-            <span
-              style={{
-                fontSize: 9,
-                fontFamily: "monospace",
-                color: "#888888",
-              }}
-            >
-              Captured by
-            </span>
-            <span
-              style={{
-                fontSize: 10,
-                fontFamily: "monospace",
-                color: "#EDEDED",
-                fontWeight: 600,
-              }}
-            >
+          <div className="mt-0.5 flex items-center gap-1.5">
+            <span className="font-mono text-[9px] text-[#888888]">Captured by</span>
+            <span className="font-mono text-[10px] font-semibold text-[#EDEDED]">
               @{getAuthorName(post.author)}
             </span>
           </div>
-        </div>
-      )}
-
-      {isProfileCard && post.caption && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-black/80 via-black/20 to-transparent p-3 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-          <p className="line-clamp-2 text-xs text-[#EDEDED]">{post.caption}</p>
         </div>
       )}
 
