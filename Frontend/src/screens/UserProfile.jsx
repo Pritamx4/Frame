@@ -57,7 +57,7 @@ const UserProfile = () => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, [isSettingsOpen]);
-  
+
   const handleShare = async () => {
     const profileUrl = window.location.origin + `/profile/${user.username}`;
 
@@ -237,10 +237,12 @@ const UserProfile = () => {
           <button
             ref={settingsRef}
             type="button"
-            onClick={() => setSettingsOpen((prev) => !prev)}
+            onClick={() => {
+              window.innerWidth < 768 ? navigate("/settings") : setSettingsOpen(!isSettingsOpen);
+            }}
             aria-expanded={isSettingsOpen}
             aria-controls="settings-drawer"
-            className="flex pointer h-11 w-11 items-center justify-center rounded-xl text-ink/80 transition-colors hover:bg-white/10 hover:text-white"
+            className="flex h-11 w-11 items-center justify-center rounded-xl text-ink/80 transition-colors hover:bg-white/10 hover:text-white"
             title={isSettingsOpen ? "Close settings" : "Settings"}
             aria-label={isSettingsOpen ? "Close settings" : "Settings"}
           >

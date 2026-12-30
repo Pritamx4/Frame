@@ -7,7 +7,6 @@ import bcrypt from "bcrypt";
 import crypto from "crypto";
 
 const isProd = process.env.NODE_ENV === "production";
-const tokenFamily = crypto.randomUUID();
 const accessTokenExpiry = 15 * 60 * 1000;
 const refreshTokenExpiry = 7 * 24 * 60 * 60 * 1000;
 
@@ -45,6 +44,7 @@ function generateAccessToken(user) {
     {
       userId: user._id,
       type: "access",
+      tokenVersion: user.tokenVersion ?? 0,
     },
     process.env.JWT_SECRET,
     {
@@ -421,6 +421,8 @@ async function logoutUser(req, res, next) {
     next(error);
   }
 }
+
+export { generateAccessToken, setAccessTokenCookie, hashRefreshToken };
 
 export default {
   registerUser,

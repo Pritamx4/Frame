@@ -112,6 +112,8 @@ const Navigation = () => {
   const toggleSidebar = () => setIsCollapsed((collapsed) => !collapsed);
   const displayName = profile?.nickname || user?.username || "Profile";
 
+  if (location.pathname.startsWith("/settings")) return null;
+
   return (
     <>
       {/* ── DESKTOP SIDEBAR (Laser-Sharp Edgy Minimalist) ── */}

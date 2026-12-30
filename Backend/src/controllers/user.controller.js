@@ -5,6 +5,11 @@ import profileModel from "../models/profile.model.js";
 import { deleteFile } from "../services/storage.service.js";
 import sessionModel from "../models/session.model.js";
 import bcrypt from "bcrypt";
+import {
+  generateAccessToken,
+  setAccessTokenCookie,
+  hashRefreshToken,
+} from "./auth.controller.js";
 
 // ========================================
 // UPDATE USER PROFILE
@@ -213,22 +218,32 @@ async function updateUserPassword(req, res) {
 
     user.password = newPassword;
 
-    // Password hashing happens in the User model pre-save hook.
+    // Password hashing, passwordChangedAt, and tokenVersion bump happen in the User model pre-save hook.
     await user.save();
-    // Revoke all refresh sessions of this user
-    await sessionModel.updateMany(
-      {
-        user: user._id,
-        revokedAt: null,
+
+    // Revoke all OTHER active refresh sessions (keep the current device logged in).
+    const refreshToken = req.cookies?.refreshToken;
+    const currentRefreshTokenHash = refreshToken ? hashRefreshToken(refreshToken) : null;
+    const sessionFilter = {
+      user: user._id,
+      revokedAt: null,
+    };
+    if (currentRefreshTokenHash) {
+      sessionFilter.refreshTokenHash = { $ne: currentRefreshTokenHash };
+    }
+    await sessionModel.updateMany(sessionFilter, {
+      $set: {
+        revokedAt: new Date(),
       },
-      {
-        $set: {
-          revokedAt: new Date(),
-        },
-      }
-    );
+    });
+
+    // Issue a fresh access token with the incremented tokenVersion so the current device stays logged in.
+    const accessToken = generateAccessToken(user);
+    setAccessTokenCookie(res, accessToken);
+
     return res.status(200).json({
-      message: "Password updated successfully",
+      message: "Password updated successfully.",
+      accessToken,
     });
   } catch (error) {
     console.error("updateUserPassword error:", error);
