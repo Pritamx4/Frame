@@ -1,5 +1,8 @@
+import { useState } from "react";
 import { useNavigate, Outlet, NavLink, useLocation } from "react-router-dom";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import axios from "axios";
+import { ChevronLeft, ChevronRight, LogOut } from "lucide-react";
+import { getApiUrl } from "../config/api";
 
 const SettingsGroup = [
   {
@@ -23,12 +26,28 @@ const SettingsGroup = [
 const Settings = () => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const [loggingOut, setLoggingOut] = useState(false);
   const isIndex = pathname === "/settings" || pathname === "/settings/";
   const activeItem = SettingsGroup.flatMap((group) => group.items).find(
     (item) => item.to === pathname
   );
   const handleBack = () => {
     window.history.state?.idx > 0 ? navigate(-1) : navigate(isIndex ? "/profile" : "/settings");
+  };
+
+  const handleLogout = async () => {
+    if (loggingOut) return;
+    setLoggingOut(true);
+
+    try {
+      await axios.post(getApiUrl("/api/auth/logout"), {}, { withCredentials: true });
+    } catch (error) {
+      console.error("Logout error:", error);
+    } finally {
+      localStorage.removeItem("isLoggedIn");
+      localStorage.removeItem("token");
+      navigate("/auth?tab=login", { replace: true });
+    }
   };
 
   return (
@@ -82,6 +101,16 @@ const Settings = () => {
             </div>
           ))}
         </nav>
+
+        <button
+          type="button"
+          disabled={loggingOut}
+          onClick={handleLogout}
+          className="mt-6 flex w-full items-center gap-2.5 rounded-2xl border border-line bg-surface px-4 py-4 text-left text-base font-medium text-danger transition-colors hover:bg-red-500/10 disabled:opacity-50 md:mt-auto md:rounded-xl md:border-0 md:bg-transparent md:px-3.5 md:py-2.5 md:text-[15px]"
+        >
+          <LogOut size={18} className="shrink-0 md:h-4 md:w-4" aria-hidden="true" />
+          <span>{loggingOut ? "Logging out…" : "Log Out"}</span>
+        </button>
       </aside>
 
       <header
