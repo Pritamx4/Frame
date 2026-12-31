@@ -3,6 +3,8 @@ import userModel from "../models/user.model.js";
 import { uploadFile, deleteFile } from "../services/storage.service.js";
 import postModel from "../models/post.model.js";
 import { DEFAULT_AVATAR, DEFAULT_BANNER } from "../constants/defaultImages.js";
+import { canViewUserContent } from "./privacy.controller.js";
+import { buildPagination, parsePagination } from "../utils/pagination.js";
 
 const IMAGE_EXTENSIONS = {
   "image/jpeg": "jpg",
@@ -188,68 +190,6 @@ async function updateMyProfile(req, res) {
   }
 }
 
-async function updateMyPrivacy(req, res) {
-  try {
-    if (!req.body || typeof req.body !== "object") {
-      return res.status(400).json({
-        message: "Request body is required.",
-      });
-    }
-
-    const keys = Object.keys(req.body);
-    if (keys.length === 0) {
-      return res.status(400).json({
-        message: "At least one privacy setting is required.",
-      });
-    }
-
-    const allowedFields = ["isPrivate", "allowDownloads", "showLocation"];
-    const invalidFields = keys.filter((field) => !allowedFields.includes(field));
-
-    if (invalidFields.length > 0) {
-      return res.status(400).json({
-        message: "Invalid fields provided.",
-        invalidFields,
-      });
-    }
-
-    for (const field of keys) {
-      if (typeof req.body[field] !== "boolean") {
-        return res.status(400).json({
-          message: `${field} must be a boolean.`,
-        });
-      }
-    }
-
-    const profile = await profileModel.findOne({ user: req.userId });
-    if (!profile) {
-      return res.status(404).json({
-        message: "Profile not found.",
-      });
-    }
-
-    for (const field of keys) {
-      profile[field] = req.body[field];
-    }
-
-    await profile.save();
-
-    return res.status(200).json({
-      message: "Privacy settings updated successfully.",
-      privacy: {
-        isPrivate: profile.isPrivate ?? false,
-        allowDownloads: profile.allowDownloads ?? true,
-        showLocation: profile.showLocation ?? true,
-      },
-    });
-  } catch (error) {
-    console.error("Update Privacy Error:", error);
-    return res.status(500).json({
-      message: "Internal server error.",
-    });
-  }
-}
-
 function updateProfileImage(field) {
   const resourceName = field[0].toUpperCase() + field.slice(1);
   const fileIdField = `${field}FileId`;
@@ -421,22 +361,11 @@ async function fetchPostsByAuthor(authorId, { limit, skip }) {
 
 async function getMyPosts(req, res) {
   try {
-    const page = req.query.page === undefined ? 1 : Number(req.query.page);
-    const limit = req.query.limit === undefined ? 10 : Number(req.query.limit);
-
-    if (
-      !Number.isInteger(page) ||
-      page < 1 ||
-      !Number.isInteger(limit) ||
-      limit < 1 ||
-      limit > 50
-    ) {
-      return res.status(400).json({
-        message: "Page must be a positive integer and limit must be between 1 and 50.",
-      });
+    const { page, limit, skip, error: paginationError } = parsePagination(req.query);
+    if (paginationError) {
+      return res.status(400).json({ message: paginationError });
     }
 
-    const skip = (page - 1) * limit;
     const [{ totalPosts, posts }, myProfile] = await Promise.all([
       fetchPostsByAuthor(req.userId, {
         limit,
@@ -444,7 +373,6 @@ async function getMyPosts(req, res) {
       }),
       profileModel.findOne({ user: req.userId }).select("allowDownloads avatar nickname").lean(),
     ]);
-    const totalPages = Math.ceil(totalPosts / limit);
     const enrichedPosts = posts.map((post) => ({
       ...post,
       author: {
@@ -457,14 +385,7 @@ async function getMyPosts(req, res) {
 
     return res.status(200).json({
       message: "User posts fetched successfully.",
-      pagination: {
-        currentPage: page,
-        totalPages,
-        totalPosts,
-        limit,
-        hasNextPage: page * limit < totalPosts,
-        hasPrevPage: page > 1 && page <= totalPages,
-      },
+      pagination: buildPagination(page, limit, totalPosts),
       posts: enrichedPosts,
     });
   } catch (error) {
@@ -477,19 +398,9 @@ async function getMyPosts(req, res) {
 
 async function getUserPosts(req, res) {
   try {
-    const page = req.query.page === undefined ? 1 : Number(req.query.page);
-    const limit = req.query.limit === undefined ? 10 : Number(req.query.limit);
-
-    if (
-      !Number.isInteger(page) ||
-      page < 1 ||
-      !Number.isInteger(limit) ||
-      limit < 1 ||
-      limit > 50
-    ) {
-      return res.status(400).json({
-        message: "Page must be a positive integer and limit must be between 1 and 50.",
-      });
+    const { page, limit, skip, error: paginationError } = parsePagination(req.query);
+    if (paginationError) {
+      return res.status(400).json({ message: paginationError });
     }
 
     const username = req.params.username.trim().toLowerCase();
@@ -500,34 +411,24 @@ async function getUserPosts(req, res) {
       });
     }
 
-    const isOwner = Boolean(req.userId && req.userId === user._id.toString());
     const targetProfile = await profileModel
       .findOne({ user: user._id })
       .select("isPrivate allowDownloads avatar nickname")
       .lean();
 
-    if (!isOwner && targetProfile?.isPrivate) {
+    if (!canViewUserContent(req.userId, user._id, targetProfile?.isPrivate)) {
       return res.status(200).json({
         message: "This account is private.",
         isPrivate: true,
-        pagination: {
-          currentPage: page,
-          totalPages: 0,
-          totalPosts: 0,
-          limit,
-          hasNextPage: false,
-          hasPrevPage: false,
-        },
+        pagination: buildPagination(page, limit, 0),
         posts: [],
       });
     }
 
-    const skip = (page - 1) * limit;
     const { totalPosts, posts } = await fetchPostsByAuthor(user._id, {
       limit,
       skip,
     });
-    const totalPages = Math.ceil(totalPosts / limit);
     const enrichedPosts = posts.map((post) => ({
       ...post,
       author: {
@@ -540,14 +441,7 @@ async function getUserPosts(req, res) {
 
     return res.status(200).json({
       message: "User posts fetched successfully.",
-      pagination: {
-        currentPage: page,
-        totalPages,
-        totalPosts,
-        limit,
-        hasNextPage: page * limit < totalPosts,
-        hasPrevPage: page > 1 && page <= totalPages,
-      },
+      pagination: buildPagination(page, limit, totalPosts),
       posts: enrichedPosts,
     });
   } catch (error) {
@@ -561,7 +455,6 @@ async function getUserPosts(req, res) {
 export default {
   getMyProfile,
   updateMyProfile,
-  updateMyPrivacy,
   updateProfileImage,
   removeProfileImage,
   getMyPosts,

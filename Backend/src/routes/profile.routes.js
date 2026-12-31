@@ -1,6 +1,7 @@
 import express from "express";
 import authMiddleware from "../middleware/auth.middleware.js";
 import profileController from "../controllers/profile.controller.js";
+import privacyController from "../controllers/privacy.controller.js";
 import uploadMiddleware from "../middleware/upload.middleware.js";
 
 const router = express.Router();
@@ -22,7 +23,7 @@ router.get("/me", authMiddleware.verifyJWT, profileController.getMyProfile);
 
 router.patch("/me", authMiddleware.verifyJWT, profileController.updateMyProfile);
 
-router.patch("/me/privacy", authMiddleware.verifyJWT, profileController.updateMyPrivacy);
+router.patch("/me/privacy", authMiddleware.verifyJWT, privacyController.updateMyPrivacy);
 
 router.put(
   "/me/avatar",
