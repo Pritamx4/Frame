@@ -1,0 +1,168 @@
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { Check, Download, ExternalLink, Share2, X } from "lucide-react";
+
+const PostLightbox = ({ post, isOpen, onClose, authorName }) => {
+  const [downloading, setDownloading] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") onClose();
+    };
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
+
+  const handleClose = (event) => {
+    event?.stopPropagation?.();
+    onClose();
+  };
+
+  const handleDownload = async (event) => {
+    event.stopPropagation();
+    if (downloading) return;
+
+    setDownloading(true);
+    try {
+      const response = await fetch(post.image);
+      const blob = await response.blob();
+      const extension = blob.type.split("/")[1]?.replace("jpeg", "jpg") || "jpg";
+      const fileName = `frame-${post._id || Date.now()}.${extension}`;
+
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = objectUrl;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(objectUrl);
+    } catch {
+      window.open(post.image, "_blank", "noopener,noreferrer");
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  const handleShare = async (event) => {
+    event.stopPropagation();
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: post.caption || "Photo on Frame",
+          url: post.image,
+        });
+      } else {
+        await navigator.clipboard.writeText(post.image);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1800);
+      }
+    } catch (error) {
+      if (error.name !== "AbortError") {
+        console.error("Share failed:", error);
+      }
+    }
+  };
+
+  const btnClass =
+    "flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-sm transition-colors hover:bg-white/20 disabled:opacity-50";
+
+  return createPortal(
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={post.caption || "Image preview"}
+      onClick={handleClose}
+      className="fixed inset-0 z-[80] flex flex-col items-center justify-center bg-black/90 p-4 backdrop-blur-sm sm:p-6"
+    >
+      {/* Top-right action controls */}
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="fixed top-4 right-4 z-[90] flex items-center gap-2"
+      >
+        <button
+          type="button"
+          onClick={handleDownload}
+          disabled={downloading}
+          title="Download image"
+          aria-label="Download image"
+          className={btnClass}
+        >
+          <Download size={18} aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
+          onClick={handleShare}
+          title={copied ? "Link copied" : "Share image"}
+          aria-label={copied ? "Link copied" : "Share image"}
+          className={btnClass}
+        >
+          {copied ? (
+            <Check size={18} className="text-emerald-400" aria-hidden="true" />
+          ) : (
+            <Share2 size={18} aria-hidden="true" />
+          )}
+        </button>
+
+        <a
+          href={post.image}
+          target="_blank"
+          rel="noopener noreferrer"
+          title="Open original"
+          aria-label="Open original image"
+          className={btnClass}
+        >
+          <ExternalLink size={17} aria-hidden="true" />
+        </a>
+
+        <button
+          type="button"
+          onClick={handleClose}
+          title="Close preview"
+          aria-label="Close preview"
+          className={btnClass}
+        >
+          <X size={20} aria-hidden="true" />
+        </button>
+      </div>
+
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="flex max-h-full max-w-full flex-col items-center gap-3"
+      >
+        <img
+          src={post.image}
+          alt={post.caption || "Post preview"}
+          className="max-h-[82dvh] max-w-[94vw] rounded-xl object-contain shadow-2xl"
+        />
+
+        {(post.caption || authorName) && (
+          <div className="max-w-xl px-2 text-center">
+            {post.caption && (
+              <p className="text-sm leading-relaxed text-ink">{post.caption}</p>
+            )}
+            {authorName && (
+              <p className="mt-1 font-mono text-xs text-muted">@{authorName}</p>
+            )}
+          </div>
+        )}
+      </div>
+    </div>,
+    document.body
+  );
+};
+
+export default PostLightbox;

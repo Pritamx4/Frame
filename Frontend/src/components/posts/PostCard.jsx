@@ -1,6 +1,7 @@
 import { useState } from "react";
 import CaptionEditor from "./CaptionEditor";
 import PostOwnerMenu from "./PostOwnerMenu";
+import PostLightbox from "./PostLightbox";
 
 const PostCard = ({
   post,
@@ -20,6 +21,7 @@ const PostCard = ({
 }) => {
   const isProfileCard = variant === "profile";
   const [aspectRatio, setAspectRatio] = useState(1);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const isFeatured = index % 7 === 0 && aspectRatio > 0.9 && aspectRatio < 1.1;
   const spanClassName =
     aspectRatio >= 1.55
@@ -39,7 +41,10 @@ const PostCard = ({
 
   if (isProfileCard) {
     return (
-      <div className="group relative mb-2 break-inside-avoid sm:mb-3">
+      <div
+        onClick={() => setIsPreviewOpen(true)}
+        className="group relative mb-2 break-inside-avoid cursor-pointer sm:mb-3"
+      >
         <div className="relative overflow-hidden rounded-xl bg-surface ring-1 ring-white/10 sm:rounded-2xl">
           <img
             src={post.image}
@@ -80,12 +85,19 @@ const PostCard = ({
           setUpdatedCaptions={setUpdatedCaptions}
           onDelete={onDelete}
         />
+
+        <PostLightbox
+          post={post}
+          isOpen={isPreviewOpen}
+          onClose={() => setIsPreviewOpen(false)}
+        />
       </div>
     );
   }
 
   return (
     <div
+      onClick={() => setIsPreviewOpen(true)}
       className={`group relative mb-2 break-inside-avoid cursor-pointer overflow-hidden border border-line bg-bg sm:mb-3 md:mb-0 md:h-full md:w-full ${spanClassName}`}
     >
       <img
@@ -147,6 +159,13 @@ const PostCard = ({
         setUpdatePostId={setUpdatePostId}
         setUpdatedCaptions={setUpdatedCaptions}
         onDelete={onDelete}
+      />
+
+      <PostLightbox
+        post={post}
+        isOpen={isPreviewOpen}
+        onClose={() => setIsPreviewOpen(false)}
+        authorName={getAuthorName?.(post.author)}
       />
     </div>
   );
