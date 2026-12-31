@@ -19,13 +19,17 @@ async function searchProfiles(req, res) {
     const limit = Math.min(Math.max(Number(req.query.limit) || DEFAULT_LIMIT, 1), MAX_LIMIT);
     const regex = new RegExp(escapeRegExp(q), "i");
 
+    const userFilter = req.userId
+      ? { username: regex, _id: { $ne: req.userId } }
+      : { username: regex };
+    const profileFilter = req.userId
+      ? { nickname: regex, user: { $ne: req.userId } }
+      : { nickname: regex };
+
     const [users, profiles] = await Promise.all([
-      userModel.find({ username: regex })
-      .select("_id username")
-      .limit(limit)
-      .lean(),
+      userModel.find(userFilter).select("_id username").limit(limit).lean(),
       profileModel
-        .find({ nickname: regex })
+        .find(profileFilter)
         .select("user nickname avatar isPrivate")
         .limit(limit)
         .lean(),

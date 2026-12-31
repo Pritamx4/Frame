@@ -52,7 +52,7 @@ router.delete(
   profileController.removeProfileImage("banner")
 );
 
-router.get("/search", searchController.searchProfiles);
+router.get("/search", authMiddleware.optionalJWT, searchController.searchProfiles);
 router.get("/me/posts", authMiddleware.verifyJWT, profileController.getMyPosts);
 router.get("/:username", authMiddleware.optionalJWT, profileController.getPublicProfile);
 router.get("/:username/posts", authMiddleware.optionalJWT, profileController.getUserPosts);
