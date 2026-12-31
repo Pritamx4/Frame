@@ -389,12 +389,10 @@ async function getPublicProfile(req, res) {
         message: "Profile not found.",
       });
     }
-    const isOwner = Boolean(req.userId && req.userId === user._id.toString());
-
     return res.status(200).json({
       message: "Profile fetched successfully.",
       user: user.username,
-      profile: formatProfile(profile, postsCount, { isPublic: !isOwner }),
+      profile: formatProfile(profile, postsCount, { isPublic: true }),
     });
   } catch (error) {
     console.error("Get Public Profile Error:", error);
@@ -439,11 +437,23 @@ async function getMyPosts(req, res) {
     }
 
     const skip = (page - 1) * limit;
-    const { totalPosts, posts } = await fetchPostsByAuthor(req.userId, {
-      limit,
-      skip,
-    });
+    const [{ totalPosts, posts }, myProfile] = await Promise.all([
+      fetchPostsByAuthor(req.userId, {
+        limit,
+        skip,
+      }),
+      profileModel.findOne({ user: req.userId }).select("allowDownloads avatar nickname").lean(),
+    ]);
     const totalPages = Math.ceil(totalPosts / limit);
+    const enrichedPosts = posts.map((post) => ({
+      ...post,
+      author: {
+        ...post.author,
+        avatar: myProfile?.avatar || "",
+        nickname: myProfile?.nickname || "",
+        allowDownloads: myProfile?.allowDownloads ?? true,
+      },
+    }));
 
     return res.status(200).json({
       message: "User posts fetched successfully.",
@@ -455,7 +465,7 @@ async function getMyPosts(req, res) {
         hasNextPage: page * limit < totalPosts,
         hasPrevPage: page > 1 && page <= totalPages,
       },
-      posts,
+      posts: enrichedPosts,
     });
   } catch (error) {
     console.error("Get My Posts Error:", error);
@@ -491,23 +501,25 @@ async function getUserPosts(req, res) {
     }
 
     const isOwner = Boolean(req.userId && req.userId === user._id.toString());
-    if (!isOwner) {
-      const profile = await profileModel.findOne({ user: user._id }).select("isPrivate").lean();
-      if (profile?.isPrivate) {
-        return res.status(200).json({
-          message: "This account is private.",
-          isPrivate: true,
-          pagination: {
-            currentPage: page,
-            totalPages: 0,
-            totalPosts: 0,
-            limit,
-            hasNextPage: false,
-            hasPrevPage: false,
-          },
-          posts: [],
-        });
-      }
+    const targetProfile = await profileModel
+      .findOne({ user: user._id })
+      .select("isPrivate allowDownloads avatar nickname")
+      .lean();
+
+    if (!isOwner && targetProfile?.isPrivate) {
+      return res.status(200).json({
+        message: "This account is private.",
+        isPrivate: true,
+        pagination: {
+          currentPage: page,
+          totalPages: 0,
+          totalPosts: 0,
+          limit,
+          hasNextPage: false,
+          hasPrevPage: false,
+        },
+        posts: [],
+      });
     }
 
     const skip = (page - 1) * limit;
@@ -516,6 +528,15 @@ async function getUserPosts(req, res) {
       skip,
     });
     const totalPages = Math.ceil(totalPosts / limit);
+    const enrichedPosts = posts.map((post) => ({
+      ...post,
+      author: {
+        ...post.author,
+        avatar: targetProfile?.avatar || "",
+        nickname: targetProfile?.nickname || "",
+        allowDownloads: targetProfile?.allowDownloads ?? true,
+      },
+    }));
 
     return res.status(200).json({
       message: "User posts fetched successfully.",
@@ -527,7 +548,7 @@ async function getUserPosts(req, res) {
         hasNextPage: page * limit < totalPosts,
         hasPrevPage: page > 1 && page <= totalPages,
       },
-      posts,
+      posts: enrichedPosts,
     });
   } catch (error) {
     console.error("Error while fetching posts:", error);

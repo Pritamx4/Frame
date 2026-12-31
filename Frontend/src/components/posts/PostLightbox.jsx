@@ -117,16 +117,18 @@ const PostLightbox = ({ post, isOpen, onClose, authorName }) => {
         onClick={(e) => e.stopPropagation()}
         className="fixed top-4 right-4 z-[90] flex items-center gap-2"
       >
-        <button
-          type="button"
-          onClick={handleDownload}
-          disabled={downloading}
-          title="Download image"
-          aria-label="Download image"
-          className={btnClass}
-        >
-          <Download size={18} aria-hidden="true" />
-        </button>
+        {post.author?.allowDownloads !== false && (
+          <button
+            type="button"
+            onClick={handleDownload}
+            disabled={downloading}
+            title="Download image"
+            aria-label="Download image"
+            className={btnClass}
+          >
+            <Download size={18} aria-hidden="true" />
+          </button>
+        )}
 
         <button
           type="button"

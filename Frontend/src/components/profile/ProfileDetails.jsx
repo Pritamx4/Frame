@@ -50,9 +50,9 @@ const ProfileDetails = ({ user, profile, isOwnProfile, onEditProfile }) => {
         </p>
       )}
 
-      {(profile.location || profile.skills?.length > 0) && (
+      {((profile.showLocation !== false && profile.location) || profile.skills?.length > 0) && (
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted">
-          {profile.location && (
+          {profile.showLocation !== false && profile.location && (
             <span className="inline-flex items-center gap-1.5">
               <MapPin size={15} aria-hidden="true" />
               {profile.location}

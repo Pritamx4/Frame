@@ -312,6 +312,8 @@ const UserProfile = () => {
           postsLoading={postsLoading}
           isMobileEmpty={isMobileEmpty}
           isOwnProfile={isOwnProfile}
+          isPrivateProfile={Boolean(profile.isPrivate)}
+          postsCount={profile.postsCount ?? posts.length}
           menuOpenId={menuOpenId}
           updatePostId={updatePostId}
           updatedCaptions={updatedCaptions}
