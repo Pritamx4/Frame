@@ -12,6 +12,7 @@ import UpdatePassword from "./components/settings/UpdatePassword";
 import AccountSettings from "./components/settings/AccountSettings";
 import AppearanceSettings from "./components/settings/AppearanceSettings";
 import PrivacySettings from "./components/settings/PrivacySettings";
+import Notifications from "./components/settings/Notifications";
 
 const LegacyProfileRedirect = () => {
   const { username } = useParams();
@@ -45,7 +46,7 @@ const AppLayout = () => {
             <Route path="password" element={<UpdatePassword/>} />
             <Route path="manage" element={<AccountSettings/>} />
             <Route path="privacy" element={<PrivacySettings />} />
-            <Route path="notifications" element={<div>Notifications</div>} />
+            <Route path="notifications" element={<Notifications />} />
             <Route path="appearance" element={<AppearanceSettings/>} />
           </Route>
           <Route path="/:username" element={<UserProfile />} />
