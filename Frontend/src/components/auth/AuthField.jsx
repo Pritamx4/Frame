@@ -20,7 +20,7 @@ const AuthField = ({
     <div className="relative flex items-center">
       <span
         className={`pointer-events-none absolute left-3.5 transition-colors duration-150 ${
-          hasError ? "text-red-400/80" : "text-subtle"
+          hasError ? "text-danger" : "text-subtle"
         }`}
       >
         {icon}

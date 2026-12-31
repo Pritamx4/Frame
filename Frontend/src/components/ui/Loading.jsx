@@ -64,6 +64,10 @@ const Loading = ({
         const chinLine = q(".loading-logo-chin-line");
         const indicator = q(".loading-logo-indicator");
 
+        const styles = getComputedStyle(rootRef.current);
+        const inkColor = styles.getPropertyValue("--color-ink").trim() || "#EDEDED";
+        const accentColor = styles.getPropertyValue("--color-accent").trim() || "#00F0FF";
+
         // Initial states
         gsap.set(frame, {
           opacity: 1,
@@ -78,7 +82,7 @@ const Loading = ({
           rotation: -32,
           svgOrigin: "32 27.5",
         });
-        gsap.set([focusRing, focusCenter, reticleLines], { stroke: "#EDEDED" });
+        gsap.set([focusRing, focusCenter, reticleLines], { stroke: inkColor });
         gsap.set(chinLine, {
           opacity: 0.8,
           strokeDasharray: 100,
@@ -121,7 +125,7 @@ const Loading = ({
           .to(
             [focusRing, focusCenter, reticleLines],
             {
-              stroke: "#00F0FF",
+              stroke: accentColor,
               duration: 0.08,
               ease: "none",
             },
@@ -158,7 +162,7 @@ const Loading = ({
           // Settle back to crisp white with glowing cyan indicator
           .to(
             [focusRing, focusCenter, reticleLines],
-            { stroke: "#EDEDED", duration: 0.22, ease: "sine.out" },
+            { stroke: inkColor, duration: 0.22, ease: "sine.out" },
             "<"
           )
           .to(indicator, { scale: 1, duration: 0.18, ease: "sine.out" }, "<")
@@ -214,7 +218,7 @@ const Loading = ({
 
   if (!visible) return null;
 
-  const wrapperClasses = fullScreen ? "fixed inset-0 z-50 bg-black" : "relative w-full py-12";
+  const wrapperClasses = fullScreen ? "fixed inset-0 z-50 bg-bg" : "relative w-full py-12";
 
   return (
     <div
@@ -230,7 +234,7 @@ const Loading = ({
       <div className="relative flex items-center justify-center">
         <div
           className="loading-glow pointer-events-none absolute h-24 w-24 rounded-full blur-2xl"
-          style={{ backgroundColor: "#00f0ff", opacity: 0.05 }}
+          style={{ backgroundColor: "var(--color-accent)", opacity: 0.05 }}
         />
 
         <svg
@@ -258,7 +262,7 @@ const Loading = ({
             height="46"
             rx="8"
             pathLength="100"
-            stroke="#EDEDED"
+            stroke="var(--color-ink)"
             strokeWidth="2.6"
           />
           <rect
@@ -268,7 +272,7 @@ const Loading = ({
             width="32"
             height="27"
             rx="4"
-            stroke="#EDEDED"
+            stroke="var(--color-ink)"
             strokeWidth="2"
           />
 
@@ -280,7 +284,7 @@ const Loading = ({
               y="14"
               width="32"
               height="27"
-              fill="#00F0FF"
+              fill="var(--color-accent)"
               opacity="0"
             />
           </g>
@@ -292,7 +296,7 @@ const Loading = ({
               cx="32"
               cy="27.5"
               r="7.5"
-              stroke="#EDEDED"
+              stroke="var(--color-ink)"
               strokeWidth="2"
             />
             <circle
@@ -300,7 +304,7 @@ const Loading = ({
               cx="32"
               cy="27.5"
               r="2.5"
-              stroke="#EDEDED"
+              stroke="var(--color-ink)"
               strokeWidth="1.8"
               fill="none"
             />
@@ -310,7 +314,7 @@ const Loading = ({
               y1="18"
               x2="32"
               y2="21.5"
-              stroke="#EDEDED"
+              stroke="var(--color-ink)"
               strokeWidth="2"
             />
             <line
@@ -319,7 +323,7 @@ const Loading = ({
               y1="33.5"
               x2="32"
               y2="37"
-              stroke="#EDEDED"
+              stroke="var(--color-ink)"
               strokeWidth="2"
             />
             <line
@@ -328,7 +332,7 @@ const Loading = ({
               y1="27.5"
               x2="26"
               y2="27.5"
-              stroke="#EDEDED"
+              stroke="var(--color-ink)"
               strokeWidth="2"
             />
             <line
@@ -337,7 +341,7 @@ const Loading = ({
               y1="27.5"
               x2="41.5"
               y2="27.5"
-              stroke="#EDEDED"
+              stroke="var(--color-ink)"
               strokeWidth="2"
             />
           </g>
@@ -349,16 +353,16 @@ const Loading = ({
             x2="36"
             y2="47.5"
             pathLength="100"
-            stroke="#EDEDED"
+            stroke="var(--color-ink)"
             strokeWidth="2.2"
             opacity="0.8"
           />
-          <circle className="loading-logo-indicator" cx="43.5" cy="47.5" r="2.2" fill="#00F0FF" />
+          <circle className="loading-logo-indicator" cx="43.5" cy="47.5" r="2.2" fill="var(--color-accent)" />
         </svg>
       </div>
 
       {label && (
-        <p className="font-mono text-xs tracking-[0.22em] text-neutral-400 uppercase">{label}</p>
+        <p className="font-mono text-xs tracking-[0.22em] text-muted uppercase">{label}</p>
       )}
     </div>
   );

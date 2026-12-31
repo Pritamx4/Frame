@@ -213,7 +213,7 @@ const UserProfile = () => {
     >
       <nav
         aria-label="Profile navigation"
-        className="sticky top-0 z-30 flex w-full items-center justify-between border-b border-white/10 bg-bg/95 px-5 py-3 text-ink backdrop-blur-sm sm:px-8 lg:px-14"
+        className="sticky top-0 z-30 flex w-full items-center justify-between border-b border-line bg-bg/95 px-5 py-3 text-ink backdrop-blur-sm sm:px-8 lg:px-14"
       >
         <span className="text-lg font-semibold">Profile</span>
         {isOwnProfile && (
@@ -227,7 +227,7 @@ const UserProfile = () => {
                   },
                 })
               }
-              className="flex h-11 w-11 items-center justify-center rounded-xl text-ink/80 transition-colors hover:bg-white/10 hover:text-white md:hidden"
+              className="flex h-11 w-11 items-center justify-center rounded-xl text-muted transition-colors hover:bg-surface-2 hover:text-ink md:hidden"
               title="Create post"
               aria-label="Create post"
             >
@@ -245,7 +245,7 @@ const UserProfile = () => {
               }}
               aria-expanded={isSettingsOpen}
               aria-controls="settings-drawer"
-              className="flex h-11 w-11 items-center justify-center rounded-xl text-ink/80 transition-colors hover:bg-white/10 hover:text-white"
+              className="flex h-11 w-11 items-center justify-center rounded-xl text-muted transition-colors hover:bg-surface-2 hover:text-ink"
               title={isSettingsOpen ? "Close settings" : "Settings"}
               aria-label={isSettingsOpen ? "Close settings" : "Settings"}
             >

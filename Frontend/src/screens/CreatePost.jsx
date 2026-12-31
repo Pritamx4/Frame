@@ -16,6 +16,13 @@ const CreatePost = () => {
   const [fileName, setFileName] = useState("");
   const [authChecked, setAuthChecked] = useState(false);
 
+  useEffect(() => {
+    if (!error) return;
+
+    const timer = setTimeout(() => setError(""), 5000);
+    return () => clearTimeout(timer);
+  }, [error]);
+
   const goBack = () => {
     const from = location.state?.from;
     if (from && from !== "/create" && !from.startsWith("/auth")) {
@@ -151,7 +158,7 @@ const CreatePost = () => {
             >
               <MessageSquare size={12} strokeWidth={2} aria-hidden="true" />
               Caption
-              <span className="font-normal text-[#2E2E2E]">— optional</span>
+              <span className="font-normal text-faint">— optional</span>
             </label>
             <textarea
               id="caption"
@@ -176,7 +183,7 @@ const CreatePost = () => {
             <button
               type="submit"
               disabled={loading}
-              className="flex flex-2 items-center justify-center gap-2 rounded-[10px] border-none bg-ink px-4 py-[11px] text-[13px] font-semibold text-bg transition-colors duration-150 hover:bg-white disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-ink"
+              className="flex flex-2 items-center justify-center gap-2 rounded-[10px] border-none bg-ink px-4 py-[11px] text-[13px] font-semibold text-bg transition-colors duration-150 hover:bg-ink/85 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-ink"
             >
               {loading ? (
                 "Publishing…"

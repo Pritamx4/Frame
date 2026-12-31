@@ -7,7 +7,7 @@ const LineIcon = ({ children }) => (
     height="100%"
     viewBox="0 0 24 24"
     fill="none"
-    stroke="#EDEDED"
+    stroke="var(--color-ink)"
     strokeWidth="1.2"
     strokeLinecap="round"
     strokeLinejoin="round"
@@ -54,12 +54,12 @@ const ICON_POOL = [
         <rect width="18" height="18" x="3" y="3" />
         <line x1="7" y1="3" x2="7" y2="21" />
         <line x1="17" y1="3" x2="17" y2="21" />
-        <circle cx="5" cy="6" r="0.8" fill="#EDEDED" />
-        <circle cx="5" cy="12" r="0.8" fill="#EDEDED" />
-        <circle cx="5" cy="18" r="0.8" fill="#EDEDED" />
-        <circle cx="19" cy="6" r="0.8" fill="#EDEDED" />
-        <circle cx="19" cy="12" r="0.8" fill="#EDEDED" />
-        <circle cx="19" cy="18" r="0.8" fill="#EDEDED" />
+        <circle cx="5" cy="6" r="0.8" fill="var(--color-ink)" />
+        <circle cx="5" cy="12" r="0.8" fill="var(--color-ink)" />
+        <circle cx="5" cy="18" r="0.8" fill="var(--color-ink)" />
+        <circle cx="19" cy="6" r="0.8" fill="var(--color-ink)" />
+        <circle cx="19" cy="12" r="0.8" fill="var(--color-ink)" />
+        <circle cx="19" cy="18" r="0.8" fill="var(--color-ink)" />
       </LineIcon>
     ),
   },
@@ -250,7 +250,7 @@ const createScatteredLayout = (width, height, iconCount) => {
 };
 
 const ACTION_CLASS =
-  "mt-3 inline-flex h-8 items-center justify-center border border-line-strong bg-ink px-4 font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-bg transition-colors hover:bg-white md:mt-5 md:h-9";
+  "mt-3 inline-flex h-8 items-center justify-center border border-line-strong bg-ink px-4 font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-bg transition-colors hover:bg-ink/85 md:mt-5 md:h-9";
 
 const EmptyStateCanvas = ({
   icon,

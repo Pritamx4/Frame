@@ -20,7 +20,7 @@ const ProfileHero = ({ user, profile, isOwnProfile, isEditing, onEdit, onShare }
         />
       </div>
 
-      <div className="relative order-1 aspect-1.75/1 min-h-52 overflow-hidden lg:rounded-3xl bg-surface ring-1 ring-white/10 sm:min-h-64 lg:order-2 lg:aspect-1.6/1 lg:max-h-112">
+      <div className="relative order-1 aspect-1.75/1 min-h-52 overflow-hidden lg:rounded-3xl bg-surface ring-1 ring-line sm:min-h-64 lg:order-2 lg:aspect-1.6/1 lg:max-h-112">
         {bannerUrl && (
           <img
             src={bannerUrl}
@@ -34,7 +34,7 @@ const ProfileHero = ({ user, profile, isOwnProfile, isEditing, onEdit, onShare }
         <div className="absolute right-4 top-4 flex gap-3 ">
           <button
             onClick={onShare}
-            className="h-11 w-11 hidden lg:flex items-center justify-center rounded-2xl bg-ink text-bg transition-colors hover:bg-white"
+            className="h-11 w-11 hidden lg:flex items-center justify-center rounded-2xl bg-ink text-bg transition-colors hover:bg-ink/85"
             title="Share profile"
             aria-label="Share profile"
           >
@@ -42,7 +42,7 @@ const ProfileHero = ({ user, profile, isOwnProfile, isEditing, onEdit, onShare }
           </button>
           <button
             onClick={onShare}
-            className="h-11 w-11 lg:hidden flex items-center justify-center rounded-2xl bg-transparent text-white transition-colors hover:bg-transparent"
+            className="h-11 w-11 lg:hidden flex items-center justify-center rounded-2xl bg-black/45 text-white backdrop-blur-sm transition-colors hover:bg-black/60"
             title="Share profile"
             aria-label="Share profile"
           >
@@ -54,7 +54,7 @@ const ProfileHero = ({ user, profile, isOwnProfile, isEditing, onEdit, onShare }
               <button
                 onClick={() => bannerInputRef.current?.click()}
                 disabled={isEditing}
-                className="h-11 w-11  hidden lg:flex items-center justify-center rounded-2xl bg-ink text-bg transition-colors hover:bg-white disabled:cursor-wait disabled:opacity-60"
+                className="h-11 w-11  hidden lg:flex items-center justify-center rounded-2xl bg-ink text-bg transition-colors hover:bg-ink/85 disabled:cursor-wait disabled:opacity-60"
                 title={isEditing ? "Updating banner" : "Edit banner"}
                 aria-label={isEditing ? "Updating banner" : "Edit banner"}
               >

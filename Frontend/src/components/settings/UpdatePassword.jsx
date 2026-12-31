@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import axios from "axios";
 import { getApiUrl } from "../../config/api";
 import { Eye, EyeClosed, AlertCircle, CheckCircle2, LogOut } from "lucide-react";
@@ -18,6 +18,22 @@ const UpdatePassword = () => {
     new: false,
     confirm: false,
   });
+
+  useEffect(() => {
+    if (!status.message) return;
+
+    const delay = status.type === "error" ? 5000 : 3500;
+    const timer = setTimeout(() => setStatus({ type: "", message: "" }), delay);
+    return () => clearTimeout(timer);
+  }, [status]);
+
+  useEffect(() => {
+    if (!sessionStatus.message) return;
+
+    const delay = sessionStatus.type === "error" ? 5000 : 3500;
+    const timer = setTimeout(() => setSessionStatus({ type: "", message: "" }), delay);
+    return () => clearTimeout(timer);
+  }, [sessionStatus]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -204,7 +220,7 @@ const UpdatePassword = () => {
             className={`flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs ${
               status.type === "error"
                 ? "border-red-500/30 border-l-2 border-l-red-500 bg-red-600/8 text-danger"
-                : "border-emerald-500/30 border-l-2 border-l-emerald-500 bg-emerald-600/8 text-emerald-300"
+                : "border-emerald-500/30 border-l-2 border-l-emerald-500 bg-emerald-600/8 text-success"
             }`}
           >
             {status.type === "error" ? (
@@ -218,7 +234,7 @@ const UpdatePassword = () => {
         <button
           type="submit"
           disabled={saving}
-          className="h-11 w-full rounded-2xl bg-ink px-6 text-sm font-semibold text-bg transition-colors hover:bg-white disabled:opacity-50 sm:w-fit sm:self-end"
+          className="h-11 w-full rounded-2xl bg-ink px-6 text-sm font-semibold text-bg transition-colors hover:bg-ink/85 disabled:opacity-50 sm:w-fit sm:self-end"
         >
           {saving ? "Saving…" : "Update Password"}
         </button>
@@ -239,7 +255,7 @@ const UpdatePassword = () => {
             className={`flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs ${
               sessionStatus.type === "error"
                 ? "border-red-500/30 border-l-2 border-l-red-500 bg-red-600/8 text-danger"
-                : "border-emerald-500/30 border-l-2 border-l-emerald-500 bg-emerald-600/8 text-emerald-300"
+                : "border-emerald-500/30 border-l-2 border-l-emerald-500 bg-emerald-600/8 text-success"
             }`}
           >
             {sessionStatus.type === "error" ? (

@@ -13,7 +13,7 @@ const AuthorAvatar = ({ author, name, initial, className = "h-7 w-7 text-[11px]"
         alt={label}
         referrerPolicy="no-referrer"
         onError={() => setFailedUrl(avatarUrl)}
-        className={`${className} shrink-0 rounded-full bg-surface-2 object-cover object-center ring-1 ring-white/10`}
+        className={`${className} shrink-0 rounded-full bg-surface-2 object-cover object-center ring-1 ring-line`}
       />
     );
   }

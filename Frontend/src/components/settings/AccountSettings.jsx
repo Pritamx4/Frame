@@ -23,6 +23,21 @@ const AccountSettings = () => {
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
 
+  useEffect(() => {
+    if (!status.message) return;
+
+    const delay = status.type === "error" ? 5000 : 3500;
+    const timer = setTimeout(() => setStatus({ type: "", message: "" }), delay);
+    return () => clearTimeout(timer);
+  }, [status]);
+
+  useEffect(() => {
+    if (!deleteError) return;
+
+    const timer = setTimeout(() => setDeleteError(""), 5000);
+    return () => clearTimeout(timer);
+  }, [deleteError]);
+
   const inputClass =
     "w-full rounded-xl border border-line-2 bg-surface px-3.5 py-2.5 text-sm text-ink outline-none transition-colors placeholder:text-subtle focus:border-line-strong";
   const labelClass = "mb-1.5 block text-xs font-medium text-muted";
@@ -211,7 +226,7 @@ const AccountSettings = () => {
             className={`flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs ${
               status.type === "error"
                 ? "border-red-500/30 border-l-2 border-l-red-500 bg-red-600/8 text-danger"
-                : "border-emerald-500/30 border-l-2 border-l-emerald-500 bg-emerald-600/8 text-emerald-300"
+                : "border-emerald-500/30 border-l-2 border-l-emerald-500 bg-emerald-600/8 text-success"
             }`}
           >
             {status.type === "error" ? (
@@ -226,7 +241,7 @@ const AccountSettings = () => {
         <button
           type="submit"
           disabled={saving}
-          className="h-11 w-full rounded-2xl bg-ink px-6 text-sm font-semibold text-bg transition-colors hover:bg-white disabled:opacity-50 sm:w-fit sm:self-end"
+          className="h-11 w-full rounded-2xl bg-ink px-6 text-sm font-semibold text-bg transition-colors hover:bg-ink/85 disabled:opacity-50 sm:w-fit sm:self-end"
         >
           {saving ? "Saving…" : "Save Changes"}
         </button>

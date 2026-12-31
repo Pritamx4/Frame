@@ -19,10 +19,10 @@ const ProfileDetails = ({ user, profile, isOwnProfile, onEditProfile }) => {
             alt={displayName}
             referrerPolicy="no-referrer"
             onError={() => setFailedAvatarUrl(profile.avatar)}
-            className="h-16 w-16 shrink-0 rounded-full bg-surface-2 object-cover object-center ring-1 ring-white/10 sm:h-20 sm:w-20 lg:h-24 lg:w-24"
+            className="h-16 w-16 shrink-0 rounded-full bg-surface-2 object-cover object-center ring-1 ring-line sm:h-20 sm:w-20 lg:h-24 lg:w-24"
           />
         ) : (
-          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-surface-2 text-lg font-semibold uppercase text-ink ring-1 ring-white/10 sm:h-20 sm:w-20 sm:text-xl lg:h-24 lg:w-24 lg:text-2xl">
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-surface-2 text-lg font-semibold uppercase text-ink ring-1 ring-line sm:h-20 sm:w-20 sm:text-xl lg:h-24 lg:w-24 lg:text-2xl">
             {displayName.slice(0, 2)}
           </div>
         )}
@@ -81,7 +81,7 @@ const ProfileDetails = ({ user, profile, isOwnProfile, onEditProfile }) => {
                   alert("Follow clicked");
                 }
           }
-          className="flex h-11 min-w-28 shrink-0 items-center justify-center gap-2 rounded-2xl bg-ink px-5 text-sm font-semibold text-bg transition-colors hover:bg-white"
+          className="flex h-11 min-w-28 shrink-0 items-center justify-center gap-2 rounded-2xl bg-ink px-5 text-sm font-semibold text-bg transition-colors hover:bg-ink/85"
         >
           {isOwnProfile ? (
             <PencilLineIcon size={18} aria-hidden="true" />

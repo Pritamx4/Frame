@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import CaptionEditor from "./CaptionEditor";
 import PostOwnerMenu from "./PostOwnerMenu";
 import PostLightbox from "./PostLightbox";
@@ -46,7 +47,7 @@ const PostCard = ({
         onClick={() => setIsPreviewOpen(true)}
         className="group relative mb-2 break-inside-avoid cursor-pointer sm:mb-3"
       >
-        <div className="relative overflow-hidden rounded-xl bg-surface ring-1 ring-white/10 sm:rounded-2xl">
+        <div className="relative overflow-hidden rounded-xl bg-surface ring-1 ring-line sm:rounded-2xl">
           <img
             src={post.image}
             alt={post.caption || "User post"}
@@ -62,7 +63,7 @@ const PostCard = ({
 
           {post.caption && updatePostId !== post._id && (
             <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-black/80 via-black/30 to-transparent p-3 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-              <p className="line-clamp-2 text-xs font-medium text-ink">{post.caption}</p>
+              <p className="line-clamp-2 text-xs font-medium text-white">{post.caption}</p>
             </div>
           )}
 
@@ -109,38 +110,35 @@ const PostCard = ({
         loading="lazy"
       />
 
-      <div className="pointer-events-none absolute top-2 left-2 z-10 flex items-center gap-[5px] border border-white/10 bg-bg/72 px-2 py-[3px] backdrop-blur-[6px]">
+      {/* Top-left creator link (hover only on desktop, pure photo by default) */}
+      <Link
+        to={`/${encodeURIComponent(getAuthorName(post.author))}`}
+        onClick={(e) => e.stopPropagation()}
+        className="absolute top-2.5 left-2.5 z-10 hidden items-center gap-1.5 rounded-full bg-black/55 py-1 pr-2.5 pl-1 text-white no-underline opacity-0 backdrop-blur-md transition-opacity duration-200 hover:bg-black/75 md:flex md:group-hover:opacity-100"
+      >
         <AuthorAvatar
           author={post.author}
           name={getAuthorName(post.author)}
           initial={getAuthorInitial(post.author)}
-          className="h-3.5 w-3.5 text-[8px]"
+          className="h-5 w-5 text-[9px]"
         />
-        <span className="font-mono text-[9px] tracking-[0.04em] text-[#D4D4D4]">
-          @{getAuthorName(post.author)}
+        <span className="font-mono text-[10px] font-normal tracking-[0.03em] text-white/90">
+          {getAuthorName(post.author)}
         </span>
-      </div>
+      </Link>
 
-      {/* Caption & details overlay (hover) */}
-      {updatePostId !== post._id && (
+      {/* Caption overlay (hover only) */}
+      {post.caption && updatePostId !== post._id && (
         <div
-          className="pointer-events-none absolute inset-0 flex flex-col justify-end p-3.5 opacity-0 transition-opacity duration-200 group-hover:opacity-100"
+          className="pointer-events-none absolute inset-x-0 bottom-0 p-3.5 opacity-0 transition-opacity duration-200 group-hover:opacity-100"
           style={{
             background:
-              "linear-gradient(to top, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.2) 55%, transparent 100%)",
+              "linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.2) 60%, transparent 100%)",
           }}
         >
-          {post.caption && (
-            <p className="mb-1 line-clamp-2 text-xs leading-[1.4] font-medium text-ink">
-              {post.caption}
-            </p>
-          )}
-          <div className="mt-0.5 flex items-center gap-1.5">
-            <span className="font-mono text-[9px] text-muted">Captured by</span>
-            <span className="font-mono text-[10px] font-semibold text-ink">
-              @{getAuthorName(post.author)}
-            </span>
-          </div>
+          <p className="line-clamp-2 text-xs leading-[1.4] font-medium text-white">
+            {post.caption}
+          </p>
         </div>
       )}
 
