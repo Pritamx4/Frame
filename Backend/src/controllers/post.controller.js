@@ -2,6 +2,8 @@ import postModel from "../models/post.model.js";
 import profileModel from "../models/profile.model.js";
 import { uploadFile, deleteFile } from "../services/storage.service.js";
 import mongoose from "mongoose";
+import { canViewUserContent, getPrivateUserIds } from "./privacy.controller.js";
+import { buildPagination, parsePagination } from "../utils/pagination.js";
 
 // Attach author avatar & nickname from the profile collection in a single query.
 async function attachAuthorProfiles(posts) {
@@ -17,7 +19,7 @@ async function attachAuthorProfiles(posts) {
     authorIds.length > 0
       ? await profileModel
           .find({ user: { $in: authorIds } })
-          .select("user avatar nickname")
+          .select("user avatar nickname allowDownloads isPrivate")
           .lean()
       : [];
 
@@ -31,6 +33,8 @@ async function attachAuthorProfiles(posts) {
         ...obj.author,
         avatar: profile?.avatar || "",
         nickname: profile?.nickname || "",
+        allowDownloads: profile?.allowDownloads ?? true,
+        isPrivate: profile?.isPrivate ?? false,
       };
     }
     return obj;
@@ -103,47 +107,30 @@ async function createPost(req, res) {
 // Get all posts with pagination
 async function getAllPosts(req, res) {
   try {
-    const page = req.query.page === undefined ? 1 : Number(req.query.page);
-    const limit = req.query.limit === undefined ? 10 : Number(req.query.limit);
-
-    if (
-      !Number.isInteger(page) ||
-      page < 1 ||
-      !Number.isInteger(limit) ||
-      limit < 1 ||
-      limit > 50
-    ) {
-      return res.status(400).json({
-        message: "Page must be a positive integer and limit must be between 1 and 50.",
-      });
+    const { page, limit, skip, error: paginationError } = parsePagination(req.query);
+    if (paginationError) {
+      return res.status(400).json({ message: paginationError });
     }
 
-    const skip = (page - 1) * limit;
+    const privateUserIds = await getPrivateUserIds();
+    const filter = privateUserIds.length > 0 ? { author: { $nin: privateUserIds } } : {};
 
     const [posts, totalPosts] = await Promise.all([
       postModel
-        .find()
+        .find(filter)
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
         .populate("author", "username"),
 
-      postModel.countDocuments(),
+      postModel.countDocuments(filter),
     ]);
 
-    const totalPages = Math.ceil(totalPosts / limit);
     const enrichedPosts = await attachAuthorProfiles(posts);
 
     return res.status(200).json({
       posts: enrichedPosts,
-      pagination: {
-        currentPage: page,
-        totalPages,
-        totalPosts,
-        limit,
-        hasNextPage: page * limit < totalPosts,
-        hasPrevPage: page > 1 && page <= totalPages,
-      },
+      pagination: buildPagination(page, limit, totalPosts),
     });
   } catch (error) {
     console.error("Error fetching posts:", error);
@@ -174,6 +161,12 @@ async function getPostById(req, res) {
     }
 
     const [enrichedPost] = await attachAuthorProfiles([post]);
+
+    if (!canViewUserContent(req.userId, enrichedPost.author?._id, enrichedPost.author?.isPrivate)) {
+      return res.status(403).json({
+        message: "This post is private.",
+      });
+    }
 
     return res.status(200).json({
       post: enrichedPost,

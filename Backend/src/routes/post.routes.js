@@ -26,7 +26,7 @@ router.post(
 
 router.get("/", postController.getAllPosts);
 
-router.get("/:postId", postController.getPostById);
+router.get("/:postId", authMiddleware.optionalJWT, postController.getPostById);
 router.patch("/:postId", authMiddleware.verifyJWT, postController.updatePost);
 router.delete("/:postId", authMiddleware.verifyJWT, postController.deletePost);
 

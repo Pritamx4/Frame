@@ -19,6 +19,7 @@ const PostDetail = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [isNotFound, setIsNotFound] = useState(false);
+  const [isPrivatePost, setIsPrivatePost] = useState(false);
   const [requestId, setRequestId] = useState(0);
   const [downloading, setDownloading] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -30,6 +31,7 @@ const PostDetail = () => {
       setLoading(true);
       setError("");
       setIsNotFound(false);
+      setIsPrivatePost(false);
 
       try {
         const { data } = await axios.get(getApiUrl(`/api/posts/${encodeURIComponent(postId)}`));
@@ -37,11 +39,14 @@ const PostDetail = () => {
       } catch (err) {
         if (!isMounted) return;
         const status = err.response?.status;
+        setIsPrivatePost(status === 403);
         setIsNotFound(status === 404 || status === 400);
         setError(
-          status === 404 || status === 400
-            ? "This post could not be found."
-            : "Failed to load post."
+          status === 403
+            ? "Only the creator can view this post right now."
+            : status === 404 || status === 400
+              ? "This post could not be found."
+              : "Failed to load post."
         );
       } finally {
         if (isMounted) setLoading(false);
@@ -113,11 +118,23 @@ const PostDetail = () => {
         <EmptyStateCanvas
           fullBleed
           className="min-h-0"
-          eyebrow={isNotFound ? "404 · POST NOT FOUND" : "SIGNAL LOST"}
-          title={isNotFound ? "Post not found" : "Post unavailable"}
+          eyebrow={
+            isPrivatePost
+              ? "PRIVATE POST"
+              : isNotFound
+                ? "404 · POST NOT FOUND"
+                : "SIGNAL LOST"
+          }
+          title={
+            isPrivatePost
+              ? "This post is private"
+              : isNotFound
+                ? "Post not found"
+                : "Post unavailable"
+          }
           description={error || "Check your connection and try again."}
           action={
-            isNotFound
+            isPrivatePost || isNotFound
               ? { label: "BACK TO FEED", to: "/feed" }
               : { label: "RETRY", onClick: () => setRequestId((id) => id + 1) }
           }
@@ -169,16 +186,18 @@ const PostDetail = () => {
         </div>
 
         <div className="flex shrink-0 items-center gap-1">
-          <button
-            type="button"
-            onClick={handleDownload}
-            disabled={downloading}
-            aria-label="Download image"
-            title="Download image"
-            className={iconBtnClass}
-          >
-            <Download size={19} aria-hidden="true" />
-          </button>
+          {post.author?.allowDownloads !== false && (
+            <button
+              type="button"
+              onClick={handleDownload}
+              disabled={downloading}
+              aria-label="Download image"
+              title="Download image"
+              className={iconBtnClass}
+            >
+              <Download size={19} aria-hidden="true" />
+            </button>
+          )}
 
           <button
             type="button"

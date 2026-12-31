@@ -3,6 +3,8 @@ import userModel from "../models/user.model.js";
 import { uploadFile, deleteFile } from "../services/storage.service.js";
 import postModel from "../models/post.model.js";
 import { DEFAULT_AVATAR, DEFAULT_BANNER } from "../constants/defaultImages.js";
+import { canViewUserContent } from "./privacy.controller.js";
+import { buildPagination, parsePagination } from "../utils/pagination.js";
 
 const IMAGE_EXTENSIONS = {
   "image/jpeg": "jpg",
@@ -10,15 +12,20 @@ const IMAGE_EXTENSIONS = {
   "image/webp": "webp",
 };
 
-function formatProfile(profile, postsCount) {
+function formatProfile(profile, postsCount, { isPublic = false } = {}) {
+  const showLocation = profile.showLocation ?? true;
+
   return {
     nickname: profile.nickname,
     bio: profile.bio,
     avatar: profile.avatar,
     banner: profile.banner,
-    location: profile.location,
+    location: isPublic && !showLocation ? "" : profile.location,
     skills: profile.skills,
     postsCount,
+    isPrivate: profile.isPrivate ?? false,
+    allowDownloads: profile.allowDownloads ?? true,
+    showLocation,
   };
 }
 
@@ -260,8 +267,7 @@ function updateProfileImage(field) {
 function removeProfileImage(field) {
   const resourceName = field[0].toUpperCase() + field.slice(1);
   const fileIdField = `${field}FileId`;
-  const defaultImage =
-    field === "avatar" ? DEFAULT_AVATAR : DEFAULT_BANNER;
+  const defaultImage = field === "avatar" ? DEFAULT_AVATAR : DEFAULT_BANNER;
 
   return async (req, res) => {
     try {
@@ -326,7 +332,7 @@ async function getPublicProfile(req, res) {
     return res.status(200).json({
       message: "Profile fetched successfully.",
       user: user.username,
-      profile: formatProfile(profile, postsCount),
+      profile: formatProfile(profile, postsCount, { isPublic: true }),
     });
   } catch (error) {
     console.error("Get Public Profile Error:", error);
@@ -355,39 +361,32 @@ async function fetchPostsByAuthor(authorId, { limit, skip }) {
 
 async function getMyPosts(req, res) {
   try {
-    const page = req.query.page === undefined ? 1 : Number(req.query.page);
-    const limit = req.query.limit === undefined ? 10 : Number(req.query.limit);
-
-    if (
-      !Number.isInteger(page) ||
-      page < 1 ||
-      !Number.isInteger(limit) ||
-      limit < 1 ||
-      limit > 50
-    ) {
-      return res.status(400).json({
-        message: "Page must be a positive integer and limit must be between 1 and 50.",
-      });
+    const { page, limit, skip, error: paginationError } = parsePagination(req.query);
+    if (paginationError) {
+      return res.status(400).json({ message: paginationError });
     }
 
-    const skip = (page - 1) * limit;
-    const { totalPosts, posts } = await fetchPostsByAuthor(req.userId, {
-      limit,
-      skip,
-    });
-    const totalPages = Math.ceil(totalPosts / limit);
+    const [{ totalPosts, posts }, myProfile] = await Promise.all([
+      fetchPostsByAuthor(req.userId, {
+        limit,
+        skip,
+      }),
+      profileModel.findOne({ user: req.userId }).select("allowDownloads avatar nickname").lean(),
+    ]);
+    const enrichedPosts = posts.map((post) => ({
+      ...post,
+      author: {
+        ...post.author,
+        avatar: myProfile?.avatar || "",
+        nickname: myProfile?.nickname || "",
+        allowDownloads: myProfile?.allowDownloads ?? true,
+      },
+    }));
 
     return res.status(200).json({
       message: "User posts fetched successfully.",
-      pagination: {
-        currentPage: page,
-        totalPages,
-        totalPosts,
-        limit,
-        hasNextPage: page * limit < totalPosts,
-        hasPrevPage: page > 1 && page <= totalPages,
-      },
-      posts,
+      pagination: buildPagination(page, limit, totalPosts),
+      posts: enrichedPosts,
     });
   } catch (error) {
     console.error("Get My Posts Error:", error);
@@ -399,19 +398,9 @@ async function getMyPosts(req, res) {
 
 async function getUserPosts(req, res) {
   try {
-    const page = req.query.page === undefined ? 1 : Number(req.query.page);
-    const limit = req.query.limit === undefined ? 10 : Number(req.query.limit);
-
-    if (
-      !Number.isInteger(page) ||
-      page < 1 ||
-      !Number.isInteger(limit) ||
-      limit < 1 ||
-      limit > 50
-    ) {
-      return res.status(400).json({
-        message: "Page must be a positive integer and limit must be between 1 and 50.",
-      });
+    const { page, limit, skip, error: paginationError } = parsePagination(req.query);
+    if (paginationError) {
+      return res.status(400).json({ message: paginationError });
     }
 
     const username = req.params.username.trim().toLowerCase();
@@ -422,24 +411,38 @@ async function getUserPosts(req, res) {
       });
     }
 
-    const skip = (page - 1) * limit;
+    const targetProfile = await profileModel
+      .findOne({ user: user._id })
+      .select("isPrivate allowDownloads avatar nickname")
+      .lean();
+
+    if (!canViewUserContent(req.userId, user._id, targetProfile?.isPrivate)) {
+      return res.status(200).json({
+        message: "This account is private.",
+        isPrivate: true,
+        pagination: buildPagination(page, limit, 0),
+        posts: [],
+      });
+    }
+
     const { totalPosts, posts } = await fetchPostsByAuthor(user._id, {
       limit,
       skip,
     });
-    const totalPages = Math.ceil(totalPosts / limit);
+    const enrichedPosts = posts.map((post) => ({
+      ...post,
+      author: {
+        ...post.author,
+        avatar: targetProfile?.avatar || "",
+        nickname: targetProfile?.nickname || "",
+        allowDownloads: targetProfile?.allowDownloads ?? true,
+      },
+    }));
 
     return res.status(200).json({
       message: "User posts fetched successfully.",
-      pagination: {
-        currentPage: page,
-        totalPages,
-        totalPosts,
-        limit,
-        hasNextPage: page * limit < totalPosts,
-        hasPrevPage: page > 1 && page <= totalPages,
-      },
-      posts,
+      pagination: buildPagination(page, limit, totalPosts),
+      posts: enrichedPosts,
     });
   } catch (error) {
     console.error("Error while fetching posts:", error);
