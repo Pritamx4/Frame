@@ -4,6 +4,7 @@ import CreatePost from "./screens/CreatePost";
 import Feed from "./screens/Feed";
 import Auth from "./screens/Auth";
 import UserProfile from "./screens/UserProfile";
+import PostDetail from "./screens/PostDetail";
 import NotFound from "./screens/NotFound";
 import Settings from "./screens/Settings";
 import EditProfile from "./components/settings/EditProfile";
@@ -32,6 +33,7 @@ const AppLayout = () => {
           <Route path="/" element={<Feed />} />
           <Route path="/feed" element={<Feed />} />
           <Route path="/create" element={<CreatePost />} />
+          <Route path="/post/:postId" element={<PostDetail />} />
           <Route path="/auth" element={<Auth />} />
           <Route path="/profile" element={<UserProfile />} />
           <Route path="/profile/:username" element={<LegacyProfileRedirect />} />

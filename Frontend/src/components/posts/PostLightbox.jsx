@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, Download, ExternalLink, Share2, X } from "lucide-react";
+import { Check, Download, Share2, X } from "lucide-react";
 
 const PostLightbox = ({ post, isOpen, onClose, authorName }) => {
   const [downloading, setDownloading] = useState(false);
@@ -56,16 +56,18 @@ const PostLightbox = ({ post, isOpen, onClose, authorName }) => {
     }
   };
 
+  const shareUrl = `${window.location.origin}/post/${post._id}`;
+
   const handleShare = async (event) => {
     event.stopPropagation();
     try {
       if (navigator.share) {
         await navigator.share({
           title: post.caption || "Photo on Frame",
-          url: post.image,
+          url: shareUrl,
         });
       } else {
-        await navigator.clipboard.writeText(post.image);
+        await navigator.clipboard.writeText(shareUrl);
         setCopied(true);
         setTimeout(() => setCopied(false), 1800);
       }
@@ -116,17 +118,6 @@ const PostLightbox = ({ post, isOpen, onClose, authorName }) => {
             <Share2 size={18} aria-hidden="true" />
           )}
         </button>
-
-        <a
-          href={post.image}
-          target="_blank"
-          rel="noopener noreferrer"
-          title="Open original"
-          aria-label="Open original image"
-          className={btnClass}
-        >
-          <ExternalLink size={17} aria-hidden="true" />
-        </a>
 
         <button
           type="button"
