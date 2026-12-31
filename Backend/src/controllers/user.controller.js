@@ -6,7 +6,7 @@ import { deleteFile } from "../services/storage.service.js";
 import sessionModel from "../models/session.model.js";
 import bcrypt from "bcrypt";
 import { clearAuthCookies, revokeOtherSessions } from "./auth.controller.js";
-import { RESERVED_USERNAMES } from "../constants/reservedUsernames.js";
+import { validateUsername } from "../utils/validateUsername.js";
 
 // ========================================
 // UPDATE USER PROFILE
@@ -38,41 +38,10 @@ async function updateUserAccount(req, res) {
 
     // Validate username
     if (username !== undefined) {
-      if (typeof username !== "string") {
+      const usernameCheck = validateUsername(username);
+      if (!usernameCheck.valid) {
         return res.status(400).json({
-          message: "Username must be a string.",
-        });
-      }
-
-      const trimmedUsername = username.trim();
-
-      if (trimmedUsername.length < 3 || trimmedUsername.length > 20) {
-        return res.status(400).json({
-          message: "Username must be between 3 and 20 characters.",
-        });
-      }
-
-      if (/[A-Z]/.test(trimmedUsername)) {
-        return res.status(400).json({
-          message: "Uppercase letters are not allowed in username.",
-        });
-      }
-
-      if (/^[._]/.test(trimmedUsername)) {
-        return res.status(400).json({
-          message: "Username cannot start with a dot (.) or underscore (_).",
-        });
-      }
-
-      if (/[^a-z0-9._]/.test(trimmedUsername)) {
-        return res.status(400).json({
-          message: "Only lowercase letters, numbers, dots (.), and underscores (_) are allowed.",
-        });
-      }
-
-      if (RESERVED_USERNAMES.has(trimmedUsername)) {
-        return res.status(400).json({
-          message: "This username is reserved. Please choose another.",
+          message: usernameCheck.error,
         });
       }
     }
