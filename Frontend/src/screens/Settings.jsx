@@ -57,8 +57,12 @@ const Settings = () => {
   const activeItem = SettingsGroup.flatMap((group) => group.items).find(
     (item) => item.to === pathname
   );
-  const handleBack = () => {
-    window.history.state?.idx > 0 ? navigate(-1) : navigate(isIndex ? "/profile" : "/settings");
+  const handleBackToProfile = () => {
+    navigate("/profile");
+  };
+
+  const handleBackToMenu = () => {
+    navigate("/settings");
   };
 
   const handleLogout = async () => {
@@ -78,25 +82,36 @@ const Settings = () => {
 
   if (!authChecked) return <Loading />;
 
+  const backBtnClass =
+    "group flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-muted transition-all duration-150 hover:border-line-2 hover:bg-surface-2 hover:text-ink active:scale-95";
+
   return (
     <div className="flex min-h-full w-full flex-col bg-bg text-ink md:h-dvh md:min-h-0 md:flex-row md:overflow-hidden">
       <aside
         className={`md:flex md:w-72 md:shrink-0 md:flex-col md:border-r md:border-line md:p-6 ${
-          isIndex ? "flex w-full flex-col px-5 pt-4 pb-8" : "hidden"
+          isIndex ? "flex w-full flex-col px-5 pt-3.5 pb-8" : "hidden"
         }`}
       >
-        <button
-          type="button"
-          onClick={handleBack}
-          className="mb-5 flex w-fit items-center gap-1.5 rounded-xl px-2 py-2 text-base text-muted transition-colors hover:bg-surface-2 hover:text-ink md:mb-4 md:py-1.5 md:text-sm"
-        >
-          <ChevronLeft size={20} className="md:h-4 md:w-4" aria-hidden="true" />
-          <span>Back</span>
-        </button>
+        <div className="mb-6 flex items-center gap-3 md:mb-8">
+          <button
+            type="button"
+            onClick={handleBackToProfile}
+            aria-label="Back to profile"
+            title="Back to profile"
+            className={backBtnClass}
+          >
+            <ChevronLeft
+              size={18}
+              strokeWidth={2}
+              className="transition-transform duration-150 group-hover:-translate-x-0.5"
+              aria-hidden="true"
+            />
+          </button>
 
-        <h2 className="mb-6 px-1 text-2xl font-bold tracking-tight md:mb-6 md:px-2.5 md:text-xl md:font-semibold">
-          Settings
-        </h2>
+          <h2 className="font-display text-xl font-semibold leading-none tracking-tight text-ink">
+            Settings
+          </h2>
+        </div>
 
         <nav className="flex flex-col gap-6 md:gap-7">
           {SettingsGroup.map((group) => (
@@ -145,18 +160,25 @@ const Settings = () => {
         className={
           isIndex
             ? "hidden"
-            : "sticky top-0 z-20 flex items-center gap-3 border-b border-line bg-bg/95 px-4 py-3 backdrop-blur-sm md:hidden"
+            : "sticky top-0 z-20 flex items-center gap-3 border-b border-line bg-bg/95 px-5 py-3.5 backdrop-blur-sm md:hidden"
         }
       >
         <button
           type="button"
-          onClick={handleBack}
-          aria-label="Go back"
-          className="flex h-10 w-10 items-center justify-center rounded-xl text-ink/80 transition-colors hover:bg-surface-2 hover:text-ink"
+          onClick={handleBackToMenu}
+          aria-label="Back to settings"
+          className={backBtnClass}
         >
-          <ChevronLeft size={22} aria-hidden="true" />
+          <ChevronLeft
+            size={18}
+            strokeWidth={2}
+            className="transition-transform duration-150 group-hover:-translate-x-0.5"
+            aria-hidden="true"
+          />
         </button>
-        <span className="text-lg font-semibold">{activeItem?.label || "Settings"}</span>
+        <span className="truncate font-display text-xl font-semibold leading-none tracking-tight text-ink">
+          {activeItem?.label || "Settings"}
+        </span>
       </header>
 
       <main className={`flex-1 p-5 sm:p-8 md:min-h-0 md:overflow-y-auto lg:p-12 ${isIndex ? "hidden md:block" : "block"}`}>

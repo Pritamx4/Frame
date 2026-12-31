@@ -5,9 +5,9 @@ const VALID_THEMES = new Set(["dark", "light", "system"]);
 export const getStoredTheme = () => {
   try {
     const saved = localStorage.getItem(THEME_STORAGE_KEY);
-    return VALID_THEMES.has(saved) ? saved : "dark";
+    return VALID_THEMES.has(saved) ? saved : "system";
   } catch {
-    return "dark";
+    return "system";
   }
 };
 
@@ -16,11 +16,11 @@ export const resolveTheme = (theme) => {
     if (typeof window === "undefined" || !window.matchMedia) return "dark";
     return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
   }
-  return VALID_THEMES.has(theme) ? theme : "dark";
+  return VALID_THEMES.has(theme) ? theme : "system";
 };
 
 export const applyTheme = (theme) => {
-  const normalized = VALID_THEMES.has(theme) ? theme : "dark";
+  const normalized = VALID_THEMES.has(theme) ? theme : "system";
   const resolved = resolveTheme(normalized);
   document.documentElement.setAttribute("data-theme", resolved);
   try {

@@ -9,14 +9,13 @@
       (function () {
         try {
           var saved = localStorage.getItem("frame_theme");
+          var mode = saved === "light" || saved === "dark" || saved === "system" ? saved : "system";
           var resolved =
-            saved === "system"
+            mode === "system"
               ? window.matchMedia("(prefers-color-scheme: light)").matches
                 ? "light"
                 : "dark"
-              : saved === "light" || saved === "dark"
-                ? saved
-                : "dark";
+              : mode;
           document.documentElement.setAttribute("data-theme", resolved);
         } catch (e) {
           document.documentElement.setAttribute("data-theme", "dark");

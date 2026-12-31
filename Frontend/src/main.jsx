@@ -6,6 +6,12 @@ import { applyTheme, getStoredTheme } from "./utils/theme.js";
 
 applyTheme(getStoredTheme());
 
+if (window.matchMedia) {
+  window.matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => {
+    if (getStoredTheme() === "system") applyTheme("system");
+  });
+}
+
 createRoot(document.getElementById("root")).render(
   <StrictMode>
     <App />
