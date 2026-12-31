@@ -6,7 +6,6 @@ import { getApiUrl } from "../config/api";
 import BrandIcon from "../components/ui/BrandIcon";
 import Loading from "../components/ui/Loading";
 import PostCard from "../components/posts/PostCard";
-import SpotlightHero from "../components/feed/SpotlightHero";
 import EmptyStateCanvas from "../components/illustrations/EmptyStateCanvas";
 import {
   SignalLostLensIcon,
@@ -134,7 +133,7 @@ const Feed = () => {
               <Link
                 to="/create"
                 state={{ from: "/feed" }}
-                className="order-2 inline-flex h-9 items-center gap-1.5 bg-ink px-3 font-mono text-xs font-bold uppercase tracking-[0.08em] text-bg no-underline transition-all duration-150 hover:bg-white md:h-auto md:px-4 md:py-2"
+                className="order-2 inline-flex h-8 items-center gap-1.5 bg-ink px-3 font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-bg no-underline transition-all duration-150 hover:bg-white md:px-3.5"
               >
                 <Plus size={12} strokeWidth={2.5} aria-hidden="true" />
                 <span className="md:hidden">CREATE</span>
@@ -143,7 +142,7 @@ const Feed = () => {
             ) : (
               <Link
                 to="/auth?tab=login"
-                className="order-2 inline-flex h-9 items-center gap-1.5 bg-ink px-3.5 font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-bg no-underline transition-all duration-150 hover:bg-white"
+                className="order-2 inline-flex h-8 items-center gap-1.5 bg-ink px-3.5 font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-bg no-underline transition-all duration-150 hover:bg-white"
               >
                 <span>Sign In to Upload</span>
               </Link>
@@ -171,30 +170,9 @@ const Feed = () => {
             </div>
           )}
 
-          {/* Curator Spotlight Hero (hidden while searching) */}
-          {!isLoading && !error && !hasSearchQuery && filteredPosts.length > 0 && (
-            <SpotlightHero
-              posts={filteredPosts}
-              getAuthorName={getAuthorName}
-              getAuthorInitial={getAuthorInitial}
-            />
-          )}
-
           {/* Continuous Bento Feed Section */}
           {!isLoading && !error && filteredPosts.length > 0 && (
-            <div>
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-line-subtle pb-3.5">
-                <div className="flex items-center gap-2.5">
-                  <span className="inline-block h-1.5 w-1.5 bg-ink" />
-                  <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
-                    Full Community Stream
-                  </span>
-                </div>
-                <span className="font-mono text-[10px] text-subtle">
-                  ALL ARCHIVED WORKS ({filteredPosts.length})
-                </span>
-              </div>
-
+            <div className="mt-4 md:mt-6">
               <div className="columns-2 gap-2 sm:gap-3 md:grid md:auto-rows-47.5 md:grid-flow-dense md:grid-cols-4 lg:auto-rows-52.5 xl:grid-cols-6">
                 {filteredPosts.map((post, index) => {
                   const currentUserId = currentUser?._id || currentUser?.id;
