@@ -67,19 +67,19 @@ const PostOwnerMenu = ({
       {isOpen && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="absolute right-2 top-8 z-30 hidden w-36 overflow-hidden rounded-xl border border-white/10 bg-surface-2/95 p-1.5 shadow-2xl backdrop-blur-md md:block"
+          className="absolute right-2 top-8 z-30 hidden w-36 overflow-hidden rounded-xl border border-line bg-surface-2/95 p-1.5 shadow-2xl backdrop-blur-md md:block"
         >
           <button
             type="button"
             onClick={handleEdit}
-            className="w-full rounded-lg px-3 py-2 text-left text-xs font-medium text-ink/90 transition-colors hover:bg-white/10 hover:text-white"
+            className="w-full rounded-lg px-3 py-2 text-left text-xs font-medium text-ink transition-colors hover:bg-surface-3 hover:text-ink"
           >
             Edit Caption
           </button>
           <button
             type="button"
             onClick={handleDelete}
-            className="w-full rounded-lg px-3 py-2 text-left text-xs font-medium text-danger transition-colors hover:bg-red-500/10 hover:text-red-300"
+            className="w-full rounded-lg px-3 py-2 text-left text-xs font-medium text-danger transition-colors hover:bg-red-500/10"
           >
             Delete
           </button>
@@ -100,13 +100,13 @@ const PostOwnerMenu = ({
               role="dialog"
               aria-modal="true"
               aria-label="Post actions"
-              className="fixed inset-x-0 bottom-0 z-[70] flex flex-col gap-1 rounded-t-2xl border-t border-white/10 bg-surface-2 p-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl"
+              className="fixed inset-x-0 bottom-0 z-[70] flex flex-col gap-1 rounded-t-2xl border-t border-line bg-surface-2 p-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl"
             >
-              <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-white/15" />
+              <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-line-2" />
               <button
                 type="button"
                 onClick={handleEdit}
-                className="w-full rounded-xl px-4 py-3.5 text-left text-sm font-medium text-ink transition-colors hover:bg-white/10"
+                className="w-full rounded-xl px-4 py-3.5 text-left text-sm font-medium text-ink transition-colors hover:bg-surface-3"
               >
                 Edit Caption
               </button>
@@ -120,7 +120,7 @@ const PostOwnerMenu = ({
               <button
                 type="button"
                 onClick={() => setMenuOpenId(null)}
-                className="mt-1 w-full rounded-xl border-t border-white/10 px-4 py-3.5 text-center text-sm font-medium text-muted transition-colors hover:bg-white/5 hover:text-ink"
+                className="mt-1 w-full rounded-xl border-t border-line px-4 py-3.5 text-center text-sm font-medium text-muted transition-colors hover:bg-surface-3 hover:text-ink"
               >
                 Cancel
               </button>

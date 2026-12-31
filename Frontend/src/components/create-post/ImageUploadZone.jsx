@@ -32,7 +32,7 @@ const ImageUploadZone = ({ preview, fileName, onFileChange }) => (
       ) : (
         <div className="flex flex-col items-center gap-2.5 px-6 py-10 text-center">
           <div className="flex h-12 w-12 items-center justify-center rounded-[14px] border border-line-2 bg-surface-3">
-            <Upload size={20} strokeWidth={1.5} className="text-[#555]" aria-hidden="true" />
+            <Upload size={20} strokeWidth={1.5} className="text-muted" aria-hidden="true" />
           </div>
           <div>
             <p className="m-0 mb-1 text-[13px] font-medium text-ink">

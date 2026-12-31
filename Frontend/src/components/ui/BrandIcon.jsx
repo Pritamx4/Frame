@@ -2,7 +2,7 @@ const BrandIcon = ({
   size = 24,
   strokeWidth = 2.6,
   className = "",
-  dotColor = "#00F0FF",
+  dotColor = "var(--color-accent)",
   animate = true,
   ...props
 }) => {

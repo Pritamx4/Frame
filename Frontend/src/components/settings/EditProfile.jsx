@@ -41,6 +41,14 @@ const EditProfile = () => {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [mediaMenu]);
 
+  useEffect(() => {
+    if (!status.message) return;
+
+    const delay = status.type === "error" ? 5000 : 3500;
+    const timer = setTimeout(() => setStatus({ type: "", message: "" }), delay);
+    return () => clearTimeout(timer);
+  }, [status]);
+
   const inputClass =
     "w-full rounded-xl border border-line-2 bg-surface px-3.5 py-2.5 text-sm text-ink outline-none transition-colors placeholder:text-subtle focus:border-line-strong";
   const labelClass = "text-xs font-medium text-muted";
@@ -250,7 +258,7 @@ const EditProfile = () => {
               disabled={uploading !== null}
               onClick={() => setMediaMenu("banner")}
               aria-label="Change banner"
-              className="inline-flex h-9 w-9 items-center justify-center gap-1.5 rounded-xl bg-black/70 text-xs font-medium text-ink backdrop-blur-sm transition-colors hover:bg-black/85 disabled:opacity-50 md:h-auto md:w-auto md:px-3 md:py-1.5"
+              className="inline-flex h-9 w-9 items-center justify-center gap-1.5 rounded-xl bg-black/65 text-xs font-medium text-white backdrop-blur-sm transition-colors hover:bg-black/80 disabled:opacity-50 md:h-auto md:w-auto md:px-3 md:py-1.5"
             >
               <ImagePlus size={16} className="md:h-3.5 md:w-3.5" aria-hidden="true" />
               <span className="hidden md:inline">
@@ -276,10 +284,10 @@ const EditProfile = () => {
                 alt={displayName}
                 referrerPolicy="no-referrer"
                 onError={() => setFailedAvatarUrl(avatar)}
-                className="h-16 w-16 rounded-full bg-surface-2 object-cover object-center ring-1 ring-white/10"
+                className="h-16 w-16 rounded-full bg-surface-2 object-cover object-center ring-1 ring-line"
               />
             ) : (
-              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-surface-2 text-lg font-semibold uppercase text-ink ring-1 ring-white/10">
+              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-surface-2 text-lg font-semibold uppercase text-ink ring-1 ring-line">
                 {displayName.slice(0, 2)}
               </div>
             )}
@@ -289,7 +297,7 @@ const EditProfile = () => {
               onClick={() => setMediaMenu("avatar")}
               aria-label="Change profile photo"
               title="Change profile photo"
-              className="absolute -right-1 -bottom-1 flex h-6 w-6 items-center justify-center rounded-full border-2 border-surface bg-surface-2 text-ink ring-1 ring-white/15 transition-colors hover:bg-surface-3 disabled:opacity-50"
+              className="absolute -right-1 -bottom-1 flex h-6 w-6 items-center justify-center rounded-full border-2 border-surface bg-surface-2 text-ink ring-1 ring-line-2 transition-colors hover:bg-surface-3 disabled:opacity-50"
             >
               <Pencil size={11} strokeWidth={2.25} aria-hidden="true" />
             </button>
@@ -403,7 +411,7 @@ const EditProfile = () => {
             className={`flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs ${
               status.type === "error"
                 ? "border-red-500/30 border-l-2 border-l-red-500 bg-red-600/8 text-danger"
-                : "border-emerald-500/30 border-l-2 border-l-emerald-500 bg-emerald-600/8 text-emerald-300"
+                : "border-emerald-500/30 border-l-2 border-l-emerald-500 bg-emerald-600/8 text-success"
             }`}
           >
             {status.type === "error" ? (
@@ -418,7 +426,7 @@ const EditProfile = () => {
         <button
           type="submit"
           disabled={saving || uploading !== null}
-          className="h-11 w-full rounded-2xl bg-ink px-6 text-sm font-semibold text-bg transition-colors hover:bg-white disabled:opacity-50 sm:w-fit sm:self-end"
+          className="h-11 w-full rounded-2xl bg-ink px-6 text-sm font-semibold text-bg transition-colors hover:bg-ink/85 disabled:opacity-50 sm:w-fit sm:self-end"
         >
           {saving ? "Saving…" : "Save Changes"}
         </button>
@@ -437,9 +445,9 @@ const EditProfile = () => {
               role="dialog"
               aria-modal="true"
               aria-label={mediaMenu === "avatar" ? "Change profile photo" : "Change banner"}
-              className="fixed inset-x-0 bottom-0 z-70 flex flex-col gap-1 rounded-t-2xl border-t border-white/10 bg-surface-2 p-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl md:inset-auto md:top-1/2 md:left-1/2 md:w-full md:max-w-xs md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-2xl md:border md:p-3"
+              className="fixed inset-x-0 bottom-0 z-70 flex flex-col gap-1 rounded-t-2xl border-t border-line bg-surface-2 p-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl md:inset-auto md:top-1/2 md:left-1/2 md:w-full md:max-w-xs md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-2xl md:border md:p-3"
             >
-              <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-white/15 md:hidden" />
+              <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-line-2 md:hidden" />
               <p className="px-4 pt-1 pb-2 text-center text-sm font-semibold text-ink">
                 {mediaMenu === "avatar" ? "Change Profile Photo" : "Change Banner"}
               </p>
@@ -451,7 +459,7 @@ const EditProfile = () => {
                   setMediaMenu(null);
                   targetRef.current?.click();
                 }}
-                className="flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-medium text-ink transition-colors hover:bg-white/10"
+                className="flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-medium text-ink transition-colors hover:bg-surface-3"
               >
                 <ImagePlus size={16} aria-hidden="true" />
                 <span>Upload photo</span>
@@ -473,7 +481,7 @@ const EditProfile = () => {
               <button
                 type="button"
                 onClick={() => setMediaMenu(null)}
-                className="mt-1 w-full rounded-xl border-t border-white/10 px-4 py-3 text-center text-sm font-medium text-muted transition-colors hover:bg-white/5 hover:text-ink"
+                className="mt-1 w-full rounded-xl border-t border-line px-4 py-3 text-center text-sm font-medium text-muted transition-colors hover:bg-surface-3 hover:text-ink"
               >
                 Cancel
               </button>

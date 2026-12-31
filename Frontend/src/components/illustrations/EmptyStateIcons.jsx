@@ -149,9 +149,9 @@ export const BrokenViewfinderIcon = ({ width = 220, className = "" }) => (
     width={width}
     className={className}
   >
-    <ellipse cx="122" cy="140" rx="82" ry="8" fill="#161616" />
+    <ellipse cx="122" cy="140" rx="82" ry="8" fill="var(--color-surface-2)" />
 
-    <g className="film-sparks" stroke="#00F0FF" strokeWidth="2.5" strokeLinecap="round">
+    <g className="film-sparks" stroke="var(--color-accent)" strokeWidth="2.5" strokeLinecap="round">
       <line x1="28" y1="54" x2="36" y2="48" />
       <line x1="22" y1="68" x2="32" y2="66" />
       <line x1="204" y1="42" x2="212" y2="34" />
@@ -160,19 +160,19 @@ export const BrokenViewfinderIcon = ({ width = 220, className = "" }) => (
 
     <path
       d="M78 106C106 106 104 42 138 42C172 42 162 114 202 108"
-      stroke="#EDEDED"
+      stroke="var(--color-ink)"
       strokeWidth="28"
       strokeLinecap="round"
     />
     <path
       d="M78 106C106 106 104 42 138 42C172 42 162 114 202 108"
-      stroke="#0A0A0A"
+      stroke="var(--color-bg)"
       strokeWidth="22"
       strokeLinecap="round"
     />
     <path
       d="M78 106C106 106 104 42 138 42C172 42 162 114 202 108"
-      stroke="#00F0FF"
+      stroke="var(--color-accent)"
       strokeWidth="2"
       strokeDasharray="3 9"
       strokeLinecap="square"
@@ -185,8 +185,8 @@ export const BrokenViewfinderIcon = ({ width = 220, className = "" }) => (
         y="-6"
         width="16"
         height="8"
-        fill="#151515"
-        stroke="#EDEDED"
+        fill="var(--color-surface-2)"
+        stroke="var(--color-ink)"
         strokeWidth="2.5"
       />
       <rect
@@ -194,8 +194,8 @@ export const BrokenViewfinderIcon = ({ width = 220, className = "" }) => (
         y="2"
         width="40"
         height="58"
-        fill="#0A0A0A"
-        stroke="#EDEDED"
+        fill="var(--color-bg)"
+        stroke="var(--color-ink)"
         strokeWidth="2.5"
       />
       <rect
@@ -203,15 +203,15 @@ export const BrokenViewfinderIcon = ({ width = 220, className = "" }) => (
         y="16"
         width="40"
         height="20"
-        fill="#00F0FF"
-        stroke="#EDEDED"
+        fill="var(--color-accent)"
+        stroke="var(--color-ink)"
         strokeWidth="2.5"
       />
       <text
         x="26"
         y="31"
         textAnchor="middle"
-        fill="#0A0A0A"
+        fill="var(--color-bg)"
         fontFamily="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
         fontWeight="900"
         fontSize="12"
@@ -223,8 +223,8 @@ export const BrokenViewfinderIcon = ({ width = 220, className = "" }) => (
         y="54"
         width="48"
         height="8"
-        fill="#151515"
-        stroke="#EDEDED"
+        fill="var(--color-surface-2)"
+        stroke="var(--color-ink)"
         strokeWidth="2.5"
       />
     </g>
@@ -235,15 +235,15 @@ export const BrokenViewfinderIcon = ({ width = 220, className = "" }) => (
         y="0"
         width="46"
         height="22"
-        fill="#0A0A0A"
-        stroke="#00F0FF"
+        fill="var(--color-bg)"
+        stroke="var(--color-accent)"
         strokeWidth="2"
       />
       <text
         x="23"
         y="15"
         textAnchor="middle"
-        fill="#EDEDED"
+        fill="var(--color-ink)"
         fontFamily="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
         fontWeight="800"
         fontSize="11"
@@ -261,13 +261,13 @@ export const EmptyUserFrameIcon = ({ width = 220, className = "" }) => (
     width={width}
     className={className}
   >
-    <ellipse cx="120" cy="142" rx="68" ry="8" fill="#161616" />
+    <ellipse cx="120" cy="142" rx="68" ry="8" fill="var(--color-surface-2)" />
 
     <text
       className="question-left"
       x="54"
       y="54"
-      fill="#00F0FF"
+      fill="var(--color-accent)"
       fontFamily="ui-monospace, monospace"
       fontWeight="900"
       fontSize="20"
@@ -279,7 +279,7 @@ export const EmptyUserFrameIcon = ({ width = 220, className = "" }) => (
       className="question-right"
       x="182"
       y="46"
-      fill="#555555"
+      fill="var(--color-subtle)"
       fontFamily="ui-monospace, monospace"
       fontWeight="900"
       fontSize="16"
@@ -294,8 +294,8 @@ export const EmptyUserFrameIcon = ({ width = 220, className = "" }) => (
         y="0"
         width="96"
         height="112"
-        fill="#0A0A0A"
-        stroke="#EDEDED"
+        fill="var(--color-bg)"
+        stroke="var(--color-ink)"
         strokeWidth="2.5"
       />
       <rect
@@ -303,30 +303,30 @@ export const EmptyUserFrameIcon = ({ width = 220, className = "" }) => (
         y="10"
         width="76"
         height="72"
-        fill="#151515"
-        stroke="#333333"
+        fill="var(--color-surface-2)"
+        stroke="var(--color-line-strong)"
         strokeWidth="2"
       />
 
       <path
         className="ghost"
         d="M28 82V50C28 36 37 26 48 26C59 26 68 36 68 50V82C63 77 58 82 53 77C48 82 43 77 38 82C33 77 28 82 28 82Z"
-        fill="#EDEDED"
-        stroke="#0A0A0A"
+        fill="var(--color-ink)"
+        stroke="var(--color-bg)"
         strokeWidth="2.5"
         strokeLinejoin="round"
       />
-      <circle cx="44" cy="48" r="3.5" fill="#0A0A0A" />
-      <circle cx="56" cy="48" r="3.5" fill="#0A0A0A" />
-      <circle cx="45" cy="47" r="1.2" fill="#00F0FF" />
-      <circle cx="57" cy="47" r="1.2" fill="#00F0FF" />
-      <ellipse cx="50" cy="57" rx="3" ry="2" fill="#0A0A0A" />
+      <circle cx="44" cy="48" r="3.5" fill="var(--color-bg)" />
+      <circle cx="56" cy="48" r="3.5" fill="var(--color-bg)" />
+      <circle cx="45" cy="47" r="1.2" fill="var(--color-accent)" />
+      <circle cx="57" cy="47" r="1.2" fill="var(--color-accent)" />
+      <ellipse cx="50" cy="57" rx="3" ry="2" fill="var(--color-bg)" />
 
       <text
         x="48"
         y="101"
         textAnchor="middle"
-        fill="#00F0FF"
+        fill="var(--color-accent)"
         fontFamily="ui-monospace, monospace"
         fontWeight="800"
         fontSize="11"
@@ -345,11 +345,11 @@ export const EmptyContactSheetIcon = ({ width = 220, className = "" }) => (
     width={width}
     className={className}
   >
-    <ellipse cx="120" cy="138" rx="74" ry="8" fill="#161616" />
+    <ellipse cx="120" cy="138" rx="74" ry="8" fill="var(--color-surface-2)" />
 
     <g
       className="sleepy-zzz"
-      fill="#00F0FF"
+      fill="var(--color-accent)"
       fontFamily="ui-monospace, monospace"
       fontWeight="900"
     >
@@ -365,8 +365,8 @@ export const EmptyContactSheetIcon = ({ width = 220, className = "" }) => (
         y="-10"
         width="22"
         height="10"
-        fill="#00F0FF"
-        stroke="#EDEDED"
+        fill="var(--color-accent)"
+        stroke="var(--color-ink)"
         strokeWidth="2.5"
       />
       <rect
@@ -374,8 +374,8 @@ export const EmptyContactSheetIcon = ({ width = 220, className = "" }) => (
         y="-14"
         width="38"
         height="14"
-        fill="#151515"
-        stroke="#EDEDED"
+        fill="var(--color-surface-2)"
+        stroke="var(--color-ink)"
         strokeWidth="2.5"
       />
       <rect
@@ -383,24 +383,24 @@ export const EmptyContactSheetIcon = ({ width = 220, className = "" }) => (
         y="0"
         width="140"
         height="82"
-        fill="#0A0A0A"
-        stroke="#EDEDED"
+        fill="var(--color-bg)"
+        stroke="var(--color-ink)"
         strokeWidth="2.5"
       />
-      <rect x="0" y="18" width="140" height="10" fill="#151515" />
+      <rect x="0" y="18" width="140" height="10" fill="var(--color-surface-2)" />
 
-      <circle cx="70" cy="46" r="28" fill="#151515" stroke="#EDEDED" strokeWidth="2.5" />
-      <circle cx="70" cy="46" r="20" fill="#0A0A0A" stroke="#444444" strokeWidth="2" />
+      <circle cx="70" cy="46" r="28" fill="var(--color-surface-2)" stroke="var(--color-ink)" strokeWidth="2.5" />
+      <circle cx="70" cy="46" r="20" fill="var(--color-bg)" stroke="var(--color-faint)" strokeWidth="2" />
       <path
         d="M58 44Q62 49 66 44"
-        stroke="#EDEDED"
+        stroke="var(--color-ink)"
         strokeWidth="2.5"
         strokeLinecap="round"
         fill="none"
       />
       <path
         d="M74 44Q78 49 82 44"
-        stroke="#EDEDED"
+        stroke="var(--color-ink)"
         strokeWidth="2.5"
         strokeLinecap="round"
         fill="none"
@@ -410,11 +410,11 @@ export const EmptyContactSheetIcon = ({ width = 220, className = "" }) => (
         y1="53"
         x2="73"
         y2="53"
-        stroke="#00F0FF"
+        stroke="var(--color-accent)"
         strokeWidth="2"
         strokeLinecap="round"
       />
-      <circle cx="120" cy="18" r="4" fill="#00F0FF" />
+      <circle cx="120" cy="18" r="4" fill="var(--color-accent)" />
     </g>
   </AnimatedSvg>
 );
@@ -426,9 +426,9 @@ export const UnfocusedSearchIcon = ({ width = 220, className = "" }) => (
     width={width}
     className={className}
   >
-    <ellipse cx="120" cy="140" rx="74" ry="8" fill="#161616" />
+    <ellipse cx="120" cy="140" rx="74" ry="8" fill="var(--color-surface-2)" />
 
-    <g stroke="#00F0FF" strokeWidth="2.5" strokeLinecap="round">
+    <g stroke="var(--color-accent)" strokeWidth="2.5" strokeLinecap="round">
       <line x1="36" y1="50" x2="46" y2="46" />
       <line x1="32" y1="64" x2="42" y2="62" />
     </g>
@@ -440,13 +440,13 @@ export const UnfocusedSearchIcon = ({ width = 220, className = "" }) => (
           y="0"
           width="128"
           height="18"
-          fill="#151515"
-          stroke="#EDEDED"
+          fill="var(--color-surface-2)"
+          stroke="var(--color-ink)"
           strokeWidth="2.5"
         />
-        <path d="M18 0L28 0L18 18L8 18Z" fill="#00F0FF" />
-        <path d="M52 0L62 0L52 18L42 18Z" fill="#00F0FF" />
-        <path d="M86 0L96 0L86 18L76 18Z" fill="#00F0FF" />
+        <path d="M18 0L28 0L18 18L8 18Z" fill="var(--color-accent)" />
+        <path d="M52 0L62 0L52 18L42 18Z" fill="var(--color-accent)" />
+        <path d="M86 0L96 0L86 18L76 18Z" fill="var(--color-accent)" />
       </g>
 
       <rect
@@ -454,23 +454,23 @@ export const UnfocusedSearchIcon = ({ width = 220, className = "" }) => (
         y="18"
         width="128"
         height="80"
-        fill="#0A0A0A"
-        stroke="#EDEDED"
+        fill="var(--color-bg)"
+        stroke="var(--color-ink)"
         strokeWidth="2.5"
       />
 
-      <ellipse cx="64" cy="58" rx="34" ry="20" fill="#151515" stroke="#EDEDED" strokeWidth="2.5" />
-      <circle cx="52" cy="58" r="11" fill="#EDEDED" />
+      <ellipse cx="64" cy="58" rx="34" ry="20" fill="var(--color-surface-2)" stroke="var(--color-ink)" strokeWidth="2.5" />
+      <circle cx="52" cy="58" r="11" fill="var(--color-ink)" />
       <g className="curious-pupil">
-        <circle cx="48" cy="58" r="5" fill="#0A0A0A" />
-        <circle cx="46" cy="55" r="2" fill="#00F0FF" />
+        <circle cx="48" cy="58" r="5" fill="var(--color-bg)" />
+        <circle cx="46" cy="55" r="2" fill="var(--color-accent)" />
       </g>
 
       <text
         x="114"
         y="90"
         textAnchor="end"
-        fill="#555555"
+        fill="var(--color-subtle)"
         fontFamily="ui-monospace, monospace"
         fontWeight="900"
         fontSize="11"
@@ -488,17 +488,17 @@ export const SignalLostLensIcon = ({ width = 220, className = "" }) => (
     width={width}
     className={className}
   >
-    <ellipse cx="120" cy="142" rx="74" ry="8" fill="#161616" />
+    <ellipse cx="120" cy="142" rx="74" ry="8" fill="var(--color-surface-2)" />
 
     <g strokeLinecap="round" fill="none">
       <path
         d="M92 38A38 38 0 0 1 148 38"
-        stroke="#444444"
+        stroke="var(--color-faint)"
         strokeWidth="2.5"
         strokeDasharray="5 5"
       />
-      <path d="M104 50A22 22 0 0 1 136 50" stroke="#00F0FF" strokeWidth="2.5" />
-      <line x1="120" y1="22" x2="120" y2="34" stroke="#00F0FF" strokeWidth="2.5" />
+      <path d="M104 50A22 22 0 0 1 136 50" stroke="var(--color-accent)" strokeWidth="2.5" />
+      <line x1="120" y1="22" x2="120" y2="34" stroke="var(--color-accent)" strokeWidth="2.5" />
     </g>
 
     <g transform="translate(54, 62)">
@@ -507,7 +507,7 @@ export const SignalLostLensIcon = ({ width = 220, className = "" }) => (
         y1="34"
         x2="2"
         y2="76"
-        stroke="#EDEDED"
+        stroke="var(--color-ink)"
         strokeWidth="3"
         strokeLinecap="round"
       />
@@ -516,7 +516,7 @@ export const SignalLostLensIcon = ({ width = 220, className = "" }) => (
         y1="34"
         x2="24"
         y2="76"
-        stroke="#555555"
+        stroke="var(--color-subtle)"
         strokeWidth="3"
         strokeLinecap="round"
       />
@@ -525,7 +525,7 @@ export const SignalLostLensIcon = ({ width = 220, className = "" }) => (
         y1="34"
         x2="46"
         y2="76"
-        stroke="#EDEDED"
+        stroke="var(--color-ink)"
         strokeWidth="3"
         strokeLinecap="round"
       />
@@ -535,17 +535,17 @@ export const SignalLostLensIcon = ({ width = 220, className = "" }) => (
           y="6"
           width="40"
           height="28"
-          fill="#0A0A0A"
-          stroke="#EDEDED"
+          fill="var(--color-bg)"
+          stroke="var(--color-ink)"
           strokeWidth="2.5"
         />
-        <circle cx="24" cy="20" r="8" fill="#151515" stroke="#00F0FF" strokeWidth="2" />
+        <circle cx="24" cy="20" r="8" fill="var(--color-surface-2)" stroke="var(--color-accent)" strokeWidth="2" />
       </g>
     </g>
 
     <path
       d="M102 88C128 88 122 118 148 118C164 118 168 102 182 102"
-      stroke="#EDEDED"
+      stroke="var(--color-ink)"
       strokeWidth="3.5"
       strokeLinecap="round"
     />
@@ -555,8 +555,8 @@ export const SignalLostLensIcon = ({ width = 220, className = "" }) => (
         y="0"
         width="18"
         height="26"
-        fill="#151515"
-        stroke="#EDEDED"
+        fill="var(--color-surface-2)"
+        stroke="var(--color-ink)"
         strokeWidth="2.5"
       />
       <line
@@ -564,7 +564,7 @@ export const SignalLostLensIcon = ({ width = 220, className = "" }) => (
         y1="8"
         x2="26"
         y2="8"
-        stroke="#00F0FF"
+        stroke="var(--color-accent)"
         strokeWidth="2.5"
         strokeLinecap="round"
       />
@@ -573,14 +573,14 @@ export const SignalLostLensIcon = ({ width = 220, className = "" }) => (
         y1="18"
         x2="26"
         y2="18"
-        stroke="#00F0FF"
+        stroke="var(--color-accent)"
         strokeWidth="2.5"
         strokeLinecap="round"
       />
       <path
         className="signal-spark"
         d="M30 4L38 13L30 22"
-        stroke="#00F0FF"
+        stroke="var(--color-accent)"
         strokeWidth="2"
         strokeLinecap="round"
         strokeLinejoin="round"

@@ -133,7 +133,7 @@ const Feed = () => {
               <Link
                 to="/create"
                 state={{ from: "/feed" }}
-                className="order-2 inline-flex h-8 items-center gap-1.5 bg-ink px-3 font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-bg no-underline transition-all duration-150 hover:bg-white md:px-3.5"
+                className="order-2 inline-flex h-8 items-center gap-1.5 bg-ink px-3 font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-bg no-underline transition-all duration-150 hover:bg-ink/85 md:px-3.5"
               >
                 <Plus size={12} strokeWidth={2.5} aria-hidden="true" />
                 <span className="md:hidden">CREATE</span>
@@ -142,7 +142,7 @@ const Feed = () => {
             ) : (
               <Link
                 to="/auth?tab=login"
-                className="order-2 inline-flex h-8 items-center gap-1.5 bg-ink px-3.5 font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-bg no-underline transition-all duration-150 hover:bg-white"
+                className="order-2 inline-flex h-8 items-center gap-1.5 bg-ink px-3.5 font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-bg no-underline transition-all duration-150 hover:bg-ink/85"
               >
                 <span>Sign In to Upload</span>
               </Link>

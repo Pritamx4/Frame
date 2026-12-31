@@ -47,7 +47,7 @@ const PostCard = ({
         onClick={() => setIsPreviewOpen(true)}
         className="group relative mb-2 break-inside-avoid cursor-pointer sm:mb-3"
       >
-        <div className="relative overflow-hidden rounded-xl bg-surface ring-1 ring-white/10 sm:rounded-2xl">
+        <div className="relative overflow-hidden rounded-xl bg-surface ring-1 ring-line sm:rounded-2xl">
           <img
             src={post.image}
             alt={post.caption || "User post"}
@@ -63,7 +63,7 @@ const PostCard = ({
 
           {post.caption && updatePostId !== post._id && (
             <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-black/80 via-black/30 to-transparent p-3 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-              <p className="line-clamp-2 text-xs font-medium text-ink">{post.caption}</p>
+              <p className="line-clamp-2 text-xs font-medium text-white">{post.caption}</p>
             </div>
           )}
 
@@ -114,7 +114,7 @@ const PostCard = ({
       <Link
         to={`/${encodeURIComponent(getAuthorName(post.author))}`}
         onClick={(e) => e.stopPropagation()}
-        className="absolute top-2.5 left-2.5 z-10 hidden items-center gap-1.5 rounded-full bg-black/55 py-1 pr-2.5 pl-1 text-ink no-underline opacity-0 backdrop-blur-md transition-opacity duration-200 hover:bg-black/75 md:flex md:group-hover:opacity-100"
+        className="absolute top-2.5 left-2.5 z-10 hidden items-center gap-1.5 rounded-full bg-black/55 py-1 pr-2.5 pl-1 text-white no-underline opacity-0 backdrop-blur-md transition-opacity duration-200 hover:bg-black/75 md:flex md:group-hover:opacity-100"
       >
         <AuthorAvatar
           author={post.author}
@@ -122,7 +122,7 @@ const PostCard = ({
           initial={getAuthorInitial(post.author)}
           className="h-5 w-5 text-[9px]"
         />
-        <span className="font-mono text-[10px] font-normal tracking-[0.03em] text-ink/90">
+        <span className="font-mono text-[10px] font-normal tracking-[0.03em] text-white/90">
           {getAuthorName(post.author)}
         </span>
       </Link>
@@ -136,7 +136,7 @@ const PostCard = ({
               "linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.2) 60%, transparent 100%)",
           }}
         >
-          <p className="line-clamp-2 text-xs leading-[1.4] font-medium text-ink">
+          <p className="line-clamp-2 text-xs leading-[1.4] font-medium text-white">
             {post.caption}
           </p>
         </div>

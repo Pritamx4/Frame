@@ -188,7 +188,7 @@ const PostDetail = () => {
             className={iconBtnClass}
           >
             {copied ? (
-              <Check size={19} className="text-emerald-400" aria-hidden="true" />
+              <Check size={19} className="text-success" aria-hidden="true" />
             ) : (
               <Share2 size={19} aria-hidden="true" />
             )}
@@ -201,7 +201,7 @@ const PostDetail = () => {
         <img
           src={post.image}
           alt={post.caption || "Post"}
-          className="max-h-[75dvh] w-auto max-w-full rounded-2xl bg-surface object-contain ring-1 ring-white/10"
+          className="max-h-[75dvh] w-auto max-w-full rounded-2xl bg-surface object-contain ring-1 ring-line"
         />
 
         {post.caption && (

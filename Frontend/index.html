@@ -5,6 +5,24 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Frame — Visual Archive</title>
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem("frame_theme");
+          var resolved =
+            saved === "system"
+              ? window.matchMedia("(prefers-color-scheme: light)").matches
+                ? "light"
+                : "dark"
+              : saved === "light" || saved === "dark"
+                ? saved
+                : "dark";
+          document.documentElement.setAttribute("data-theme", resolved);
+        } catch (e) {
+          document.documentElement.setAttribute("data-theme", "dark");
+        }
+      })();
+    </script>
     <!-- Render.com-inspired Typography Stack: Instrument Sans (Neue Montreal style), Space Grotesk, JetBrains Mono, & Manufacturing Consent -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

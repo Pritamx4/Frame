@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import axios from "axios";
 import { AlertCircle, Eye, EyeOff, Lock, Mail, UserRound } from "lucide-react";
@@ -27,6 +27,13 @@ const Auth = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+
+  useEffect(() => {
+    if (!error) return;
+
+    const timer = setTimeout(() => setError(""), 5000);
+    return () => clearTimeout(timer);
+  }, [error]);
 
   const handleChange = (e) => {
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -139,12 +146,12 @@ const Auth = () => {
         {error && (
           <div
             role="alert"
-            className="mb-[18px] flex items-start gap-2.5 border border-[#7F1D1D]/70 border-l-2 border-l-red-500 bg-red-600/8 px-3.5 py-2.5 text-xs leading-relaxed text-[#FCA5A5]"
+            className="mb-[18px] flex items-start gap-2.5 border border-red-500/30 border-l-2 border-l-red-500 bg-red-600/8 px-3.5 py-2.5 text-xs leading-relaxed text-danger"
           >
             <AlertCircle
               size={14}
               strokeWidth={1.75}
-              className="mt-0.5 shrink-0 text-red-400"
+              className="mt-0.5 shrink-0 text-danger"
               aria-hidden="true"
             />
             <span>{error}</span>
@@ -209,7 +216,7 @@ const Auth = () => {
           <button
             type="submit"
             disabled={loading}
-            className="mt-1 flex w-full items-center justify-center gap-2 border-none bg-ink px-[18px] py-3 text-[13px] font-semibold text-bg transition-colors duration-150 hover:bg-white disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-ink"
+            className="mt-1 flex w-full items-center justify-center gap-2 border-none bg-ink px-[18px] py-3 text-[13px] font-semibold text-bg transition-colors duration-150 hover:bg-ink/85 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-ink"
           >
             {loading ? "Please wait…" : isLogin ? "Sign In" : "Create Account"}
           </button>

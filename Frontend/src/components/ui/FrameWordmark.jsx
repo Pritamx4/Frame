@@ -1,7 +1,7 @@
 const FrameWordmark = ({
   height = 20,
   color = "currentColor",
-  accentColor = "#00F0FF",
+  accentColor = "var(--color-accent)",
   className = "",
 }) => {
   return (

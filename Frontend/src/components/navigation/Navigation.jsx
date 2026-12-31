@@ -20,7 +20,7 @@ const UserAvatar = ({ profile, user, failedAvatarUrl, onError, size = "md" }) =>
         alt={displayName}
         referrerPolicy="no-referrer"
         onError={() => onError(avatarUrl)}
-        className={`${sizeClass} shrink-0 rounded-full bg-surface-2 object-cover object-center ring-1 ring-white/15`}
+        className={`${sizeClass} shrink-0 rounded-full bg-surface-2 object-cover object-center ring-1 ring-line-2`}
       />
     );
   }
@@ -218,7 +218,7 @@ const Navigation = () => {
                 className={`flex w-full items-center gap-2.5 border-l-2 px-3 py-2.5 text-left transition-all duration-150 ${
                   isProfileActive
                     ? "border-l-ink bg-surface-2 text-ink"
-                    : "border-l-transparent bg-transparent text-[#CCCCCC] hover:border-l-line-strong hover:bg-surface hover:text-ink"
+                    : "border-l-transparent bg-transparent text-muted hover:border-l-line-strong hover:bg-surface hover:text-ink"
                 }`}
                 title="View Profile"
                 aria-current={isProfileActive ? "page" : undefined}
