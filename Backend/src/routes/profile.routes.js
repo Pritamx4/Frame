@@ -9,6 +9,7 @@ const router = express.Router();
  * Profile API (/api/profiles)
  * GET    /me                 - get the authenticated user's profile
  * PATCH  /me                 - update profile fields
+ * PATCH  /me/privacy         - update privacy preferences
  * PUT    /me/avatar          - replace the avatar image
  * PUT    /me/banner          - replace the banner image
  * DELETE /me/avatar          - restore the default avatar
@@ -20,6 +21,8 @@ const router = express.Router();
 router.get("/me", authMiddleware.verifyJWT, profileController.getMyProfile);
 
 router.patch("/me", authMiddleware.verifyJWT, profileController.updateMyProfile);
+
+router.patch("/me/privacy", authMiddleware.verifyJWT, profileController.updateMyPrivacy);
 
 router.put(
   "/me/avatar",
@@ -47,7 +50,7 @@ router.delete(
 );
 
 router.get("/me/posts", authMiddleware.verifyJWT, profileController.getMyPosts);
-router.get("/:username", profileController.getPublicProfile);
-router.get("/:username/posts", profileController.getUserPosts);
+router.get("/:username", authMiddleware.optionalJWT, profileController.getPublicProfile);
+router.get("/:username/posts", authMiddleware.optionalJWT, profileController.getUserPosts);
 
 export default router;

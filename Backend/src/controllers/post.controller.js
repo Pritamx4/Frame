@@ -17,7 +17,7 @@ async function attachAuthorProfiles(posts) {
     authorIds.length > 0
       ? await profileModel
           .find({ user: { $in: authorIds } })
-          .select("user avatar nickname")
+          .select("user avatar nickname allowDownloads isPrivate")
           .lean()
       : [];
 
@@ -31,6 +31,8 @@ async function attachAuthorProfiles(posts) {
         ...obj.author,
         avatar: profile?.avatar || "",
         nickname: profile?.nickname || "",
+        allowDownloads: profile?.allowDownloads ?? true,
+        isPrivate: profile?.isPrivate ?? false,
       };
     }
     return obj;
@@ -120,15 +122,22 @@ async function getAllPosts(req, res) {
 
     const skip = (page - 1) * limit;
 
+    const privateProfiles = await profileModel
+      .find({ isPrivate: true })
+      .select("user")
+      .lean();
+    const privateUserIds = privateProfiles.map((profile) => profile.user);
+    const filter = privateUserIds.length > 0 ? { author: { $nin: privateUserIds } } : {};
+
     const [posts, totalPosts] = await Promise.all([
       postModel
-        .find()
+        .find(filter)
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
         .populate("author", "username"),
 
-      postModel.countDocuments(),
+      postModel.countDocuments(filter),
     ]);
 
     const totalPages = Math.ceil(totalPosts / limit);
@@ -174,6 +183,15 @@ async function getPostById(req, res) {
     }
 
     const [enrichedPost] = await attachAuthorProfiles([post]);
+
+    const authorId = enrichedPost.author?._id?.toString();
+    const isOwner = Boolean(req.userId && authorId && req.userId === authorId);
+
+    if (enrichedPost.author?.isPrivate && !isOwner) {
+      return res.status(403).json({
+        message: "This post is private.",
+      });
+    }
 
     return res.status(200).json({
       post: enrichedPost,

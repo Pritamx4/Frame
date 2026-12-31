@@ -45,6 +45,18 @@ const profileSchema = new mongoose.Schema(
       default: "",
       maxlength: 30,
     },
+    isPrivate: {
+      type: Boolean,
+      default: false,
+    },
+    allowDownloads: {
+      type: Boolean,
+      default: true,
+    },
+    showLocation: {
+      type: Boolean,
+      default: true,
+    },
     skills: {
       type: [
         {

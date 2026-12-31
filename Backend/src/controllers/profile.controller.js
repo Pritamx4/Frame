@@ -10,15 +10,20 @@ const IMAGE_EXTENSIONS = {
   "image/webp": "webp",
 };
 
-function formatProfile(profile, postsCount) {
+function formatProfile(profile, postsCount, { isPublic = false } = {}) {
+  const showLocation = profile.showLocation ?? true;
+
   return {
     nickname: profile.nickname,
     bio: profile.bio,
     avatar: profile.avatar,
     banner: profile.banner,
-    location: profile.location,
+    location: isPublic && !showLocation ? "" : profile.location,
     skills: profile.skills,
     postsCount,
+    isPrivate: profile.isPrivate ?? false,
+    allowDownloads: profile.allowDownloads ?? true,
+    showLocation,
   };
 }
 
@@ -183,6 +188,68 @@ async function updateMyProfile(req, res) {
   }
 }
 
+async function updateMyPrivacy(req, res) {
+  try {
+    if (!req.body || typeof req.body !== "object") {
+      return res.status(400).json({
+        message: "Request body is required.",
+      });
+    }
+
+    const keys = Object.keys(req.body);
+    if (keys.length === 0) {
+      return res.status(400).json({
+        message: "At least one privacy setting is required.",
+      });
+    }
+
+    const allowedFields = ["isPrivate", "allowDownloads", "showLocation"];
+    const invalidFields = keys.filter((field) => !allowedFields.includes(field));
+
+    if (invalidFields.length > 0) {
+      return res.status(400).json({
+        message: "Invalid fields provided.",
+        invalidFields,
+      });
+    }
+
+    for (const field of keys) {
+      if (typeof req.body[field] !== "boolean") {
+        return res.status(400).json({
+          message: `${field} must be a boolean.`,
+        });
+      }
+    }
+
+    const profile = await profileModel.findOne({ user: req.userId });
+    if (!profile) {
+      return res.status(404).json({
+        message: "Profile not found.",
+      });
+    }
+
+    for (const field of keys) {
+      profile[field] = req.body[field];
+    }
+
+    await profile.save();
+
+    return res.status(200).json({
+      message: "Privacy settings updated successfully.",
+      privacy: {
+        isPrivate: profile.isPrivate ?? false,
+        allowDownloads: profile.allowDownloads ?? true,
+        showLocation: profile.showLocation ?? true,
+      },
+    });
+  } catch (error) {
+    console.error("Update Privacy Error:", error);
+    return res.status(500).json({
+      message: "Internal server error.",
+    });
+  }
+}
+
 function updateProfileImage(field) {
   const resourceName = field[0].toUpperCase() + field.slice(1);
   const fileIdField = `${field}FileId`;
@@ -260,8 +327,7 @@ function updateProfileImage(field) {
 function removeProfileImage(field) {
   const resourceName = field[0].toUpperCase() + field.slice(1);
   const fileIdField = `${field}FileId`;
-  const defaultImage =
-    field === "avatar" ? DEFAULT_AVATAR : DEFAULT_BANNER;
+  const defaultImage = field === "avatar" ? DEFAULT_AVATAR : DEFAULT_BANNER;
 
   return async (req, res) => {
     try {
@@ -323,10 +389,12 @@ async function getPublicProfile(req, res) {
         message: "Profile not found.",
       });
     }
+    const isOwner = Boolean(req.userId && req.userId === user._id.toString());
+
     return res.status(200).json({
       message: "Profile fetched successfully.",
       user: user.username,
-      profile: formatProfile(profile, postsCount),
+      profile: formatProfile(profile, postsCount, { isPublic: !isOwner }),
     });
   } catch (error) {
     console.error("Get Public Profile Error:", error);
@@ -422,6 +490,26 @@ async function getUserPosts(req, res) {
       });
     }
 
+    const isOwner = Boolean(req.userId && req.userId === user._id.toString());
+    if (!isOwner) {
+      const profile = await profileModel.findOne({ user: user._id }).select("isPrivate").lean();
+      if (profile?.isPrivate) {
+        return res.status(200).json({
+          message: "This account is private.",
+          isPrivate: true,
+          pagination: {
+            currentPage: page,
+            totalPages: 0,
+            totalPosts: 0,
+            limit,
+            hasNextPage: false,
+            hasPrevPage: false,
+          },
+          posts: [],
+        });
+      }
+    }
+
     const skip = (page - 1) * limit;
     const { totalPosts, posts } = await fetchPostsByAuthor(user._id, {
       limit,
@@ -452,6 +540,7 @@ async function getUserPosts(req, res) {
 export default {
   getMyProfile,
   updateMyProfile,
+  updateMyPrivacy,
   updateProfileImage,
   removeProfileImage,
   getMyPosts,
