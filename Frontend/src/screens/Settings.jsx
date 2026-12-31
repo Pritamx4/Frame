@@ -79,7 +79,7 @@ const Settings = () => {
   if (!authChecked) return <Loading />;
 
   return (
-    <div className="flex min-h-full w-full flex-col bg-bg text-ink md:flex-row">
+    <div className="flex min-h-full w-full flex-col bg-bg text-ink md:h-dvh md:min-h-0 md:flex-row md:overflow-hidden">
       <aside
         className={`md:flex md:w-72 md:shrink-0 md:flex-col md:border-r md:border-line md:p-6 ${
           isIndex ? "flex w-full flex-col px-5 pt-4 pb-8" : "hidden"
@@ -159,7 +159,7 @@ const Settings = () => {
         <span className="text-lg font-semibold">{activeItem?.label || "Settings"}</span>
       </header>
 
-      <main className={`flex-1 p-5 sm:p-8 lg:p-12 ${isIndex ? "hidden md:block" : "block"}`}>
+      <main className={`flex-1 p-5 sm:p-8 md:min-h-0 md:overflow-y-auto lg:p-12 ${isIndex ? "hidden md:block" : "block"}`}>
         <div className="mx-auto w-full max-w-2xl">
           <Outlet />
         </div>
