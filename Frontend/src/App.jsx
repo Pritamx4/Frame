@@ -32,6 +32,7 @@ const AppLayout = () => {
         <Routes>
           {/* Option 3: Unified Bento Gallery & Continuous Feed */}
           <Route path="/" element={<Feed />} />
+          <Route path="/index.html" element={<Navigate to="/" replace />} />
           <Route path="/feed" element={<Feed />} />
           <Route path="/create" element={<CreatePost />} />
           <Route path="/post/:postId" element={<PostDetail />} />
