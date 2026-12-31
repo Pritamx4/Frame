@@ -171,8 +171,8 @@ const Feed = () => {
             </div>
           )}
 
-          {/* Curator Spotlight Hero */}
-          {!isLoading && !error && filteredPosts.length > 0 && (
+          {/* Curator Spotlight Hero (hidden while searching) */}
+          {!isLoading && !error && !hasSearchQuery && filteredPosts.length > 0 && (
             <SpotlightHero
               posts={filteredPosts}
               getAuthorName={getAuthorName}

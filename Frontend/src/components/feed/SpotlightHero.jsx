@@ -1,4 +1,5 @@
 import BrandIcon from "../ui/BrandIcon";
+import AuthorAvatar from "../ui/AuthorAvatar";
 
 const SpotlightHero = ({ posts, getAuthorName, getAuthorInitial }) => {
   const [primary, secondary, tertiary] = posts;
@@ -40,9 +41,12 @@ const SpotlightHero = ({ posts, getAuthorName, getAuthorInitial }) => {
               {primary.caption || "Featured Composition"}
             </h2>
             <div className="flex items-center gap-2 md:mt-1.5">
-              <div className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border border-line-strong bg-line text-[9px] font-bold text-ink">
-                {getAuthorInitial(primary.author)}
-              </div>
+              <AuthorAvatar
+                author={primary.author}
+                name={getAuthorName(primary.author)}
+                initial={getAuthorInitial(primary.author)}
+                className="h-[18px] w-[18px] text-[9px]"
+              />
               <span className="truncate font-mono text-[10px] text-[#AAAAAA] md:text-[11px]">
                 Captured by @{getAuthorName(primary.author)}
               </span>

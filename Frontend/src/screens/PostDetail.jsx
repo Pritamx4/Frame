@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
-import { Check, ChevronLeft, Download, ExternalLink, Share2 } from "lucide-react";
+import { Check, ChevronLeft, Download, Share2 } from "lucide-react";
 import { getApiUrl } from "../config/api";
 import Loading from "../components/ui/Loading";
+import AuthorAvatar from "../components/ui/AuthorAvatar";
 import EmptyStateCanvas from "../components/illustrations/EmptyStateCanvas";
 import {
   EmptyContactSheetIcon,
@@ -132,33 +133,51 @@ const PostDetail = () => {
       : post.author?.username || post.author?.name || "";
   const authorInitial = authorName ? authorName.charAt(0).toUpperCase() : "C";
 
-  const actionBtnClass =
-    "inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-line-2 bg-surface px-3.5 text-xs font-medium text-ink transition-colors hover:bg-surface-2 disabled:opacity-50";
+  const iconBtnClass =
+    "flex h-10 w-10 items-center justify-center rounded-xl text-ink/80 transition-colors hover:bg-surface-2 hover:text-ink disabled:opacity-50";
 
   return (
     <main className="flex min-h-full w-full flex-col bg-bg text-ink">
       {/* Top Bar */}
-      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-bg/95 px-4 py-3 backdrop-blur-sm sm:px-8 lg:px-14">
-        <button
-          type="button"
-          onClick={handleBack}
-          className="flex items-center gap-1.5 rounded-xl px-2 py-1.5 text-sm text-muted transition-colors hover:bg-surface-2 hover:text-ink"
-        >
-          <ChevronLeft size={18} aria-hidden="true" />
-          <span>Back</span>
-        </button>
+      <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-line bg-bg/95 px-4 py-3 backdrop-blur-sm sm:px-8 lg:px-14">
+        <div className="flex min-w-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={handleBack}
+            aria-label="Go back"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-muted transition-colors hover:bg-surface-2 hover:text-ink"
+          >
+            <ChevronLeft size={20} aria-hidden="true" />
+          </button>
 
-        <div className="flex items-center gap-2">
+          {authorName && (
+            <Link
+              to={`/${encodeURIComponent(authorName)}`}
+              className="flex min-w-0 items-center gap-2.5 rounded-xl px-2 py-1 no-underline transition-colors hover:bg-surface-2"
+            >
+              <AuthorAvatar
+                author={post.author}
+                name={authorName}
+                initial={authorInitial}
+                className="h-7 w-7 text-[11px]"
+              />
+              <span className="truncate font-display text-sm font-medium tracking-[-0.01em] text-ink">
+                {authorName}
+              </span>
+            </Link>
+          )}
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1">
           <button
             type="button"
             onClick={handleDownload}
             disabled={downloading}
             aria-label="Download image"
             title="Download image"
-            className={actionBtnClass}
+            className={iconBtnClass}
           >
-            <Download size={15} aria-hidden="true" />
-            <span className="hidden sm:inline">{downloading ? "Saving…" : "Download"}</span>
+            <Download size={19} aria-hidden="true" />
           </button>
 
           <button
@@ -166,57 +185,29 @@ const PostDetail = () => {
             onClick={handleShare}
             aria-label={copied ? "Link copied" : "Share post"}
             title={copied ? "Link copied" : "Share post"}
-            className={actionBtnClass}
+            className={iconBtnClass}
           >
             {copied ? (
-              <Check size={15} className="text-emerald-400" aria-hidden="true" />
+              <Check size={19} className="text-emerald-400" aria-hidden="true" />
             ) : (
-              <Share2 size={15} aria-hidden="true" />
+              <Share2 size={19} aria-hidden="true" />
             )}
-            <span className="hidden sm:inline">{copied ? "Copied" : "Share"}</span>
           </button>
-
-          <a
-            href={post.image}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Open original image"
-            title="Open original image"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-line-2 bg-surface text-ink transition-colors hover:bg-surface-2"
-          >
-            <ExternalLink size={15} aria-hidden="true" />
-          </a>
         </div>
       </header>
 
       {/* Content */}
-      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center gap-5 px-4 py-6 sm:px-8 sm:py-10">
+      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center gap-4 px-4 py-6 sm:px-8 sm:py-10">
         <img
           src={post.image}
           alt={post.caption || "Post"}
-          className="max-h-[72dvh] w-auto max-w-full rounded-2xl bg-surface object-contain ring-1 ring-white/10"
+          className="max-h-[75dvh] w-auto max-w-full rounded-2xl bg-surface object-contain ring-1 ring-white/10"
         />
 
-        {(post.caption || authorName) && (
-          <div className="flex w-full max-w-2xl flex-col items-center gap-3 text-center">
-            {post.caption && (
-              <p className="whitespace-pre-line text-sm leading-relaxed text-ink sm:text-base">
-                {post.caption}
-              </p>
-            )}
-
-            {authorName && (
-              <Link
-                to={`/${encodeURIComponent(authorName)}`}
-                className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1.5 text-xs text-muted no-underline transition-colors hover:border-line-2 hover:text-ink"
-              >
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-surface-2 text-[10px] font-bold uppercase text-ink">
-                  {authorInitial}
-                </span>
-                <span className="font-mono">{authorName}</span>
-              </Link>
-            )}
-          </div>
+        {post.caption && (
+          <p className="max-w-2xl whitespace-pre-line text-center text-sm leading-relaxed text-muted sm:text-base">
+            {post.caption}
+          </p>
         )}
       </div>
     </main>
