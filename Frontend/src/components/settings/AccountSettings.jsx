@@ -3,17 +3,8 @@ import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { AlertCircle, CheckCircle2, Trash2 } from "lucide-react";
 import { getApiUrl } from "../../config/api";
+import { getUsernameError } from "../../utils/validateUsername";
 import Loading from "../ui/Loading";
-
-const getUsernameError = (value) => {
-  if (!value) return "";
-  if (/[A-Z]/.test(value)) return "Uppercase letters are not allowed.";
-  if (/^[._]/.test(value)) return "Username cannot start with a dot (.) or underscore (_).";
-  if (/[^a-z0-9._]/.test(value)) {
-    return "Only lowercase letters, numbers, dots (.), and underscores (_) are allowed.";
-  }
-  return "";
-};
 
 const AccountSettings = () => {
   const navigate = useNavigate();

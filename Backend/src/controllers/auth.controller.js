@@ -5,7 +5,7 @@ import sessionModel from "../models/session.model.js";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
 import crypto from "crypto";
-import { RESERVED_USERNAMES } from "../constants/reservedUsernames.js";
+import { validateUsername } from "../utils/validateUsername.js";
 
 const isProd = process.env.NODE_ENV === "production";
 const accessTokenExpiry = 15 * 60 * 1000;
@@ -205,19 +205,37 @@ async function refreshAccessToken(req, res, next) {
 async function registerUser(req, res, next) {
   const { username, email, password } = req.body || {};
 
-  const normalizedUsername = typeof username === "string" ? username.trim().toLowerCase() : "";
-
   const normalizedEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
 
-  if (!normalizedUsername || !normalizedEmail || typeof password !== "string" || !password) {
+  if (
+    typeof username !== "string" ||
+    !username.trim() ||
+    !normalizedEmail ||
+    typeof password !== "string" ||
+    !password
+  ) {
     return res.status(400).json({
       message: "Username, email and password are required.",
     });
   }
 
-  if (RESERVED_USERNAMES.has(normalizedUsername)) {
+  const usernameCheck = validateUsername(username);
+  if (!usernameCheck.valid) {
     return res.status(400).json({
-      message: "This username is reserved. Please choose another.",
+      message: usernameCheck.error,
+    });
+  }
+  const normalizedUsername = usernameCheck.username;
+
+  if (normalizedEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    return res.status(400).json({
+      message: "Please provide a valid email address.",
+    });
+  }
+
+  if (password.length < 8) {
+    return res.status(400).json({
+      message: "Password must be at least 8 characters long.",
     });
   }
 

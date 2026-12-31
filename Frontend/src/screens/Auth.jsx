@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import axios from "axios";
 import { AlertCircle, Eye, EyeOff, Lock, Mail, UserRound } from "lucide-react";
 import { getApiUrl } from "../config/api";
+import { getUsernameError } from "../utils/validateUsername";
 import BrandIcon from "../components/ui/BrandIcon";
 import Loading from "../components/ui/Loading";
 import EmptyStateCanvas from "../components/illustrations/EmptyStateCanvas";
@@ -37,8 +38,20 @@ const Auth = () => {
     setError("");
   };
 
+  const registerUsernameError = !isLogin ? getUsernameError(formData.username) : "";
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (!isLogin && registerUsernameError) {
+      setError(registerUsernameError);
+      return;
+    }
+
+    if (!isLogin && formData.password.length < 8) {
+      setError("Password must be at least 8 characters long.");
+      return;
+    }
 
     setLoading(true);
     setError("");
@@ -76,7 +89,8 @@ const Auth = () => {
   };
 
   const lowerError = error.toLowerCase();
-  const hasUsernameError = Boolean(error) && (isLogin || lowerError.includes("username"));
+  const hasUsernameError =
+    Boolean(registerUsernameError) || (Boolean(error) && (isLogin || lowerError.includes("username")));
   const hasEmailError = Boolean(error) && !isLogin && lowerError.includes("email");
   const hasPasswordError = Boolean(error) && (isLogin || lowerError.includes("password"));
 
@@ -139,15 +153,20 @@ const Auth = () => {
 
         {/* Form Fields */}
         <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
-          <AuthField
-            label={isLogin ? "Username or Email" : "Username"}
-            name="username"
-            placeholder={isLogin ? "Enter your username or email" : "Choose a username"}
-            value={formData.username}
-            onChange={handleChange}
-            hasError={hasUsernameError}
-            icon={<UserRound size={15} strokeWidth={1.5} aria-hidden="true" />}
-          />
+          <div>
+            <AuthField
+              label={isLogin ? "Username or Email" : "Username"}
+              name="username"
+              placeholder={isLogin ? "Enter your username or email" : "Choose a username"}
+              value={formData.username}
+              onChange={handleChange}
+              hasError={hasUsernameError}
+              icon={<UserRound size={15} strokeWidth={1.5} aria-hidden="true" />}
+            />
+            {!isLogin && registerUsernameError && (
+              <p className="mt-1.5 text-[11px] text-danger">{registerUsernameError}</p>
+            )}
+          </div>
 
           {!isLogin && (
             <AuthField

@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, Download, ExternalLink, Share2, X } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Check, Download, Share2, X } from "lucide-react";
+import AuthorAvatar from "../ui/AuthorAvatar";
 
 const PostLightbox = ({ post, isOpen, onClose, authorName }) => {
   const [downloading, setDownloading] = useState(false);
@@ -56,16 +58,18 @@ const PostLightbox = ({ post, isOpen, onClose, authorName }) => {
     }
   };
 
+  const shareUrl = `${window.location.origin}/post/${post._id}`;
+
   const handleShare = async (event) => {
     event.stopPropagation();
     try {
       if (navigator.share) {
         await navigator.share({
           title: post.caption || "Photo on Frame",
-          url: post.image,
+          url: shareUrl,
         });
       } else {
-        await navigator.clipboard.writeText(post.image);
+        await navigator.clipboard.writeText(shareUrl);
         setCopied(true);
         setTimeout(() => setCopied(false), 1800);
       }
@@ -87,6 +91,27 @@ const PostLightbox = ({ post, isOpen, onClose, authorName }) => {
       onClick={handleClose}
       className="fixed inset-0 z-[80] flex flex-col items-center justify-center bg-black/90 p-4 backdrop-blur-sm sm:p-6"
     >
+      {/* Top-left creator link (matches PostDetail header) */}
+      {authorName && (
+        <Link
+          to={`/${encodeURIComponent(authorName)}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            onClose();
+          }}
+          className="fixed top-4 left-4 z-[90] flex items-center gap-2 rounded-full bg-white/10 py-1.5 pr-3.5 pl-1.5 text-sm text-white no-underline backdrop-blur-sm transition-colors hover:bg-white/20"
+        >
+          <AuthorAvatar
+            author={post.author}
+            name={authorName}
+            className="h-7 w-7 text-[11px]"
+          />
+          <span className="font-display text-sm font-medium tracking-[-0.01em] text-white">
+            {authorName}
+          </span>
+        </Link>
+      )}
+
       {/* Top-right action controls */}
       <div
         onClick={(e) => e.stopPropagation()}
@@ -117,17 +142,6 @@ const PostLightbox = ({ post, isOpen, onClose, authorName }) => {
           )}
         </button>
 
-        <a
-          href={post.image}
-          target="_blank"
-          rel="noopener noreferrer"
-          title="Open original"
-          aria-label="Open original image"
-          className={btnClass}
-        >
-          <ExternalLink size={17} aria-hidden="true" />
-        </a>
-
         <button
           type="button"
           onClick={handleClose}
@@ -149,15 +163,10 @@ const PostLightbox = ({ post, isOpen, onClose, authorName }) => {
           className="max-h-[82dvh] max-w-[94vw] rounded-xl object-contain shadow-2xl"
         />
 
-        {(post.caption || authorName) && (
-          <div className="max-w-xl px-2 text-center">
-            {post.caption && (
-              <p className="text-sm leading-relaxed text-ink">{post.caption}</p>
-            )}
-            {authorName && (
-              <p className="mt-1 font-mono text-xs text-muted">@{authorName}</p>
-            )}
-          </div>
+        {post.caption && (
+          <p className="max-w-xl px-2 text-center text-sm leading-relaxed text-ink">
+            {post.caption}
+          </p>
         )}
       </div>
     </div>,

@@ -1,6 +1,41 @@
 import postModel from "../models/post.model.js";
+import profileModel from "../models/profile.model.js";
 import { uploadFile, deleteFile } from "../services/storage.service.js";
 import mongoose from "mongoose";
+
+// Attach author avatar & nickname from the profile collection in a single query.
+async function attachAuthorProfiles(posts) {
+  const authorIds = [
+    ...new Set(
+      posts
+        .map((post) => post.author?._id?.toString())
+        .filter(Boolean)
+    ),
+  ];
+
+  const profiles =
+    authorIds.length > 0
+      ? await profileModel
+          .find({ user: { $in: authorIds } })
+          .select("user avatar nickname")
+          .lean()
+      : [];
+
+  const profileMap = new Map(profiles.map((p) => [p.user.toString(), p]));
+
+  return posts.map((post) => {
+    const obj = typeof post.toObject === "function" ? post.toObject() : { ...post };
+    if (obj.author && obj.author._id) {
+      const profile = profileMap.get(obj.author._id.toString());
+      obj.author = {
+        ...obj.author,
+        avatar: profile?.avatar || "",
+        nickname: profile?.nickname || "",
+      };
+    }
+    return obj;
+  });
+}
 
 // Create a new post
 async function createPost(req, res) {
@@ -50,10 +85,11 @@ async function createPost(req, res) {
     }
 
     await post.populate("author", "username");
+    const [enrichedPost] = await attachAuthorProfiles([post]);
 
     return res.status(201).json({
       message: "Post created successfully",
-      post,
+      post: enrichedPost,
     });
   } catch (error) {
     console.error("Error creating post:", error);
@@ -96,9 +132,10 @@ async function getAllPosts(req, res) {
     ]);
 
     const totalPages = Math.ceil(totalPosts / limit);
+    const enrichedPosts = await attachAuthorProfiles(posts);
 
     return res.status(200).json({
-      posts,
+      posts: enrichedPosts,
       pagination: {
         currentPage: page,
         totalPages,
@@ -136,8 +173,10 @@ async function getPostById(req, res) {
       });
     }
 
+    const [enrichedPost] = await attachAuthorProfiles([post]);
+
     return res.status(200).json({
-      post,
+      post: enrichedPost,
     });
   } catch (error) {
     console.error("Error fetching post by ID:", error);

@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, Outlet, NavLink, useLocation } from "react-router-dom";
 import axios from "axios";
 import { ChevronLeft, ChevronRight, LogOut } from "lucide-react";
 import { getApiUrl } from "../config/api";
+import Loading from "../components/ui/Loading";
 
 const SettingsGroup = [
   {
@@ -27,6 +28,31 @@ const Settings = () => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [loggingOut, setLoggingOut] = useState(false);
+  const [authChecked, setAuthChecked] = useState(false);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const checkAuth = async () => {
+      try {
+        await axios.get(getApiUrl("/api/profiles/me"), { withCredentials: true });
+        if (isMounted) setAuthChecked(true);
+      } catch (err) {
+        if (err.response?.status === 401) {
+          localStorage.removeItem("token");
+          localStorage.removeItem("isLoggedIn");
+          if (isMounted) navigate("/auth?tab=login", { replace: true });
+          return;
+        }
+        if (isMounted) setAuthChecked(true);
+      }
+    };
+
+    checkAuth();
+    return () => {
+      isMounted = false;
+    };
+  }, [navigate]);
   const isIndex = pathname === "/settings" || pathname === "/settings/";
   const activeItem = SettingsGroup.flatMap((group) => group.items).find(
     (item) => item.to === pathname
@@ -49,6 +75,8 @@ const Settings = () => {
       navigate("/auth?tab=login", { replace: true });
     }
   };
+
+  if (!authChecked) return <Loading />;
 
   return (
     <div className="flex min-h-full w-full flex-col bg-bg text-ink md:flex-row">

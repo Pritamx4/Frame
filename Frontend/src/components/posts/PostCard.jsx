@@ -2,6 +2,7 @@ import { useState } from "react";
 import CaptionEditor from "./CaptionEditor";
 import PostOwnerMenu from "./PostOwnerMenu";
 import PostLightbox from "./PostLightbox";
+import AuthorAvatar from "../ui/AuthorAvatar";
 
 const PostCard = ({
   post,
@@ -109,9 +110,12 @@ const PostCard = ({
       />
 
       <div className="pointer-events-none absolute top-2 left-2 z-10 flex items-center gap-[5px] border border-white/10 bg-bg/72 px-2 py-[3px] backdrop-blur-[6px]">
-        <span className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-full border border-line-strong bg-line text-[8px] font-bold uppercase text-ink">
-          {getAuthorInitial(post.author)}
-        </span>
+        <AuthorAvatar
+          author={post.author}
+          name={getAuthorName(post.author)}
+          initial={getAuthorInitial(post.author)}
+          className="h-3.5 w-3.5 text-[8px]"
+        />
         <span className="font-mono text-[9px] tracking-[0.04em] text-[#D4D4D4]">
           @{getAuthorName(post.author)}
         </span>

@@ -68,7 +68,7 @@ const Navigation = () => {
   const [profile, setProfile] = useState(null);
   const [failedAvatarUrl, setFailedAvatarUrl] = useState(null);
   const [isCollapsed, setIsCollapsed] = useState(
-    () => localStorage.getItem("frame_sidebar_collapsed") === "true"
+    () => localStorage.getItem("frame_sidebar_collapsed") !== "false"
   );
 
   useEffect(() => {
