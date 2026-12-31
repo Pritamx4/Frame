@@ -16,6 +16,7 @@ const router = express.Router();
  * PUT    /me/banner          - replace the banner image
  * DELETE /me/avatar          - restore the default avatar
  * DELETE /me/banner          - restore the default banner
+ * GET    /search             - search for users by username or nickname (?q=&limit=)
  * GET    /me/posts           - list the authenticated user's posts (?page=&limit=)
  * GET    /:username          - get a public profile
  * GET    /:username/posts    - list a user's public posts (?page=&limit=)
