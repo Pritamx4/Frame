@@ -3,6 +3,7 @@ import authMiddleware from "../middleware/auth.middleware.js";
 import profileController from "../controllers/profile.controller.js";
 import privacyController from "../controllers/privacy.controller.js";
 import uploadMiddleware from "../middleware/upload.middleware.js";
+import searchController from "../controllers/search.controller.js";
 
 const router = express.Router();
 
@@ -50,6 +51,7 @@ router.delete(
   profileController.removeProfileImage("banner")
 );
 
+router.get("/search", searchController.searchProfiles);
 router.get("/me/posts", authMiddleware.verifyJWT, profileController.getMyPosts);
 router.get("/:username", authMiddleware.optionalJWT, profileController.getPublicProfile);
 router.get("/:username/posts", authMiddleware.optionalJWT, profileController.getUserPosts);
