@@ -106,7 +106,7 @@ const PostLightbox = ({ post, isOpen, onClose, authorName }) => {
             name={authorName}
             className="h-7 w-7 text-[11px]"
           />
-          <span className="font-display text-sm font-medium tracking-[-0.01em] text-white">
+          <span className="font-mono text-xs font-normal tracking-[0.02em] text-white/90">
             {authorName}
           </span>
         </Link>

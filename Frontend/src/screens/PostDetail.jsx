@@ -161,7 +161,7 @@ const PostDetail = () => {
                 initial={authorInitial}
                 className="h-7 w-7 text-[11px]"
               />
-              <span className="truncate font-display text-sm font-medium tracking-[-0.01em] text-ink">
+              <span className="truncate font-mono text-xs font-normal tracking-[0.02em] text-ink/90">
                 {authorName}
               </span>
             </Link>
