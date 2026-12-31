@@ -17,7 +17,16 @@ import {
 const UserProfile = () => {
   const { username: profileUsername } = useParams();
   const navigate = useNavigate();
-  const isOwnProfile = !profileUsername;
+  const isOwnRoute = !profileUsername;
+  const [currentUsername, setCurrentUsername] = useState(null);
+  const isOwnProfile =
+    isOwnRoute ||
+    Boolean(
+      currentUsername &&
+        profileUsername &&
+        localStorage.getItem("isLoggedIn") === "true" &&
+        currentUsername.toLowerCase() === profileUsername.toLowerCase()
+    );
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -120,6 +129,31 @@ const UserProfile = () => {
   };
 
   useEffect(() => {
+    if (isOwnRoute || localStorage.getItem("isLoggedIn") !== "true") {
+      return;
+    }
+
+    let isMounted = true;
+
+    axios
+      .get(getApiUrl("/api/profiles/me"))
+      .then((res) => {
+        if (isMounted) setCurrentUsername(res.data?.user?.username || null);
+      })
+      .catch((err) => {
+        if (err.response?.status === 401) {
+          localStorage.removeItem("token");
+          localStorage.removeItem("isLoggedIn");
+        }
+        if (isMounted) setCurrentUsername(null);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [isOwnRoute, profileUsername]);
+
+  useEffect(() => {
     let isMounted = true;
 
     const fetchUserProfile = async () => {
@@ -133,7 +167,7 @@ const UserProfile = () => {
 
       try {
         const encodedUsername = encodeURIComponent(profileUsername || "");
-        const profilePath = isOwnProfile ? "/api/profiles/me" : `/api/profiles/${encodedUsername}`;
+        const profilePath = isOwnRoute ? "/api/profiles/me" : `/api/profiles/${encodedUsername}`;
         const response = await axios.get(getApiUrl(profilePath));
 
         const fetchedUser =
@@ -144,7 +178,7 @@ const UserProfile = () => {
         setUser(fetchedUser);
         setProfile(response.data.profile);
 
-        const postsPath = isOwnProfile
+        const postsPath = isOwnRoute
           ? "/api/profiles/me/posts"
           : `/api/profiles/${encodedUsername}/posts?limit=50`;
         const postsResponse = await axios.get(getApiUrl(postsPath));
@@ -154,7 +188,7 @@ const UserProfile = () => {
       } catch (error) {
         console.error("Error fetching user profile:", error);
 
-        if (isOwnProfile && error.response?.status === 401) {
+        if (isOwnRoute && error.response?.status === 401) {
           localStorage.removeItem("token");
           localStorage.removeItem("isLoggedIn");
           window.location.href = "/auth?tab=login";
@@ -181,7 +215,7 @@ const UserProfile = () => {
     return () => {
       isMounted = false;
     };
-  }, [isOwnProfile, profileUsername, profileRequestId]);
+  }, [isOwnRoute, profileUsername, profileRequestId]);
 
   if (loading) return <Loading />;
   if (!user || !profile) {

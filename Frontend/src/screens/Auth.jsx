@@ -25,8 +25,34 @@ const Auth = () => {
     password: "",
   });
   const [loading, setLoading] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(
+    () => localStorage.getItem("isLoggedIn") === "true"
+  );
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+
+  useEffect(() => {
+    if (!checkingSession) return;
+
+    let isMounted = true;
+
+    axios
+      .get(getApiUrl("/api/profiles/me"), { withCredentials: true })
+      .then(() => {
+        if (isMounted) navigate("/feed", { replace: true });
+      })
+      .catch((err) => {
+        if (err.response?.status === 401) {
+          localStorage.removeItem("token");
+          localStorage.removeItem("isLoggedIn");
+        }
+        if (isMounted) setCheckingSession(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [checkingSession, navigate]);
 
   useEffect(() => {
     if (!error) return;
@@ -100,6 +126,8 @@ const Auth = () => {
     Boolean(registerUsernameError) || (Boolean(error) && (isLogin || lowerError.includes("username")));
   const hasEmailError = Boolean(error) && !isLogin && lowerError.includes("email");
   const hasPasswordError = Boolean(error) && (isLogin || lowerError.includes("password"));
+
+  if (checkingSession) return <Loading />;
 
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-bg px-4 py-6">
