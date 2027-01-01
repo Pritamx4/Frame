@@ -1,14 +1,26 @@
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
+import helmet from "helmet";
 
 import authRoutes from "./routes/auth.routes.js";
 import userRoutes from "./routes/user.routes.js";
 import postRoutes from "./routes/post.routes.js";
 import profileRoutes from "./routes/profile.routes.js";
 import notificationRoutes from "./routes/notification.routes.js";
+import { apiLimiter } from "./middleware/rateLimit.middleware.js";
 
 const app = express();
+
+// Trust the first reverse proxy (Render/Vercel) so rate-limiters read the real client IP.
+app.set("trust proxy", 1);
+
+// Set secure HTTP headers while allowing cross-origin media/API usage.
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+  })
+);
 
 // Allow the configured frontend origin(s) and local development.
 const allowedOrigins = (process.env.FRONTEND_URL || "")
@@ -77,7 +89,8 @@ app.get("/health", (req, res) => {
   });
 });
 
-// API routes
+// Global rate limit & API routes
+app.use("/api", apiLimiter);
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/posts", postRoutes);

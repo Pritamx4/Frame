@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
-import { Bell, LayoutGrid, PanelLeftClose, PanelLeftOpen, Plus, UserRound } from "lucide-react";
+import { Bell, LayoutGrid, PanelLeftClose, PanelLeftOpen, UserRound } from "lucide-react";
 import { getApiUrl } from "../../config/api";
 import BrandIcon from "../ui/BrandIcon";
 import FrameWordmark from "../ui/FrameWordmark";
@@ -295,17 +295,6 @@ const Navigation = () => {
           label="Explore"
           icon={<LayoutGrid size={22} strokeWidth={1.75} aria-hidden="true" />}
         />
-
-        {user && (
-          <Link
-            to="/create"
-            state={{ from: location.pathname }}
-            className="flex h-9 w-9 items-center justify-center bg-ink text-bg no-underline transition-all active:scale-95"
-            aria-label="Upload"
-          >
-            <Plus size={18} strokeWidth={2.5} aria-hidden="true" />
-          </Link>
-        )}
 
         {user && (
           <NavItem
