@@ -3,13 +3,31 @@ import followModel from "../models/follow.model.js";
 import userModel from "../models/user.model.js";
 import profileModel from "../models/profile.model.js";
 
+const ALLOWED_PREF_FIELDS = ["newFollowers", "followAccepted", "showBadge"];
+
+const TYPE_TO_PREF = {
+  follow: "newFollowers",
+  follow_accepted: "followAccepted",
+};
+
 /**
- * Creates a notification while deduplicating repeated follow/accept events.
+ * Creates a notification while respecting recipient preferences and deduplicating repeats.
  * Safe to call from other controllers (never throws on non-critical notification failures).
  */
 export async function createNotification({ recipient, actor, type }) {
   try {
     if (!recipient || !actor || String(recipient) === String(actor)) return;
+
+    const prefKey = TYPE_TO_PREF[type];
+    if (prefKey) {
+      const recipientProfile = await profileModel
+        .findOne({ user: recipient })
+        .select(`notificationPrefs.${prefKey}`)
+        .lean();
+      if (recipientProfile?.notificationPrefs?.[prefKey] === false) {
+        return;
+      }
+    }
 
     await notificationModel.deleteMany({ recipient, actor, type });
     await notificationModel.create({ recipient, actor, type, isRead: false });
@@ -176,8 +194,67 @@ async function clearNotifications(req, res) {
   }
 }
 
+/**
+ * PATCH /api/notifications/preferences
+ * Updates one or more push/in-app notification preferences.
+ */
+async function updateNotificationPrefs(req, res) {
+  try {
+    if (!req.body || typeof req.body !== "object") {
+      return res.status(400).json({ message: "Request body is required." });
+    }
+
+    const keys = Object.keys(req.body);
+    if (keys.length === 0) {
+      return res.status(400).json({ message: "At least one preference is required." });
+    }
+
+    const invalidFields = keys.filter((field) => !ALLOWED_PREF_FIELDS.includes(field));
+    if (invalidFields.length > 0) {
+      return res.status(400).json({
+        message: "Invalid fields provided.",
+        invalidFields,
+      });
+    }
+
+    for (const field of keys) {
+      if (typeof req.body[field] !== "boolean") {
+        return res.status(400).json({ message: `${field} must be a boolean.` });
+      }
+    }
+
+    const profile = await profileModel.findOne({ user: req.userId });
+    if (!profile) {
+      return res.status(404).json({ message: "Profile not found." });
+    }
+
+    if (!profile.notificationPrefs) {
+      profile.notificationPrefs = {};
+    }
+
+    for (const field of keys) {
+      profile.notificationPrefs[field] = req.body[field];
+    }
+
+    await profile.save();
+
+    return res.status(200).json({
+      message: "Notification preferences updated.",
+      preferences: {
+        newFollowers: profile.notificationPrefs.newFollowers ?? true,
+        followAccepted: profile.notificationPrefs.followAccepted ?? true,
+        showBadge: profile.notificationPrefs.showBadge ?? true,
+      },
+    });
+  } catch (error) {
+    console.error("Update Notification Prefs Error:", error);
+    return res.status(500).json({ message: "Internal server error." });
+  }
+}
+
 export default {
   getNotifications,
   markAllAsRead,
   clearNotifications,
+  updateNotificationPrefs,
 };

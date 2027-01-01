@@ -96,9 +96,12 @@ const Navigation = () => {
         if (isMounted && res.status === 200 && res.data?.user) {
           setUser(res.data.user);
           setProfile(res.data.profile || null);
+          const showBadge = res.data.profile?.notificationPrefs?.showBadge !== false;
           setPendingCount(
-            (res.data.profile?.pendingRequests || 0) +
-              (res.data.profile?.unreadNotifications || 0)
+            showBadge
+              ? (res.data.profile?.pendingRequests || 0) +
+                  (res.data.profile?.unreadNotifications || 0)
+              : 0
           );
           setFailedAvatarUrl(null);
           localStorage.setItem("isLoggedIn", "true");

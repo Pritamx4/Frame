@@ -45,7 +45,17 @@ function formatProfile(
     following,
     isFollowing,
     followStatus,
-    ...(isPublic ? {} : { pendingRequests, unreadNotifications }),
+    ...(isPublic
+      ? {}
+      : {
+          pendingRequests,
+          unreadNotifications,
+          notificationPrefs: {
+            newFollowers: profile.notificationPrefs?.newFollowers ?? true,
+            followAccepted: profile.notificationPrefs?.followAccepted ?? true,
+            showBadge: profile.notificationPrefs?.showBadge ?? true,
+          },
+        }),
   };
 }
 
