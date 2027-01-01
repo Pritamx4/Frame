@@ -88,7 +88,12 @@ const Navigation = () => {
 
   useEffect(() => {
     let isMounted = true;
-    const fetchUser = async () => {
+    let inFlight = false;
+
+    const fetchUser = async ({ silent = false } = {}) => {
+      if (inFlight) return;
+      inFlight = true;
+
       try {
         const res = await axios.get(getApiUrl("/api/profiles/me"), {
           withCredentials: true,
@@ -108,22 +113,44 @@ const Navigation = () => {
         }
       } catch (error) {
         if (isMounted) {
-          setUser(null);
-          setProfile(null);
-          setPendingCount(0);
-
           if (error.response?.status === 401) {
+            setUser(null);
+            setProfile(null);
+            setPendingCount(0);
             localStorage.removeItem("isLoggedIn");
             localStorage.removeItem("token");
+          } else if (!silent) {
+            setUser(null);
+            setProfile(null);
+            setPendingCount(0);
           }
         }
+      } finally {
+        inFlight = false;
       }
     };
+
+    const refreshWhenActive = () => {
+      if (document.hidden || localStorage.getItem("isLoggedIn") !== "true") return;
+      fetchUser({ silent: true });
+    };
+
+    const handleRequestsUpdated = () => {
+      fetchUser({ silent: true });
+    };
+
     fetchUser();
-    window.addEventListener("frame:requests-updated", fetchUser);
+    const intervalId = setInterval(refreshWhenActive, 30000);
+    window.addEventListener("frame:requests-updated", handleRequestsUpdated);
+    window.addEventListener("focus", refreshWhenActive);
+    document.addEventListener("visibilitychange", refreshWhenActive);
+
     return () => {
       isMounted = false;
-      window.removeEventListener("frame:requests-updated", fetchUser);
+      clearInterval(intervalId);
+      window.removeEventListener("frame:requests-updated", handleRequestsUpdated);
+      window.removeEventListener("focus", refreshWhenActive);
+      document.removeEventListener("visibilitychange", refreshWhenActive);
     };
   }, [location.pathname]);
 
