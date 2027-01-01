@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { MapPin, PencilLineIcon, Plus, Tags } from "lucide-react";
+import { MapPin, PencilLineIcon, Plus, Tags,Check } from "lucide-react";
 import ProfileStats from "./ProfileStats";
 
-const ProfileDetails = ({ user, profile, isOwnProfile, onEditProfile }) => {
+const ProfileDetails = ({ user, profile, isOwnProfile, onEditProfile,isFollowing,followLoading, onToggleFollow }) => {
   const navigate = useNavigate();
   const [failedAvatarUrl, setFailedAvatarUrl] = useState(null);
   const isLoggedIn = localStorage.getItem("isLoggedIn") === "true";
@@ -70,6 +70,7 @@ const ProfileDetails = ({ user, profile, isOwnProfile, onEditProfile }) => {
       <div className="flex flex-wrap gap-3 pt-1">
         <button
           type="button"
+          disabled={!isOwnProfile && followLoading}
           onClick={
             isOwnProfile
               ? onEditProfile
@@ -78,17 +79,23 @@ const ProfileDetails = ({ user, profile, isOwnProfile, onEditProfile }) => {
                     navigate("/auth?tab=login");
                     return;
                   }
-                  alert("Follow clicked");
+                  onToggleFollow?.();
                 }
           }
-          className="flex h-11 min-w-28 shrink-0 items-center justify-center gap-2 rounded-2xl bg-ink px-5 text-sm font-semibold text-bg transition-colors hover:bg-ink/85"
+          className={`flex h-11 min-w-28 shrink-0 items-center justify-center gap-2 rounded-2xl px-5 text-sm font-semibold transition-all duration-150 active:scale-95 disabled:opacity-60 ${
+            !isOwnProfile && isFollowing
+              ? "border border-line-2 bg-surface text-ink hover:border-line-strong hover:bg-surface-2"
+              : "bg-ink text-bg hover:bg-ink/85"
+          }`}
         >
           {isOwnProfile ? (
             <PencilLineIcon size={18} aria-hidden="true" />
+          ) : isFollowing ? (
+            <Check size={17} aria-hidden="true" />
           ) : (
             <Plus size={18} aria-hidden="true" />
           )}
-          {isOwnProfile ? "Edit profile" : "Follow"}
+          {isOwnProfile ? "Edit profile" : isFollowing ? "Following" : "Follow"}
         </button>
       </div>
     </div>

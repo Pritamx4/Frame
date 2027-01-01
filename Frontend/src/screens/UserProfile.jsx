@@ -23,9 +23,9 @@ const UserProfile = () => {
     isOwnRoute ||
     Boolean(
       currentUsername &&
-        profileUsername &&
-        localStorage.getItem("isLoggedIn") === "true" &&
-        currentUsername.toLowerCase() === profileUsername.toLowerCase()
+      profileUsername &&
+      localStorage.getItem("isLoggedIn") === "true" &&
+      currentUsername.toLowerCase() === profileUsername.toLowerCase()
     );
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
@@ -40,6 +40,7 @@ const UserProfile = () => {
   const [isNotFound, setIsNotFound] = useState(false);
   const [isEditingBanner, setIsEditingBanner] = useState(false);
   const [isSettingsOpen, setSettingsOpen] = useState(false);
+  const [followLoading, setFollowLoading] = useState(false);
   const settingsRef = useRef(null);
   const drawerRef = useRef(null);
   const { handleDelete, handleUpdate } = usePostActions({
@@ -66,6 +67,58 @@ const UserProfile = () => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, [isSettingsOpen]);
+
+  const handleToggleFollow = async () => {
+    if (followLoading || !user?.username || !profile) return;
+    const prevFollowing = Boolean(profile.isFollowing);
+    const prevFollowers = profile.followers || 0;
+    const nextFollowing = !prevFollowing;
+    const encodedUsername = encodeURIComponent(user.username);
+
+    setFollowLoading(true);
+    setProfile((prev) =>
+      prev
+        ? {
+            ...prev,
+            isFollowing: nextFollowing,
+            followers: Math.max(0, prevFollowers + (nextFollowing ? 1 : -1)),
+          }
+        : prev
+    );
+
+    try {
+      const { data } = await axios.post(getApiUrl(`/api/profiles/${encodedUsername}/follow`));
+      setProfile((prev) =>
+        prev
+          ? {
+              ...prev,
+              isFollowing: data.isFollowing,
+              followers: data.followers,
+            }
+          : prev
+      );
+
+      if (profile.isPrivate) {
+        const postsRes = await axios.get(
+          getApiUrl(`/api/profiles/${encodedUsername}/posts?limit=50`)
+        );
+        setPosts(Array.isArray(postsRes.data?.posts) ? postsRes.data.posts : []);
+      }
+    } catch (err) {
+      console.error("Toggle follow error:", err);
+      setProfile((prev) =>
+        prev
+          ? {
+              ...prev,
+              isFollowing: prevFollowing,
+              followers: prevFollowers,
+            }
+          : prev
+      );
+    } finally {
+      setFollowLoading(false);
+    }
+  };
 
   const handleShare = async () => {
     const profileUrl = `${window.location.origin}/${user.username}`;
@@ -301,6 +354,9 @@ const UserProfile = () => {
         isEditing={isEditingBanner}
         onEdit={handleEdit}
         onShare={handleShare}
+        isFollowing={Boolean(profile.isFollowing)}
+        followLoading={followLoading}
+        onToggleFollow={handleToggleFollow}
       />
       <div
         className={`w-full px-2 pb-8 sm:px-8 lg:px-14 ${
@@ -313,6 +369,7 @@ const UserProfile = () => {
           isMobileEmpty={isMobileEmpty}
           isOwnProfile={isOwnProfile}
           isPrivateProfile={Boolean(profile.isPrivate)}
+          isFollowing={Boolean(profile.isFollowing)}
           postsCount={profile.postsCount ?? posts.length}
           menuOpenId={menuOpenId}
           updatePostId={updatePostId}

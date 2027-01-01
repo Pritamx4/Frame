@@ -11,6 +11,7 @@ const ProfilePosts = ({
   isMobileEmpty,
   isOwnProfile,
   isPrivateProfile = false,
+  isFollowing = false,
   postsCount = posts.length,
   menuOpenId,
   updatePostId,
@@ -21,7 +22,7 @@ const ProfilePosts = ({
   onUpdate,
   onDelete,
 }) => {
-  const showLockedState = !isOwnProfile && isPrivateProfile;
+  const showLockedState = !isOwnProfile && isPrivateProfile && !isFollowing;
   const headerCount = showLockedState ? postsCount : posts.length;
 
   return (
