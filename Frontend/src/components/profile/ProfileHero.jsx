@@ -1,9 +1,17 @@
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { PencilLineIcon, ShareIcon, Share2Icon } from "lucide-react";
+import { Check, Loader2, PencilLineIcon, ShareIcon, Share2Icon } from "lucide-react";
 import ProfileDetails from "./ProfileDetails";
 
-const ProfileHero = ({ user, profile, isOwnProfile, isEditing, onEdit, onShare }) => {
+const ProfileHero = ({
+  user,
+  profile,
+  isOwnProfile,
+  isEditing,
+  shareCopied = false,
+  onEdit,
+  onShare,
+}) => {
   const navigate = useNavigate();
   const bannerInputRef = useRef(null);
   const [loadedBanner, setLoadedBanner] = useState(null);
@@ -31,34 +39,49 @@ const ProfileHero = ({ user, profile, isOwnProfile, isEditing, onEdit, onShare }
             }`}
           />
         )}
-        <div className="absolute right-4 top-4 flex gap-3 ">
+        <div className="absolute right-4 top-4 flex gap-3">
           <button
+            type="button"
             onClick={onShare}
-            className="h-11 w-11 hidden lg:flex items-center justify-center rounded-2xl bg-ink text-bg transition-colors hover:bg-ink/85"
-            title="Share profile"
-            aria-label="Share profile"
+            className="hidden h-11 w-11 items-center justify-center rounded-2xl bg-ink text-bg transition-all duration-150 hover:bg-ink/85 active:scale-95 lg:flex"
+            title={shareCopied ? "Link copied" : "Share profile"}
+            aria-label={shareCopied ? "Link copied" : "Share profile"}
           >
-            <ShareIcon size={19} aria-hidden="true" />
+            {shareCopied ? (
+              <Check size={19} aria-hidden="true" />
+            ) : (
+              <ShareIcon size={19} aria-hidden="true" />
+            )}
           </button>
           <button
+            type="button"
             onClick={onShare}
-            className="h-11 w-11 lg:hidden flex items-center justify-center rounded-2xl bg-black/45 text-white backdrop-blur-sm transition-colors hover:bg-black/60"
-            title="Share profile"
-            aria-label="Share profile"
+            className="flex h-11 w-11 items-center justify-center rounded-2xl bg-black/45 text-white backdrop-blur-sm transition-all duration-150 hover:bg-black/60 active:scale-95 lg:hidden"
+            title={shareCopied ? "Link copied" : "Share profile"}
+            aria-label={shareCopied ? "Link copied" : "Share profile"}
           >
-            <Share2Icon size={19} aria-hidden="true" />
+            {shareCopied ? (
+              <Check size={19} className="text-emerald-300" aria-hidden="true" />
+            ) : (
+              <Share2Icon size={19} aria-hidden="true" />
+            )}
           </button>
 
           {isOwnProfile && (
             <>
               <button
+                type="button"
                 onClick={() => bannerInputRef.current?.click()}
                 disabled={isEditing}
-                className="h-11 w-11  hidden lg:flex items-center justify-center rounded-2xl bg-ink text-bg transition-colors hover:bg-ink/85 disabled:cursor-wait disabled:opacity-60"
+                className="hidden h-11 w-11 items-center justify-center rounded-2xl bg-ink text-bg transition-all duration-150 hover:bg-ink/85 active:scale-95 disabled:cursor-wait disabled:opacity-60 lg:flex"
                 title={isEditing ? "Updating banner" : "Edit banner"}
                 aria-label={isEditing ? "Updating banner" : "Edit banner"}
               >
-                <PencilLineIcon size={19} aria-hidden="true" />
+                {isEditing ? (
+                  <Loader2 size={19} className="animate-spin" aria-hidden="true" />
+                ) : (
+                  <PencilLineIcon size={19} aria-hidden="true" />
+                )}
               </button>
               <input
                 ref={bannerInputRef}

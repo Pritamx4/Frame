@@ -39,9 +39,11 @@ const UserProfile = () => {
   const [profileRequestId, setProfileRequestId] = useState(0);
   const [isNotFound, setIsNotFound] = useState(false);
   const [isEditingBanner, setIsEditingBanner] = useState(false);
+  const [shareCopied, setShareCopied] = useState(false);
   const [isSettingsOpen, setSettingsOpen] = useState(false);
   const settingsRef = useRef(null);
   const drawerRef = useRef(null);
+  const shareTimerRef = useRef(null);
   const { handleDelete, handleUpdate } = usePostActions({
     setPosts,
     caption: updatedCaptions,
@@ -67,6 +69,12 @@ const UserProfile = () => {
     };
   }, [isSettingsOpen]);
 
+  useEffect(() => {
+    return () => {
+      if (shareTimerRef.current) clearTimeout(shareTimerRef.current);
+    };
+  }, []);
+
   const handleShare = async () => {
     const profileUrl = `${window.location.origin}/${user.username}`;
 
@@ -79,7 +87,9 @@ const UserProfile = () => {
         });
       } else {
         await navigator.clipboard.writeText(profileUrl);
-        alert("Profile link copied!");
+        setShareCopied(true);
+        if (shareTimerRef.current) clearTimeout(shareTimerRef.current);
+        shareTimerRef.current = setTimeout(() => setShareCopied(false), 1800);
       }
     } catch (error) {
       if (error.name !== "AbortError") {
@@ -261,7 +271,7 @@ const UserProfile = () => {
                   },
                 })
               }
-              className="flex h-11 w-11 items-center justify-center rounded-xl text-muted transition-colors hover:bg-surface-2 hover:text-ink md:hidden"
+              className="flex h-11 w-11 items-center justify-center rounded-xl text-muted transition-all duration-150 hover:bg-surface-2 hover:text-ink active:scale-95 md:hidden"
               title="Create post"
               aria-label="Create post"
             >
@@ -279,7 +289,7 @@ const UserProfile = () => {
               }}
               aria-expanded={isSettingsOpen}
               aria-controls="settings-drawer"
-              className="flex h-11 w-11 items-center justify-center rounded-xl text-muted transition-colors hover:bg-surface-2 hover:text-ink"
+              className="flex h-11 w-11 items-center justify-center rounded-xl text-muted transition-all duration-150 hover:bg-surface-2 hover:text-ink active:scale-95"
               title={isSettingsOpen ? "Close settings" : "Settings"}
               aria-label={isSettingsOpen ? "Close settings" : "Settings"}
             >
@@ -299,6 +309,7 @@ const UserProfile = () => {
         profile={profile}
         isOwnProfile={isOwnProfile}
         isEditing={isEditingBanner}
+        shareCopied={shareCopied}
         onEdit={handleEdit}
         onShare={handleShare}
       />

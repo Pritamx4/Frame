@@ -31,8 +31,9 @@ const ProfilePosts = ({
       }`}
     >
       <div className="mb-4 flex items-center justify-between border-b border-line pb-3">
-        <h2 className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
-          POSTS · {headerCount}
+        <h2 className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+          {showLockedState && <Lock size={11} aria-hidden="true" />}
+          <span>POSTS · {headerCount}</span>
         </h2>
         {isOwnProfile && !postsLoading && posts.length > 0 && (
           <Link
