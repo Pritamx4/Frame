@@ -44,8 +44,12 @@ const Notifications = () => {
 
   useEffect(() => {
     let isMounted = true;
+    let inFlight = false;
 
-    const fetchNotifications = async () => {
+    const fetchNotifications = async ({ silent = false } = {}) => {
+      if (inFlight) return;
+      inFlight = true;
+
       try {
         const { data } = await axios.get(getApiUrl("/api/notifications"));
         if (isMounted) {
@@ -60,17 +64,30 @@ const Notifications = () => {
           if (isMounted) navigate("/auth?tab=login", { replace: true });
           return;
         }
-        if (isMounted) {
+        if (isMounted && !silent) {
           setError(err.response?.data?.message || "Failed to load notifications.");
         }
       } finally {
-        if (isMounted) setLoading(false);
+        inFlight = false;
+        if (isMounted && !silent) setLoading(false);
       }
     };
 
+    const refreshWhenActive = () => {
+      if (document.hidden) return;
+      fetchNotifications({ silent: true });
+    };
+
     fetchNotifications();
+    const intervalId = setInterval(refreshWhenActive, 30000);
+    window.addEventListener("focus", refreshWhenActive);
+    document.addEventListener("visibilitychange", refreshWhenActive);
+
     return () => {
       isMounted = false;
+      clearInterval(intervalId);
+      window.removeEventListener("focus", refreshWhenActive);
+      document.removeEventListener("visibilitychange", refreshWhenActive);
     };
   }, [navigate]);
 
