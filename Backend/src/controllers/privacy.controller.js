@@ -1,4 +1,5 @@
 import profileModel from "../models/profile.model.js";
+import followModel from "../models/follow.model.js";
 
 const ALLOWED_PRIVACY_FIELDS = ["isPrivate", "allowDownloads", "showLocation"];
 
@@ -67,11 +68,21 @@ export async function updateMyPrivacy(req, res) {
       });
     }
 
+    const wasPrivate = Boolean(profile.isPrivate);
+
     for (const field of keys) {
       profile[field] = req.body[field];
     }
 
     await profile.save();
+
+    // Auto-accept pending follow requests when switching from private → public
+    if (wasPrivate && req.body.isPrivate === false) {
+      await followModel.updateMany(
+        { following: req.userId, status: "pending" },
+        { $set: { status: "accepted" } }
+      );
+    }
 
     return res.status(200).json({
       message: "Privacy settings updated successfully.",

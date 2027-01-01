@@ -4,20 +4,25 @@ import profileModel from "../models/profile.model.js";
 import { canViewUserContent } from "./privacy.controller.js";
 import { buildPagination, parsePagination } from "../utils/pagination.js";
 
-export async function isUserFollowing(viewerId, targetUserId) {
+export async function getFollowStatus(viewerId, targetUserId) {
   if (!viewerId || !targetUserId || String(viewerId) === String(targetUserId)) {
-    return false;
+    return "none";
   }
-  const exists = await followModel.exists({
-    follower: viewerId,
-    following: targetUserId,
-    status: "accepted",
-  });
-  return Boolean(exists);
+  const doc = await followModel
+    .findOne({ follower: viewerId, following: targetUserId })
+    .select("status")
+    .lean();
+  return doc?.status || "none";
 }
+
+export async function isUserFollowing(viewerId, targetUserId) {
+  const status = await getFollowStatus(viewerId, targetUserId);
+  return status === "accepted";
+}
+
 /**
  * POST /api/profiles/:username/follow
- * Toggles follow/unfollow for the target user and returns the fresh followers count.
+ * Toggles follow/unfollow (or sends/cancels a pending request for private accounts).
  */
 async function toggleFollow(req, res) {
   try {
@@ -42,21 +47,31 @@ async function toggleFollow(req, res) {
       following: targetUser._id,
     });
 
-    let isFollowing;
+    let followStatus;
     let message;
 
     if (existingFollow) {
+      const wasPending = existingFollow.status === "pending";
       await existingFollow.deleteOne();
-      isFollowing = false;
-      message = `Unfollowed ${targetUser.username}.`;
+      followStatus = "none";
+      message = wasPending
+        ? `Cancelled follow request to ${targetUser.username}.`
+        : `Unfollowed ${targetUser.username}.`;
     } else {
+      const targetProfile = await profileModel
+        .findOne({ user: targetUser._id })
+        .select("isPrivate")
+        .lean();
+      followStatus = targetProfile?.isPrivate ? "pending" : "accepted";
       await followModel.create({
         follower: currentUserId,
         following: targetUser._id,
-        status: "accepted",
+        status: followStatus,
       });
-      isFollowing = true;
-      message = `Followed ${targetUser.username}.`;
+      message =
+        followStatus === "pending"
+          ? `Follow request sent to ${targetUser.username}.`
+          : `Followed ${targetUser.username}.`;
     }
 
     const followers = await followModel.countDocuments({
@@ -66,7 +81,8 @@ async function toggleFollow(req, res) {
 
     return res.status(200).json({
       message,
-      isFollowing,
+      isFollowing: followStatus === "accepted",
+      followStatus,
       followers,
     });
   } catch (error) {
@@ -74,6 +90,134 @@ async function toggleFollow(req, res) {
       return res.status(409).json({ message: "Follow state already updated. Please retry." });
     }
     console.error("Toggle Follow Error:", error);
+    return res.status(500).json({ message: "Internal server error." });
+  }
+}
+
+/**
+ * GET /api/profiles/me/follow-requests
+ * Lists pending follow requests sent to the authenticated user.
+ */
+async function getFollowRequests(req, res) {
+  try {
+    const { page, limit, skip, error: paginationError } = parsePagination(req.query, {
+      defaultLimit: 20,
+    });
+    if (paginationError) {
+      return res.status(400).json({ message: paginationError });
+    }
+
+    const filter = { following: req.userId, status: "pending" };
+    const [total, pendingDocs] = await Promise.all([
+      followModel.countDocuments(filter),
+      followModel
+        .find(filter)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .select("follower createdAt")
+        .lean(),
+    ]);
+
+    const userIds = pendingDocs.map((doc) => doc.follower.toString());
+    if (userIds.length === 0) {
+      return res.status(200).json({
+        requests: [],
+        pagination: buildPagination(page, limit, total),
+      });
+    }
+
+    const [matchedUsers, matchedProfiles] = await Promise.all([
+      userModel.find({ _id: { $in: userIds } }).select("_id username").lean(),
+      profileModel
+        .find({ user: { $in: userIds } })
+        .select("user nickname avatar isPrivate")
+        .lean(),
+    ]);
+
+    const userMap = new Map(matchedUsers.map((user) => [user._id.toString(), user]));
+    const profileMap = new Map(
+      matchedProfiles.map((profile) => [profile.user.toString(), profile])
+    );
+
+    const requests = pendingDocs
+      .map((doc) => {
+        const id = doc.follower.toString();
+        const user = userMap.get(id);
+        if (!user) return null;
+        const profile = profileMap.get(id);
+
+        return {
+          username: user.username,
+          nickname: profile?.nickname || "",
+          avatar: profile?.avatar || "",
+          isPrivate: profile?.isPrivate ?? false,
+          requestedAt: doc.createdAt,
+        };
+      })
+      .filter(Boolean);
+
+    return res.status(200).json({
+      requests,
+      pagination: buildPagination(page, limit, total),
+    });
+  } catch (error) {
+    console.error("Get Follow Requests Error:", error);
+    return res.status(500).json({ message: "Internal server error." });
+  }
+}
+
+/**
+ * PATCH /api/profiles/me/follow-requests/:username
+ * Body: { action: "accept" | "decline" }
+ */
+async function respondToFollowRequest(req, res) {
+  try {
+    const username = req.params.username?.trim().toLowerCase();
+    const action = req.body?.action;
+
+    if (action !== "accept" && action !== "decline") {
+      return res.status(400).json({ message: 'Action must be "accept" or "decline".' });
+    }
+
+    const requester = await userModel.findOne({ username }).select("_id username").lean();
+    if (!requester) {
+      return res.status(404).json({ message: "User not found." });
+    }
+
+    const pendingDoc = await followModel.findOne({
+      follower: requester._id,
+      following: req.userId,
+      status: "pending",
+    });
+
+    if (!pendingDoc) {
+      return res.status(404).json({ message: "Follow request not found." });
+    }
+
+    if (action === "accept") {
+      pendingDoc.status = "accepted";
+      await pendingDoc.save();
+    } else {
+      await pendingDoc.deleteOne();
+    }
+
+    const [followers, pendingRequests] = await Promise.all([
+      followModel.countDocuments({ following: req.userId, status: "accepted" }),
+      followModel.countDocuments({ following: req.userId, status: "pending" }),
+    ]);
+
+    return res.status(200).json({
+      message:
+        action === "accept"
+          ? `Accepted ${requester.username}'s follow request.`
+          : `Declined ${requester.username}'s follow request.`,
+      action,
+      followers,
+      pendingRequests,
+    });
+  } catch (error) {
+    console.error("Respond Follow Request Error:", error);
     return res.status(500).json({ message: "Internal server error." });
   }
 }
@@ -180,7 +324,47 @@ function getFollowList(type) {
   };
 }
 
+/**
+ * DELETE /api/profiles/me/followers/:username
+ * Removes a user from the authenticated user's followers list.
+ */
+async function removeFollower(req, res) {
+  try {
+    const username = req.params.username?.trim().toLowerCase();
+    const targetUser = await userModel.findOne({ username }).select("_id username").lean();
+    if (!targetUser) {
+      return res.status(404).json({ message: "User not found." });
+    }
+
+    const deleted = await followModel.findOneAndDelete({
+      follower: targetUser._id,
+      following: req.userId,
+      status: "accepted",
+    });
+
+    if (!deleted) {
+      return res.status(404).json({ message: "Follower not found." });
+    }
+
+    const followers = await followModel.countDocuments({
+      following: req.userId,
+      status: "accepted",
+    });
+
+    return res.status(200).json({
+      message: `Removed ${targetUser.username} from your followers.`,
+      followers,
+    });
+  } catch (error) {
+    console.error("Remove Follower Error:", error);
+    return res.status(500).json({ message: "Internal server error." });
+  }
+}
+
 export default {
   toggleFollow,
   getFollowList,
+  getFollowRequests,
+  respondToFollowRequest,
+  removeFollower,
 };

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { MapPin, PencilLineIcon, Plus, Tags,Check } from "lucide-react";
+import { Check, Clock, MapPin, PencilLineIcon, Plus, Tags } from "lucide-react";
 import ProfileStats from "./ProfileStats";
 
 const ProfileDetails = ({
@@ -9,6 +9,7 @@ const ProfileDetails = ({
   isOwnProfile,
   onEditProfile,
   isFollowing,
+  followStatus = isFollowing ? "accepted" : "none",
   followLoading,
   onToggleFollow,
   onOpenFollowList,
@@ -92,19 +93,29 @@ const ProfileDetails = ({
                 }
           }
           className={`flex h-11 min-w-28 shrink-0 items-center justify-center gap-2 rounded-2xl px-5 text-sm font-semibold transition-all duration-150 active:scale-95 disabled:opacity-60 ${
-            !isOwnProfile && isFollowing
+            !isOwnProfile && followStatus === "accepted"
               ? "border border-line-2 bg-surface text-ink hover:border-line-strong hover:bg-surface-2"
-              : "bg-ink text-bg hover:bg-ink/85"
+              : !isOwnProfile && followStatus === "pending"
+                ? "border border-line-2 bg-surface text-muted hover:border-line-strong hover:bg-surface-2 hover:text-ink"
+                : "bg-ink text-bg hover:bg-ink/85"
           }`}
         >
           {isOwnProfile ? (
             <PencilLineIcon size={18} aria-hidden="true" />
-          ) : isFollowing ? (
+          ) : followStatus === "accepted" ? (
             <Check size={17} aria-hidden="true" />
+          ) : followStatus === "pending" ? (
+            <Clock size={16} aria-hidden="true" />
           ) : (
             <Plus size={18} aria-hidden="true" />
           )}
-          {isOwnProfile ? "Edit profile" : isFollowing ? "Following" : "Follow"}
+          {isOwnProfile
+            ? "Edit profile"
+            : followStatus === "accepted"
+              ? "Following"
+              : followStatus === "pending"
+                ? "Requested"
+                : "Follow"}
         </button>
       </div>
     </div>

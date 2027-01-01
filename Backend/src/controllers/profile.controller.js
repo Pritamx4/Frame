@@ -5,7 +5,7 @@ import postModel from "../models/post.model.js";
 import followModel from "../models/follow.model.js";
 import { DEFAULT_AVATAR, DEFAULT_BANNER } from "../constants/defaultImages.js";
 import { canViewUserContent } from "./privacy.controller.js";
-import { isUserFollowing } from "./follow.controller.js";
+import { getFollowStatus, isUserFollowing } from "./follow.controller.js";
 import { buildPagination, parsePagination } from "../utils/pagination.js";
 
 const IMAGE_EXTENSIONS = {
@@ -17,7 +17,14 @@ const IMAGE_EXTENSIONS = {
 function formatProfile(
   profile,
   postsCount,
-  { isPublic = false, followers = 0, following = 0, isFollowing = false } = {}
+  {
+    isPublic = false,
+    followers = 0,
+    following = 0,
+    isFollowing = false,
+    followStatus = "none",
+    pendingRequests = 0,
+  } = {}
 ) {
   const showLocation = profile.showLocation ?? true;
 
@@ -35,6 +42,8 @@ function formatProfile(
     followers,
     following,
     isFollowing,
+    followStatus,
+    ...(isPublic ? {} : { pendingRequests }),
   };
 }
 
@@ -44,22 +53,26 @@ async function fetchProfileWithPostCount(userId, { includeUser = false } = {}) {
     ? profileQuery.populate("user", "username email")
     : profileQuery.lean();
 
-  const [profile, postsCount, followers, following] = await Promise.all([
+  const [profile, postsCount, followers, following, pendingRequests] = await Promise.all([
     profilePromise,
     postModel.countDocuments({ author: userId }),
     followModel.countDocuments({ following: userId, status: "accepted" }),
     followModel.countDocuments({ follower: userId, status: "accepted" }),
+    includeUser
+      ? followModel.countDocuments({ following: userId, status: "pending" })
+      : Promise.resolve(0),
   ]);
 
-  return { profile, postsCount, followers, following };
+  return { profile, postsCount, followers, following, pendingRequests };
 }
 
 async function getMyProfile(req, res) {
   try {
     const userId = req.userId;
-    const { profile, postsCount, followers, following } = await fetchProfileWithPostCount(userId, {
-      includeUser: true,
-    });
+    const { profile, postsCount, followers, following, pendingRequests } =
+      await fetchProfileWithPostCount(userId, {
+        includeUser: true,
+      });
     if (!profile) {
       return res.status(404).json({
         message: "User not found.",
@@ -68,7 +81,7 @@ async function getMyProfile(req, res) {
     return res.status(200).json({
       message: "Profile fetched successfully.",
       user: profile.user,
-      profile: formatProfile(profile, postsCount, { followers, following }),
+      profile: formatProfile(profile, postsCount, { followers, following, pendingRequests }),
     });
   } catch (error) {
     console.error("Get My Profile Error:", error);
@@ -334,8 +347,10 @@ async function getPublicProfile(req, res) {
         message: "User not found.",
       });
     }
-    const isFollowing = await isUserFollowing(req.userId, user._id);
-    const { profile, postsCount, followers, following } = await fetchProfileWithPostCount(user._id);
+    const [followStatus, { profile, postsCount, followers, following }] = await Promise.all([
+      getFollowStatus(req.userId, user._id),
+      fetchProfileWithPostCount(user._id),
+    ]);
     if (!profile) {
       return res.status(404).json({
         message: "Profile not found.",
@@ -348,7 +363,8 @@ async function getPublicProfile(req, res) {
         isPublic: true,
         followers,
         following,
-        isFollowing,
+        isFollowing: followStatus === "accepted",
+        followStatus,
       }),
     });
   } catch (error) {

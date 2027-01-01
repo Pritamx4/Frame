@@ -6,11 +6,13 @@ import { Lock, X } from "lucide-react";
 import { getApiUrl } from "../../config/api";
 import AuthorAvatar from "../ui/AuthorAvatar";
 
-const FollowListModal = ({ username, type, onClose }) => {
+const FollowListModal = ({ username, type, isOwnProfile = false, onClose, onCountsChange }) => {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [isPrivate, setIsPrivate] = useState(false);
+  const [busyUsername, setBusyUsername] = useState(null);
+  const [statusMap, setStatusMap] = useState({});
 
   const isOpen = Boolean(username && type);
   const title = type === "followers" ? "Followers" : "Following";
@@ -42,6 +44,7 @@ const FollowListModal = ({ username, type, onClose }) => {
       setError("");
       setIsPrivate(false);
       setUsers([]);
+      setStatusMap({});
 
       try {
         const { data } = await axios.get(
@@ -53,7 +56,11 @@ const FollowListModal = ({ username, type, onClose }) => {
           setIsPrivate(true);
           setUsers([]);
         } else {
-          setUsers(Array.isArray(data?.users) ? data.users : []);
+          const list = Array.isArray(data?.users) ? data.users : [];
+          setUsers(list);
+          if (type === "following") {
+            setStatusMap(Object.fromEntries(list.map((u) => [u.username, "accepted"])));
+          }
         }
       } catch (err) {
         if (
@@ -74,6 +81,52 @@ const FollowListModal = ({ username, type, onClose }) => {
     fetchList();
     return () => controller.abort();
   }, [isOpen, username, type]);
+
+  const handleRemoveFollower = async (targetUsername) => {
+    if (busyUsername) return;
+    setBusyUsername(targetUsername);
+    setError("");
+
+    try {
+      const { data } = await axios.delete(
+        getApiUrl(`/api/profiles/me/followers/${encodeURIComponent(targetUsername)}`)
+      );
+      setUsers((prev) => prev.filter((item) => item.username !== targetUsername));
+      if (typeof data?.followers === "number") {
+        onCountsChange?.({ followers: data.followers });
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to remove follower.");
+    } finally {
+      setBusyUsername(null);
+    }
+  };
+
+  const handleToggleFollowing = async (targetUsername) => {
+    if (busyUsername) return;
+    setBusyUsername(targetUsername);
+    setError("");
+
+    const prevStatus = statusMap[targetUsername] || "accepted";
+
+    try {
+      const { data } = await axios.post(
+        getApiUrl(`/api/profiles/${encodeURIComponent(targetUsername)}/follow`)
+      );
+      const nextStatus = data?.followStatus || (data?.isFollowing ? "accepted" : "none");
+      setStatusMap((prev) => ({ ...prev, [targetUsername]: nextStatus }));
+
+      if (prevStatus === "accepted" && nextStatus !== "accepted") {
+        onCountsChange?.({ followingDelta: -1 });
+      } else if (prevStatus !== "accepted" && nextStatus === "accepted") {
+        onCountsChange?.({ followingDelta: 1 });
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to update follow status.");
+    } finally {
+      setBusyUsername(null);
+    }
+  };
 
   if (!isOpen) return null;
 
@@ -115,7 +168,7 @@ const FollowListModal = ({ username, type, onClose }) => {
           )}
 
           {!loading && error && (
-            <p className="px-4 py-10 text-center text-xs text-danger">{error}</p>
+            <p className="px-4 py-3 text-center text-xs text-danger">{error}</p>
           )}
 
           {!loading && !error && isPrivate && (
@@ -136,37 +189,80 @@ const FollowListModal = ({ username, type, onClose }) => {
             </p>
           )}
 
-          {!loading && !error && !isPrivate && users.length > 0 && (
+          {!loading && !isPrivate && users.length > 0 && (
             <div className="flex flex-col gap-0.5">
-              {users.map((creator) => (
-                <Link
-                  key={creator.username}
-                  to={`/${encodeURIComponent(creator.username)}`}
-                  onClick={onClose}
-                  className="flex items-center gap-3 rounded-xl px-3 py-2.5 no-underline transition-colors hover:bg-surface-3"
-                >
-                  <AuthorAvatar
-                    author={creator}
-                    name={creator.nickname || creator.username}
-                    className="h-9 w-9 text-xs"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium leading-tight text-ink">
-                      {creator.nickname || creator.username}
-                    </p>
-                    <p className="truncate font-mono text-[11px] leading-tight text-muted">
-                      {creator.username}
-                    </p>
+              {users.map((creator) => {
+                const isBusy = busyUsername === creator.username;
+                const rowStatus = statusMap[creator.username] || "accepted";
+
+                return (
+                  <div
+                    key={creator.username}
+                    className="flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-surface-3/60"
+                  >
+                    <Link
+                      to={`/${encodeURIComponent(creator.username)}`}
+                      onClick={onClose}
+                      className="flex min-w-0 flex-1 items-center gap-3 no-underline"
+                    >
+                      <AuthorAvatar
+                        author={creator}
+                        name={creator.nickname || creator.username}
+                        className="h-9 w-9 text-xs"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium leading-tight text-ink">
+                          {creator.nickname || creator.username}
+                        </p>
+                        <p className="truncate font-mono text-[11px] leading-tight text-muted">
+                          {creator.username}
+                        </p>
+                      </div>
+                      {creator.isPrivate && !isOwnProfile && (
+                        <Lock
+                          size={13}
+                          className="shrink-0 text-subtle"
+                          aria-label="Private account"
+                        />
+                      )}
+                    </Link>
+
+                    {isOwnProfile && type === "followers" && (
+                      <button
+                        type="button"
+                        disabled={Boolean(busyUsername)}
+                        onClick={() => handleRemoveFollower(creator.username)}
+                        className="h-8 shrink-0 rounded-lg border border-line-2 bg-surface px-3 text-xs font-medium text-ink transition-all duration-150 hover:border-line-strong hover:bg-surface-3 active:scale-95 disabled:opacity-50"
+                      >
+                        {isBusy ? "…" : "Remove"}
+                      </button>
+                    )}
+
+                    {isOwnProfile && type === "following" && (
+                      <button
+                        type="button"
+                        disabled={Boolean(busyUsername)}
+                        onClick={() => handleToggleFollowing(creator.username)}
+                        className={`h-8 shrink-0 rounded-lg px-3 text-xs font-medium transition-all duration-150 active:scale-95 disabled:opacity-50 ${
+                          rowStatus === "accepted"
+                            ? "border border-line-2 bg-surface text-ink hover:border-line-strong hover:bg-surface-3"
+                            : rowStatus === "pending"
+                              ? "border border-line-2 bg-surface text-muted hover:border-line-strong hover:bg-surface-3 hover:text-ink"
+                              : "bg-ink font-semibold text-bg hover:bg-ink/85"
+                        }`}
+                      >
+                        {isBusy
+                          ? "…"
+                          : rowStatus === "accepted"
+                            ? "Following"
+                            : rowStatus === "pending"
+                              ? "Requested"
+                              : "Follow"}
+                      </button>
+                    )}
                   </div>
-                  {creator.isPrivate && (
-                    <Lock
-                      size={13}
-                      className="shrink-0 text-subtle"
-                      aria-label="Private account"
-                    />
-                  )}
-                </Link>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
