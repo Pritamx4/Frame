@@ -44,7 +44,7 @@ const AppearanceSettings = () => {
   return (
     <div className="flex flex-col gap-6 pb-8">
       <div className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold text-ink md:text-2xl">Appearance</h1>
+        <h1 className="hidden text-xl font-semibold text-ink md:block md:text-2xl">Appearance</h1>
         <p className="text-sm text-muted">Choose how Frame looks on this device.</p>
       </div>
 

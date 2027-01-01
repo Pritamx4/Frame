@@ -237,8 +237,8 @@ const EditProfile = () => {
     <div className="flex flex-col gap-6 pb-8">
       {/* Header */}
       <div>
-        <h1 className="text-xl font-semibold text-ink md:text-2xl">Edit Profile</h1>
-        <p className="mt-1 text-sm text-muted">Update your photo, bio, and public details.</p>
+        <h1 className="hidden text-xl font-semibold text-ink md:block md:text-2xl">Edit Profile</h1>
+        <p className="text-sm text-muted md:mt-1">Update your photo, bio, and public details.</p>
       </div>
 
       {/* Media Card */}

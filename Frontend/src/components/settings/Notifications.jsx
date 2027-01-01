@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useOutletContext } from "react-router-dom";
 import axios from "axios";
 import {
   AlertCircle,
@@ -53,6 +53,8 @@ const SECTIONS = [
 
 const Notifications = () => {
   const navigate = useNavigate();
+  const outletContext = useOutletContext();
+  const setSubHeader = outletContext?.setSubHeader;
   const [activeSection, setActiveSection] = useState(null);
   const [prefs, setPrefs] = useState({
     newFollowers: true,
@@ -62,6 +64,26 @@ const Notifications = () => {
   const [loading, setLoading] = useState(true);
   const [savingKey, setSavingKey] = useState(null);
   const [status, setStatus] = useState({ type: "", message: "" });
+
+  useEffect(() => {
+    if (!setSubHeader) return undefined;
+
+    if (activeSection === "push") {
+      setSubHeader({
+        title: "Push Notifications",
+        onBack: () => setActiveSection(null),
+      });
+    } else if (activeSection === "email") {
+      setSubHeader({
+        title: "Email Notifications",
+        onBack: () => setActiveSection(null),
+      });
+    } else {
+      setSubHeader(null);
+    }
+
+    return () => setSubHeader(null);
+  }, [activeSection, setSubHeader]);
 
   useEffect(() => {
     if (!status.message) return;
@@ -164,7 +186,7 @@ const Notifications = () => {
             type="button"
             onClick={() => setActiveSection(null)}
             aria-label="Back to notifications"
-            className={backBtnClass}
+            className={`hidden md:flex ${backBtnClass.replace("flex ", "")}`}
           >
             <ChevronLeft
               size={18}
@@ -174,10 +196,10 @@ const Notifications = () => {
             />
           </button>
           <div>
-            <h1 className="text-xl font-semibold leading-tight text-ink md:text-2xl">
+            <h1 className="hidden text-xl font-semibold leading-tight text-ink md:block md:text-2xl">
               Push Notifications
             </h1>
-            <p className="mt-0.5 text-sm text-muted">
+            <p className="text-sm text-muted md:mt-0.5">
               In-app activity alerts and sidebar badge.
             </p>
           </div>
@@ -251,7 +273,7 @@ const Notifications = () => {
             type="button"
             onClick={() => setActiveSection(null)}
             aria-label="Back to notifications"
-            className={backBtnClass}
+            className={`hidden md:flex ${backBtnClass.replace("flex ", "")}`}
           >
             <ChevronLeft
               size={18}
@@ -261,10 +283,10 @@ const Notifications = () => {
             />
           </button>
           <div>
-            <h1 className="text-xl font-semibold leading-tight text-ink md:text-2xl">
+            <h1 className="hidden text-xl font-semibold leading-tight text-ink md:block md:text-2xl">
               Email Notifications
             </h1>
-            <p className="mt-0.5 text-sm text-muted">
+            <p className="text-sm text-muted md:mt-0.5">
               Digests and alerts sent to your inbox.
             </p>
           </div>
@@ -286,7 +308,7 @@ const Notifications = () => {
   return (
     <div className="flex flex-col gap-6 pb-8">
       <div className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold text-ink md:text-2xl">Notifications</h1>
+        <h1 className="hidden text-xl font-semibold text-ink md:block md:text-2xl">Notifications</h1>
         <p className="text-sm text-muted">Choose how and when Frame gets your attention.</p>
       </div>
 

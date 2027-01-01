@@ -29,6 +29,7 @@ const Settings = () => {
   const { pathname } = useLocation();
   const [loggingOut, setLoggingOut] = useState(false);
   const [authChecked, setAuthChecked] = useState(false);
+  const [subHeader, setSubHeader] = useState(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -165,8 +166,8 @@ const Settings = () => {
       >
         <button
           type="button"
-          onClick={handleBackToMenu}
-          aria-label="Back to settings"
+          onClick={subHeader?.onBack || handleBackToMenu}
+          aria-label={subHeader ? "Go back" : "Back to settings"}
           className={backBtnClass}
         >
           <ChevronLeft
@@ -177,13 +178,13 @@ const Settings = () => {
           />
         </button>
         <span className="truncate font-display text-xl font-semibold leading-none tracking-tight text-ink">
-          {activeItem?.label || "Settings"}
+          {subHeader?.title || activeItem?.label || "Settings"}
         </span>
       </header>
 
       <main className={`flex-1 p-5 sm:p-8 md:min-h-0 md:overflow-y-auto lg:p-12 ${isIndex ? "hidden md:block" : "block"}`}>
         <div className="mx-auto w-full max-w-2xl">
-          <Outlet />
+          <Outlet context={{ setSubHeader }} />
         </div>
       </main>
     </div>
