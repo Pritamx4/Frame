@@ -82,14 +82,14 @@ const FollowListModal = ({ username, type, onClose }) => {
       <div
         aria-hidden="true"
         onClick={onClose}
-        className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-[2px]"
+        className="fixed inset-0 z-60 bg-black/60 backdrop-blur-[2px]"
       />
 
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="fixed inset-x-0 bottom-0 z-[70] flex max-h-[75dvh] flex-col overflow-hidden rounded-t-2xl border-t border-line bg-surface-2 shadow-2xl md:inset-auto md:top-1/2 md:left-1/2 md:max-h-[70dvh] md:w-full md:max-w-sm md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-2xl md:border"
+        className="fixed inset-x-0 bottom-0 z-70 flex max-h-[75dvh] flex-col overflow-hidden rounded-t-2xl border-t border-line bg-surface-2 shadow-2xl md:inset-auto md:top-1/2 md:left-1/2 md:max-h-[70dvh] md:w-full md:max-w-sm md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-2xl md:border"
       >
         <div className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-line-2 md:hidden" />
 
