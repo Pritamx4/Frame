@@ -406,7 +406,7 @@ async function fetchPostsByAuthor(authorId, { limit, skip }) {
       .skip(skip)
       .limit(limit)
       .populate("author", "username")
-      .select("-__v")
+      .select("-__v -imageFileId")
       .lean(),
   ]);
 

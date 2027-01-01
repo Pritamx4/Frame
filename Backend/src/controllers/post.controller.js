@@ -28,6 +28,8 @@ async function attachAuthorProfiles(posts) {
 
   return posts.map((post) => {
     const obj = typeof post.toObject === "function" ? post.toObject() : { ...post };
+    delete obj.imageFileId;
+    delete obj.__v;
     if (obj.author && obj.author._id) {
       const profile = profileMap.get(obj.author._id.toString());
       obj.author = {
@@ -45,7 +47,7 @@ async function attachAuthorProfiles(posts) {
 // Create a new post
 async function createPost(req, res) {
   try {
-    const { caption } = req.body;
+    const { caption } = req.body || {};
 
     if (!req.file) {
       return res.status(400).json({
@@ -189,7 +191,7 @@ async function getPostById(req, res) {
 async function updatePost(req, res) {
   try {
     const postId = req.params.postId;
-    const { caption } = req.body;
+    const { caption } = req.body || {};
 
     if (!mongoose.Types.ObjectId.isValid(postId)) {
       return res.status(400).json({
@@ -229,9 +231,13 @@ async function updatePost(req, res) {
 
     await post.save();
 
+    const safePost = post.toObject();
+    delete safePost.imageFileId;
+    delete safePost.__v;
+
     return res.status(200).json({
       message: "Post updated successfully",
-      post,
+      post: safePost,
     });
   } catch (error) {
     console.error("Error updating post:", error);

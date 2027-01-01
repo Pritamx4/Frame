@@ -5,6 +5,7 @@ import privacyController from "../controllers/privacy.controller.js";
 import uploadMiddleware from "../middleware/upload.middleware.js";
 import searchController from "../controllers/search.controller.js";
 import followController from "../controllers/follow.controller.js";
+import { searchLimiter } from "../middleware/rateLimit.middleware.js";
 
 const router = express.Router();
 
@@ -53,7 +54,7 @@ router.delete(
   profileController.removeProfileImage("banner")
 );
 
-router.get("/search", authMiddleware.optionalJWT, searchController.searchProfiles);
+router.get("/search", searchLimiter, authMiddleware.optionalJWT, searchController.searchProfiles);
 router.get("/me/posts", authMiddleware.verifyJWT, profileController.getMyPosts);
 router.get("/me/follow-requests", authMiddleware.verifyJWT, followController.getFollowRequests);
 router.patch(

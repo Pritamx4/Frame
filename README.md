@@ -38,30 +38,33 @@
 ### 🖼️ Visual Feed & Posts
 - Responsive **2-column mobile masonry** and **dense desktop bento grid** with natural aspect-ratio sizing.
 - Pure-photo cards by default; hover on desktop reveals the clickable creator chip and caption overlay.
-- Full-screen **Post Lightbox** with **Download** (Blob fetch), **Share** (copies `/post/:postId`), and keyboard `Escape` support.
-- Dedicated public **`/post/:postId`** detail page for direct sharing and deep-linking.
+- Full-screen **Post Lightbox** with **Download** (Blob fetch, respects creator privacy), **Share** (copies `/post/:postId`), and keyboard `Escape` support.
+- Dedicated public **`/post/:postId`** detail page for direct sharing and deep-linking (shows private lock screen when restricted).
 - Owner-only **Edit Caption** modal & **Delete** menu (desktop popover + mobile bottom sheet).
-- Live client-side search across captions and creator usernames.
+- Live caption filtering + **debounced global creator search** (`250ms` + `AbortController`, hides own profile when signed in).
 - Upload flow with drag/click preview, file-type (`JPG`, `PNG`, `WEBP`) & `5 MB` validation.
 
-### 👤 Creator Profiles & Media
+### 👤 Creator Profiles, Follows & Notifications
 - Clean root-level profile URLs (`/:username`) with legacy `/profile/:username` redirect support.
 - **Pinterest-style 3-column mobile** & auto-adjustable desktop masonry post grid.
 - Editable **avatar**, **banner**, **nickname**, **bio**, **location**, and up to **3 skills** stored on ImageKit.
-- Reset avatar or banner back to default images anytime via the shared photo action sheet/modal.
+- **Follow / Unfollow** system with live counts, **Followers / Following modal** (with inline **Remove** & **Following** toggles on your own profile), and **Private Follow Requests** (`Requested` → Accept/Decline, auto-accepted if switching private → public).
+- Dedicated **`/notifications`** screen with pinned **Follow Requests**, **Activity** feed (`follow`, `follow_accepted`), unread badge dot/count, **Mark read**, and **Clear**.
 
 ### 🔐 Authentication & Security
-- Short-lived **JWT access tokens** + hashed **rotating refresh-token sessions** (`httpOnly` cookies + MongoDB session store).
+- Short-lived **JWT access tokens** + hashed **rotating refresh-token sessions** (`httpOnly` cookies + MongoDB session store) + `optionalJWT` for public/owner-aware routes.
 - Instant **`tokenVersion`** revocation middleware — changing your password or clicking **Log out other devices** invalidates all other sessions immediately (`0ms`).
+- **`helmet`** security HTTP headers + **`express-rate-limit`** (global `/api`, strict `/api/auth`, dedicated `/api/profiles/search`).
 - Strict **Origin/CSRF validation** on unsafe HTTP methods (`POST`, `PUT`, `PATCH`, `DELETE`).
-- Instagram-style shared **username validation** (`3–20` chars, lowercase, numbers, `.`, `_`, reserved route blocklist) on both frontend & backend.
+- Internal field stripping (`imageFileId` & `__v` omitted from API responses) and shared Instagram-style **username validation** (`3–20` chars, reserved route blocklist).
 - Full account lifecycle: update username/email, change password, or permanently delete account with password confirmation.
 
 ### ⚙️ Settings & Appearance
 - Focused full-screen `/settings` workspace with pinned desktop sidebar & native grouped mobile menu.
-- Built-in **Dark / Light / System** theme switcher powered by Tailwind v4 `@theme` CSS tokens.
-- Pre-render `<head>` script prevents flash-of-wrong-theme (FOUC) on reload, defaulting to **`System`** with live OS theme change tracking.
-- Smooth micro-animations with **GSAP** (loading aperture shutter & interactive empty-state illustrations) and **Lucide React** icons.
+- **Privacy** controls (`Private Account`, `Allow Downloads`, `Show Location`) backed by MongoDB & enforced server-side.
+- **Notification Preferences** grouped into **Push Notifications** (real DB toggles) & **Email Notifications** (coming soon).
+- Built-in **Dark / Light / System** theme switcher powered by Tailwind v4 `@theme` CSS tokens with pre-render FOUC prevention (`System` default + live OS listener).
+- Route-level **React `lazy()` + `Suspense`** code splitting, **GSAP** loading/empty-state illustrations, and **Lucide React** icons.
 
 ---
 
@@ -127,7 +130,7 @@ sequenceDiagram
 | **Frontend** | React `19.2`, Vite `8.2`, Tailwind CSS `4.3` (`@tailwindcss/vite`), React Router `7.18` |
 | **UI & Motion** | `lucide-react` `1.96`, `gsap` `3.15`, `Instrument Sans`, `Space Grotesk`, `JetBrains Mono`, `Manufacturing Consent` |
 | **HTTP Client** | `axios` `1.19` |
-| **Backend** | Node.js (ESM), Express `5.2`, `cors`, `cookie-parser`, `dotenv` |
+| **Backend** | Node.js (ESM), Express `5.2`, `cors`, `cookie-parser`, `dotenv`, `helmet`, `express-rate-limit` |
 | **Database** | MongoDB with Mongoose `9.9` |
 | **Auth & Security** | `jsonwebtoken` `9.0`, `bcrypt` `6.0`, `tokenVersion` revocation, hashed refresh sessions |
 | **Media Storage** | `multer` `2.2` + `@imagekit/nodejs` `7.10` |
@@ -145,13 +148,13 @@ Frame/
 │   └── src/
 │       ├── app.js
 │       ├── constants/        # defaultImages, reservedUsernames
-│       ├── controllers/      # auth, user, profile, post
+│       ├── controllers/      # auth, user, profile, privacy, search, follow, notification, post
 │       ├── db/               # MongoDB connection
-│       ├── middleware/       # auth (verifyJWT), upload (multer)
-│       ├── models/           # user, profile, post, session
-│       ├── routes/           # auth, user, profile, post
+│       ├── middleware/       # auth (verifyJWT/optionalJWT), rateLimit, upload (multer)
+│       ├── models/           # user, profile, post, session, follow, notification
+│       ├── routes/           # auth, user, profile, notification, post
 │       ├── services/         # ImageKit storage service
-│       └── utils/            # validateUsername
+│       └── utils/            # pagination, validateUsername
 │
 ├── Frontend/
 │   ├── index.html            # Pre-render theme bootstrap
@@ -164,11 +167,12 @@ Frame/
 │       ├── config/api.js
 │       ├── hooks/usePostActions.js
 │       ├── utils/            # theme.js, validateUsername.js
-│       ├── screens/          # Feed, UserProfile, PostDetail, CreatePost, Auth, Settings, NotFound
+│       ├── screens/          # Feed, UserProfile, PostDetail, Notifications, CreatePost, Auth, Settings, NotFound
 │       └── components/       # auth, create-post, drawers, illustrations, navigation, posts, profile, search, settings, ui
 │
 ├── docs/
-│   └── banner.svg
+│   ├── banner.svg
+│   └── screenshots/
 ├── render.yaml               # Render static site blueprint & SPA rewrite
 └── README.md
 ```
@@ -280,15 +284,35 @@ Base URL: `http://localhost:5000` (health checks: `GET /` and `GET /health`)
 
 | Method | Endpoint | Auth | Description |
 | --- | --- | :---: | --- |
-| `GET` | `/api/profiles/me` | JWT | Get authenticated user's profile |
+| `GET` | `/api/profiles/me` | JWT | Get authenticated user's profile (counts & prefs) |
 | `PATCH` | `/api/profiles/me` | JWT | Update nickname, bio, location & skills (max 3) |
+| `PATCH` | `/api/profiles/me/privacy` | JWT | Update `isPrivate`, `allowDownloads`, `showLocation` |
 | `PUT` | `/api/profiles/me/avatar` | JWT | Upload / replace avatar image |
 | `DELETE` | `/api/profiles/me/avatar` | JWT | Reset avatar to default |
 | `PUT` | `/api/profiles/me/banner` | JWT | Upload / replace banner image |
 | `DELETE` | `/api/profiles/me/banner` | JWT | Reset banner to default |
 | `GET` | `/api/profiles/me/posts` | JWT | List authenticated user's posts (`?page=&limit=`) |
-| `GET` | `/api/profiles/:username` | Public | Get a creator's public profile |
-| `GET` | `/api/profiles/:username/posts` | Public | List a creator's public posts (`?page=&limit=`) |
+| `GET` | `/api/profiles/me/follow-requests` | JWT | List pending follow requests |
+| `PATCH` | `/api/profiles/me/follow-requests/:username` | JWT | Accept or decline a follow request |
+| `DELETE` | `/api/profiles/me/followers/:username` | JWT | Remove a follower from your account |
+| `GET` | `/api/profiles/search` | Optional JWT | Search creators by username/nickname (`?q=&limit=`) |
+| `GET` | `/api/profiles/:username` | Optional JWT | Get a creator's public profile |
+| `GET` | `/api/profiles/:username/posts` | Optional JWT | List a creator's public posts (`?page=&limit=`) |
+| `POST` | `/api/profiles/:username/follow` | JWT | Follow/unfollow (or request/cancel on private accounts) |
+| `GET` | `/api/profiles/:username/followers` | Optional JWT | List a creator's followers |
+| `GET` | `/api/profiles/:username/following` | Optional JWT | List accounts a creator follows |
+
+</details>
+
+<details>
+<summary><b>Notifications — <code>/api/notifications</code></b></summary>
+
+| Method | Endpoint | Auth | Description |
+| --- | --- | :---: | --- |
+| `GET` | `/api/notifications` | JWT | Pending follow requests + activity feed + unread counts |
+| `PATCH` | `/api/notifications/read-all` | JWT | Mark all activity notifications as read |
+| `PATCH` | `/api/notifications/preferences` | JWT | Update `newFollowers`, `followAccepted`, `showBadge` |
+| `DELETE` | `/api/notifications` | JWT | Clear all activity notifications |
 
 </details>
 
@@ -322,11 +346,14 @@ This repo includes [`render.yaml`](./render.yaml) configured for `Frontend/`:
 
 ## 🗺️ Roadmap
 
-- [ ] Global user search dropdown (`GET /api/profiles/search?q=`)
-- [ ] Follow / unfollow system & follower counts
-- [ ] Privacy settings (`Privacy` tab)
-- [ ] Notifications tab
-- [ ] Rate limiting (`express-rate-limit`) & security headers (`helmet`)
+- [x] Global user search dropdown (`GET /api/profiles/search?q=`)
+- [x] Follow / unfollow system, followers/following modal & private follow requests
+- [x] Privacy settings (`Private Account`, `Allow Downloads`, `Show Location`)
+- [x] Notifications feed, unread badge & push preferences
+- [x] Rate limiting (`express-rate-limit`), security headers (`helmet`) & route code splitting
+- [ ] Post likes & saved shots (`Bookmarks` tab)
+- [ ] Comments on posts
+- [ ] Email notification digests
 
 ---
 
