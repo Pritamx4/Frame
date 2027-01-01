@@ -13,6 +13,7 @@ const ProfileHero = ({
   isFollowing,
   followLoading,
   onToggleFollow,
+  onOpenFollowList,
 }) => {
   const navigate = useNavigate();
   const bannerInputRef = useRef(null);
@@ -30,6 +31,7 @@ const ProfileHero = ({
           isFollowing={isFollowing}
           followLoading={followLoading}
           onToggleFollow={onToggleFollow}
+          onOpenFollowList={onOpenFollowList}
         />
       </div>
 

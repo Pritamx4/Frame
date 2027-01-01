@@ -3,7 +3,16 @@ import { useNavigate } from "react-router-dom";
 import { MapPin, PencilLineIcon, Plus, Tags,Check } from "lucide-react";
 import ProfileStats from "./ProfileStats";
 
-const ProfileDetails = ({ user, profile, isOwnProfile, onEditProfile,isFollowing,followLoading, onToggleFollow }) => {
+const ProfileDetails = ({
+  user,
+  profile,
+  isOwnProfile,
+  onEditProfile,
+  isFollowing,
+  followLoading,
+  onToggleFollow,
+  onOpenFollowList,
+}) => {
   const navigate = useNavigate();
   const [failedAvatarUrl, setFailedAvatarUrl] = useState(null);
   const isLoggedIn = localStorage.getItem("isLoggedIn") === "true";
@@ -38,7 +47,7 @@ const ProfileDetails = ({ user, profile, isOwnProfile, onEditProfile,isFollowing
         </div>
       </div>
 
-      <ProfileStats profile={profile} />
+      <ProfileStats profile={profile} onOpenFollowList={onOpenFollowList} />
 
       {(profile.bio || isOwnProfile) && (
         <p

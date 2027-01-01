@@ -58,4 +58,14 @@ router.get("/me/posts", authMiddleware.verifyJWT, profileController.getMyPosts);
 router.get("/:username", authMiddleware.optionalJWT, profileController.getPublicProfile);
 router.get("/:username/posts", authMiddleware.optionalJWT, profileController.getUserPosts);
 router.post("/:username/follow", authMiddleware.verifyJWT, followController.toggleFollow);
+router.get(
+  "/:username/followers",
+  authMiddleware.optionalJWT,
+  followController.getFollowList("followers")
+);
+router.get(
+  "/:username/following",
+  authMiddleware.optionalJWT,
+  followController.getFollowList("following")
+);
 export default router;

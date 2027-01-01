@@ -6,6 +6,7 @@ import { getApiUrl } from "../config/api";
 import Loading from "../components/ui/Loading";
 import ProfileHero from "../components/profile/ProfileHero";
 import ProfilePosts from "../components/profile/ProfilePosts";
+import FollowListModal from "../components/profile/FollowListModal";
 import usePostActions from "../hooks/usePostActions";
 import EmptyStateCanvas from "../components/illustrations/EmptyStateCanvas";
 import SettingsDrawer from "../components/drawers/SettingsDrawer";
@@ -41,6 +42,7 @@ const UserProfile = () => {
   const [isEditingBanner, setIsEditingBanner] = useState(false);
   const [isSettingsOpen, setSettingsOpen] = useState(false);
   const [followLoading, setFollowLoading] = useState(false);
+  const [followListType, setFollowListType] = useState(null);
   const settingsRef = useRef(null);
   const drawerRef = useRef(null);
   const { handleDelete, handleUpdate } = usePostActions({
@@ -357,6 +359,7 @@ const UserProfile = () => {
         isFollowing={Boolean(profile.isFollowing)}
         followLoading={followLoading}
         onToggleFollow={handleToggleFollow}
+        onOpenFollowList={setFollowListType}
       />
       <div
         className={`w-full px-2 pb-8 sm:px-8 lg:px-14 ${
@@ -389,6 +392,11 @@ const UserProfile = () => {
           drawerRef={drawerRef}
         />
       )}
+      <FollowListModal
+        username={followListType ? user.username : null}
+        type={followListType}
+        onClose={() => setFollowListType(null)}
+      />
     </div>
   );
 };

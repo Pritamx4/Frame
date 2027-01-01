@@ -1,5 +1,8 @@
 import followModel from "../models/follow.model.js";
 import userModel from "../models/user.model.js";
+import profileModel from "../models/profile.model.js";
+import { canViewUserContent } from "./privacy.controller.js";
+import { buildPagination, parsePagination } from "../utils/pagination.js";
 
 export async function isUserFollowing(viewerId, targetUserId) {
   if (!viewerId || !targetUserId || String(viewerId) === String(targetUserId)) {
@@ -75,6 +78,109 @@ async function toggleFollow(req, res) {
   }
 }
 
+/**
+ * GET /api/profiles/:username/followers
+ * GET /api/profiles/:username/following
+ * Returns a paginated list of public creator summaries for a user's followers or following.
+ */
+function getFollowList(type) {
+  const isFollowers = type === "followers";
+  const matchField = isFollowers ? "following" : "follower";
+  const targetField = isFollowers ? "follower" : "following";
+
+  return async (req, res) => {
+    try {
+      const { page, limit, skip, error: paginationError } = parsePagination(req.query, {
+        defaultLimit: 20,
+      });
+      if (paginationError) {
+        return res.status(400).json({ message: paginationError });
+      }
+
+      const username = req.params.username?.trim().toLowerCase();
+      const targetUser = await userModel.findOne({ username }).select("_id").lean();
+      if (!targetUser) {
+        return res.status(404).json({ message: "User not found." });
+      }
+
+      const targetProfile = await profileModel
+        .findOne({ user: targetUser._id })
+        .select("isPrivate")
+        .lean();
+
+      const isFollower = targetProfile?.isPrivate
+        ? await isUserFollowing(req.userId, targetUser._id)
+        : false;
+
+      if (!canViewUserContent(req.userId, targetUser._id, targetProfile?.isPrivate, { isFollower })) {
+        return res.status(200).json({
+          message: "This account is private.",
+          isPrivate: true,
+          users: [],
+          pagination: buildPagination(page, limit, 0),
+        });
+      }
+
+      const filter = { [matchField]: targetUser._id, status: "accepted" };
+      const [total, follows] = await Promise.all([
+        followModel.countDocuments(filter),
+        followModel
+          .find(filter)
+          .sort({ createdAt: -1 })
+          .skip(skip)
+          .limit(limit)
+          .select(targetField)
+          .lean(),
+      ]);
+
+      const userIds = follows.map((doc) => doc[targetField].toString());
+      if (userIds.length === 0) {
+        return res.status(200).json({
+          users: [],
+          pagination: buildPagination(page, limit, total),
+        });
+      }
+
+      const [matchedUsers, matchedProfiles] = await Promise.all([
+        userModel.find({ _id: { $in: userIds } }).select("_id username").lean(),
+        profileModel
+          .find({ user: { $in: userIds } })
+          .select("user nickname avatar isPrivate")
+          .lean(),
+      ]);
+
+      const userMap = new Map(matchedUsers.map((user) => [user._id.toString(), user]));
+      const profileMap = new Map(
+        matchedProfiles.map((profile) => [profile.user.toString(), profile])
+      );
+
+      const users = userIds
+        .map((id) => {
+          const user = userMap.get(id);
+          if (!user) return null;
+          const profile = profileMap.get(id);
+
+          return {
+            username: user.username,
+            nickname: profile?.nickname || "",
+            avatar: profile?.avatar || "",
+            isPrivate: profile?.isPrivate ?? false,
+          };
+        })
+        .filter(Boolean);
+
+      return res.status(200).json({
+        users,
+        pagination: buildPagination(page, limit, total),
+      });
+    } catch (error) {
+      console.error(`Get ${type} list error:`, error);
+      return res.status(500).json({ message: "Internal server error." });
+    }
+  };
+}
+
 export default {
   toggleFollow,
+  getFollowList,
 };
