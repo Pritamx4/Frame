@@ -52,18 +52,10 @@ function SettingsDrawer({ open, onClose, onLogout, drawerRef }) {
         <button type="button" className={itemClass} onClick={() => goTo("/settings/privacy")}>
           Privacy
         </button>
-        <button
-          type="button"
-          className={itemClass}
-          onClick={() => goTo("/settings/notifications")}
-        >
+        <button type="button" className={itemClass} onClick={() => goTo("/settings/notifications")}>
           Notifications
         </button>
-        <button
-          type="button"
-          className={itemClass}
-          onClick={() => goTo("/settings/appearance")}
-        >
+        <button type="button" className={itemClass} onClick={() => goTo("/settings/appearance")}>
           Appearance
         </button>
 

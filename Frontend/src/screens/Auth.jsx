@@ -123,7 +123,8 @@ const Auth = () => {
 
   const lowerError = error.toLowerCase();
   const hasUsernameError =
-    Boolean(registerUsernameError) || (Boolean(error) && (isLogin || lowerError.includes("username")));
+    Boolean(registerUsernameError) ||
+    (Boolean(error) && (isLogin || lowerError.includes("username")));
   const hasEmailError = Boolean(error) && !isLogin && lowerError.includes("email");
   const hasPasswordError = Boolean(error) && (isLogin || lowerError.includes("password"));
 

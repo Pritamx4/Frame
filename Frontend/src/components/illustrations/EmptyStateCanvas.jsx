@@ -166,10 +166,7 @@ const shuffle = (items) => {
   const shuffled = [...items];
   for (let index = shuffled.length - 1; index > 0; index -= 1) {
     const swapIndex = Math.floor(Math.random() * (index + 1));
-    [shuffled[index], shuffled[swapIndex]] = [
-      shuffled[swapIndex],
-      shuffled[index],
-    ];
+    [shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]];
   }
   return shuffled;
 };
@@ -198,11 +195,7 @@ const createScatteredLayout = (width, height, iconCount) => {
   icons.forEach((icon, index) => {
     let placement = null;
 
-    for (
-      let zoneOffset = 0;
-      zoneOffset < shuffledZones.length && !placement;
-      zoneOffset += 1
-    ) {
+    for (let zoneOffset = 0; zoneOffset < shuffledZones.length && !placement; zoneOffset += 1) {
       const zone = shuffledZones[(index + zoneOffset) % shuffledZones.length];
 
       for (let attempt = 0; attempt < 150; attempt += 1) {
@@ -225,7 +218,7 @@ const createScatteredLayout = (width, height, iconCount) => {
         const hasEnoughSpace = placements.every((placed) => {
           const distance = Math.hypot(
             ((candidate.left - placed.left) * width) / 100,
-            ((candidate.top - placed.top) * height) / 100,
+            ((candidate.top - placed.top) * height) / 100
           );
           return distance >= (candidate.size + placed.size) / 2 + 8;
         });
@@ -292,10 +285,7 @@ const EmptyStateCanvas = ({
   }, [iconCount]);
 
   const decorationLayer = (
-    <div
-      className="pointer-events-none absolute inset-0 overflow-hidden"
-      aria-hidden="true"
-    >
+    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
       {decorations.map(({ id, icon: decoration, left, top, size, rotation, opacity }) => (
         <div
           key={id}
@@ -316,23 +306,17 @@ const EmptyStateCanvas = ({
     </div>
   );
 
-  const actionElement = action
-    ? action.to
-      ? (
-          <Link to={action.to} onClick={action.onClick} className={ACTION_CLASS}>
-            {action.label}
-          </Link>
-        )
-      : (
-          <button
-            type="button"
-            onClick={action.onClick}
-            className={ACTION_CLASS}
-          >
-            {action.label}
-          </button>
-        )
-    : null;
+  const actionElement = action ? (
+    action.to ? (
+      <Link to={action.to} onClick={action.onClick} className={ACTION_CLASS}>
+        {action.label}
+      </Link>
+    ) : (
+      <button type="button" onClick={action.onClick} className={ACTION_CLASS}>
+        {action.label}
+      </button>
+    )
+  ) : null;
 
   if (decorationsOnly) {
     return (
@@ -358,9 +342,7 @@ const EmptyStateCanvas = ({
       ) : (
         <div className="relative z-10 flex shrink-0 flex-col items-center justify-center max-w-md bg-transparent px-4 py-3">
           {icon && (
-            <div className="mb-2 flex items-center justify-center text-subtle md:mb-3">
-              {icon}
-            </div>
+            <div className="mb-2 flex items-center justify-center text-subtle md:mb-3">{icon}</div>
           )}
           {eyebrow && (
             <p className="mb-2 font-mono text-[9px] uppercase tracking-[0.16em] text-subtle">

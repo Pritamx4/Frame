@@ -130,4 +130,3 @@ const SpotlightHero = ({ posts, getAuthorName, getAuthorInitial }) => {
 };
 
 export default SpotlightHero;
-

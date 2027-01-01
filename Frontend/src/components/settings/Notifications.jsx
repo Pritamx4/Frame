@@ -286,9 +286,7 @@ const Notifications = () => {
             <h1 className="hidden text-xl font-semibold leading-tight text-ink md:block md:text-2xl">
               Email Notifications
             </h1>
-            <p className="text-sm text-muted md:mt-0.5">
-              Digests and alerts sent to your inbox.
-            </p>
+            <p className="text-sm text-muted md:mt-0.5">Digests and alerts sent to your inbox.</p>
           </div>
         </div>
 
@@ -308,7 +306,9 @@ const Notifications = () => {
   return (
     <div className="flex flex-col gap-6 pb-8">
       <div className="flex flex-col gap-1">
-        <h1 className="hidden text-xl font-semibold text-ink md:block md:text-2xl">Notifications</h1>
+        <h1 className="hidden text-xl font-semibold text-ink md:block md:text-2xl">
+          Notifications
+        </h1>
         <p className="text-sm text-muted">Choose how and when Frame gets your attention.</p>
       </div>
 

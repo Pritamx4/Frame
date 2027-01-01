@@ -120,7 +120,9 @@ const UpdatePassword = () => {
   return (
     <div className="flex flex-col gap-6 pb-8">
       <div className="flex flex-col gap-1">
-        <h1 className="hidden text-xl font-semibold text-ink md:block md:text-2xl">Password & Security</h1>
+        <h1 className="hidden text-xl font-semibold text-ink md:block md:text-2xl">
+          Password & Security
+        </h1>
         <p className="text-sm text-muted">
           Change your password and manage other signed-in devices.
         </p>

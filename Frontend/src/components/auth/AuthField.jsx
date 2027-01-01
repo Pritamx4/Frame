@@ -11,10 +11,7 @@ const AuthField = ({
   required = true,
 }) => (
   <div>
-    <label
-      htmlFor={name}
-      className="mb-1.5 block text-[11px] font-medium text-muted"
-    >
+    <label htmlFor={name} className="mb-1.5 block text-[11px] font-medium text-muted">
       {label}
     </label>
     <div className="relative flex items-center">

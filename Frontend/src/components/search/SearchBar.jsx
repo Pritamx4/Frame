@@ -230,9 +230,7 @@ const SearchBar = ({ value, onChange, className = "" }) => {
           )}
 
           {!searching && !searchError && results.length === 0 && (
-            <p className="px-2.5 py-3 font-mono text-[10px] text-subtle">
-              No creators found.
-            </p>
+            <p className="px-2.5 py-3 font-mono text-[10px] text-subtle">No creators found.</p>
           )}
 
           {!searching && !searchError && results.length > 0 && (
@@ -261,11 +259,7 @@ const SearchBar = ({ value, onChange, className = "" }) => {
                     </p>
                   </div>
                   {user.isPrivate && (
-                    <Lock
-                      size={12}
-                      className="shrink-0 text-subtle"
-                      aria-label="Private account"
-                    />
+                    <Lock size={12} className="shrink-0 text-subtle" aria-label="Private account" />
                   )}
                 </Link>
               ))}

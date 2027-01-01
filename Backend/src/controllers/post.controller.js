@@ -8,13 +8,7 @@ import { buildPagination, parsePagination } from "../utils/pagination.js";
 
 // Attach author avatar & nickname from the profile collection in a single query.
 async function attachAuthorProfiles(posts) {
-  const authorIds = [
-    ...new Set(
-      posts
-        .map((post) => post.author?._id?.toString())
-        .filter(Boolean)
-    ),
-  ];
+  const authorIds = [...new Set(posts.map((post) => post.author?._id?.toString()).filter(Boolean))];
 
   const profiles =
     authorIds.length > 0
@@ -164,7 +158,9 @@ async function getPostById(req, res) {
     }
 
     const [enrichedPost] = await attachAuthorProfiles([post]);
-    const isFollower = enrichedPost.author?.isPrivate ? await isUserFollowing(req.userId, enrichedPost.author?._id) : false;
+    const isFollower = enrichedPost.author?.isPrivate
+      ? await isUserFollowing(req.userId, enrichedPost.author?._id)
+      : false;
     if (
       !canViewUserContent(req.userId, enrichedPost.author?._id, enrichedPost.author?.isPrivate, {
         isFollower,

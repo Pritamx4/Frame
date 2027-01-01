@@ -28,11 +28,7 @@ async function searchProfiles(req, res) {
 
     const [users, profiles] = await Promise.all([
       userModel.find(userFilter).select("_id username").limit(limit).lean(),
-      profileModel
-        .find(profileFilter)
-        .select("user nickname avatar isPrivate")
-        .limit(limit)
-        .lean(),
+      profileModel.find(profileFilter).select("user nickname avatar isPrivate").limit(limit).lean(),
     ]);
 
     // Merge unique user IDs from both searches (capped at `limit`)
@@ -49,9 +45,10 @@ async function searchProfiles(req, res) {
 
     // Fetch complete username + profile data for every matched user ID
     const [matchedUsers, matchedProfiles] = await Promise.all([
-      userModel.find({ _id: { $in: uniqueIds } })
-      .select("_id username")
-      .lean(),
+      userModel
+        .find({ _id: { $in: uniqueIds } })
+        .select("_id username")
+        .lean(),
       profileModel
         .find({ user: { $in: uniqueIds } })
         .select("user nickname avatar isPrivate")

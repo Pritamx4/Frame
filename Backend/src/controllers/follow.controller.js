@@ -116,7 +116,12 @@ async function toggleFollow(req, res) {
  */
 async function getFollowRequests(req, res) {
   try {
-    const { page, limit, skip, error: paginationError } = parsePagination(req.query, {
+    const {
+      page,
+      limit,
+      skip,
+      error: paginationError,
+    } = parsePagination(req.query, {
       defaultLimit: 20,
     });
     if (paginationError) {
@@ -144,7 +149,10 @@ async function getFollowRequests(req, res) {
     }
 
     const [matchedUsers, matchedProfiles] = await Promise.all([
-      userModel.find({ _id: { $in: userIds } }).select("_id username").lean(),
+      userModel
+        .find({ _id: { $in: userIds } })
+        .select("_id username")
+        .lean(),
       profileModel
         .find({ user: { $in: userIds } })
         .select("user nickname avatar isPrivate")
@@ -255,7 +263,12 @@ function getFollowList(type) {
 
   return async (req, res) => {
     try {
-      const { page, limit, skip, error: paginationError } = parsePagination(req.query, {
+      const {
+        page,
+        limit,
+        skip,
+        error: paginationError,
+      } = parsePagination(req.query, {
         defaultLimit: 20,
       });
       if (paginationError) {
@@ -277,7 +290,9 @@ function getFollowList(type) {
         ? await isUserFollowing(req.userId, targetUser._id)
         : false;
 
-      if (!canViewUserContent(req.userId, targetUser._id, targetProfile?.isPrivate, { isFollower })) {
+      if (
+        !canViewUserContent(req.userId, targetUser._id, targetProfile?.isPrivate, { isFollower })
+      ) {
         return res.status(200).json({
           message: "This account is private.",
           isPrivate: true,
@@ -307,7 +322,10 @@ function getFollowList(type) {
       }
 
       const [matchedUsers, matchedProfiles] = await Promise.all([
-        userModel.find({ _id: { $in: userIds } }).select("_id username").lean(),
+        userModel
+          .find({ _id: { $in: userIds } })
+          .select("_id username")
+          .lean(),
         profileModel
           .find({ user: { $in: userIds } })
           .select("user nickname avatar isPrivate")

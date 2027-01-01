@@ -101,9 +101,7 @@ const Feed = () => {
     ? posts.filter((post) => {
         const caption = String(post.caption || "").toLowerCase();
         const authorName = String(getAuthorName(post.author || post.user) || "").toLowerCase();
-        return (
-          caption.includes(normalizedSearchTerm) || authorName.includes(normalizedSearchTerm)
-        );
+        return caption.includes(normalizedSearchTerm) || authorName.includes(normalizedSearchTerm);
       })
     : posts;
   const hasSearchQuery = normalizedSearchTerm.length > 0;

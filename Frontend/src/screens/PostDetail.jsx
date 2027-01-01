@@ -119,11 +119,7 @@ const PostDetail = () => {
           fullBleed
           className="min-h-0"
           eyebrow={
-            isPrivatePost
-              ? "PRIVATE POST"
-              : isNotFound
-                ? "404 · POST NOT FOUND"
-                : "SIGNAL LOST"
+            isPrivatePost ? "PRIVATE POST" : isNotFound ? "404 · POST NOT FOUND" : "SIGNAL LOST"
           }
           title={
             isPrivatePost

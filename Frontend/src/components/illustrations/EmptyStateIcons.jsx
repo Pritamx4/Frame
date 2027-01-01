@@ -70,7 +70,7 @@ const animateHover = (svg, animation, isEntering) => {
           yoyo: true,
           ease: "power2.out",
           overwrite: "auto",
-        },
+        }
       );
     } else if (spark) {
       gsap.to(spark, {
@@ -100,7 +100,7 @@ const AnimatedSvg = ({ animation, ariaLabel, width, className, children }) => {
       gsap.fromTo(
         svg,
         { autoAlpha: 0, scale: 0.96, transformOrigin: "50% 50%" },
-        { autoAlpha: 1, scale: 1, duration: 0.32, ease: "power2.out" },
+        { autoAlpha: 1, scale: 1, duration: 0.32, ease: "power2.out" }
       );
 
       const hoverQuery = window.matchMedia("(hover: hover) and (pointer: fine)");
@@ -359,9 +359,15 @@ export const EmptyContactSheetIcon = ({ width = 220, className = "" }) => (
       fontFamily="ui-monospace, monospace"
       fontWeight="900"
     >
-      <text x="162" y="48" fontSize="14" opacity="0.55">z</text>
-      <text x="176" y="34" fontSize="18" opacity="0.8">Z</text>
-      <text x="192" y="20" fontSize="22">Z</text>
+      <text x="162" y="48" fontSize="14" opacity="0.55">
+        z
+      </text>
+      <text x="176" y="34" fontSize="18" opacity="0.8">
+        Z
+      </text>
+      <text x="192" y="20" fontSize="22">
+        Z
+      </text>
     </g>
 
     <g transform="translate(50, 48) rotate(-4)">
@@ -395,8 +401,22 @@ export const EmptyContactSheetIcon = ({ width = 220, className = "" }) => (
       />
       <rect x="0" y="18" width="140" height="10" fill="var(--color-surface-2)" />
 
-      <circle cx="70" cy="46" r="28" fill="var(--color-surface-2)" stroke="var(--color-ink)" strokeWidth="2.5" />
-      <circle cx="70" cy="46" r="20" fill="var(--color-bg)" stroke="var(--color-faint)" strokeWidth="2" />
+      <circle
+        cx="70"
+        cy="46"
+        r="28"
+        fill="var(--color-surface-2)"
+        stroke="var(--color-ink)"
+        strokeWidth="2.5"
+      />
+      <circle
+        cx="70"
+        cy="46"
+        r="20"
+        fill="var(--color-bg)"
+        stroke="var(--color-faint)"
+        strokeWidth="2"
+      />
       <path
         d="M58 44Q62 49 66 44"
         stroke="var(--color-ink)"
@@ -543,7 +563,15 @@ export const UnfocusedSearchIcon = ({ width = 220, className = "" }) => (
         strokeWidth="2.5"
       />
 
-      <ellipse cx="64" cy="58" rx="34" ry="20" fill="var(--color-surface-2)" stroke="var(--color-ink)" strokeWidth="2.5" />
+      <ellipse
+        cx="64"
+        cy="58"
+        rx="34"
+        ry="20"
+        fill="var(--color-surface-2)"
+        stroke="var(--color-ink)"
+        strokeWidth="2.5"
+      />
       <circle cx="52" cy="58" r="11" fill="var(--color-ink)" />
       <g className="curious-pupil">
         <circle cx="48" cy="58" r="5" fill="var(--color-bg)" />
@@ -566,12 +594,7 @@ export const UnfocusedSearchIcon = ({ width = 220, className = "" }) => (
 );
 
 export const SignalLostLensIcon = ({ width = 220, className = "" }) => (
-  <AnimatedSvg
-    animation="signal-lost"
-    ariaLabel="Signal lost"
-    width={width}
-    className={className}
-  >
+  <AnimatedSvg animation="signal-lost" ariaLabel="Signal lost" width={width} className={className}>
     <ellipse cx="120" cy="142" rx="74" ry="8" fill="var(--color-surface-2)" />
 
     <g strokeLinecap="round" fill="none">
@@ -623,7 +646,14 @@ export const SignalLostLensIcon = ({ width = 220, className = "" }) => (
           stroke="var(--color-ink)"
           strokeWidth="2.5"
         />
-        <circle cx="24" cy="20" r="8" fill="var(--color-surface-2)" stroke="var(--color-accent)" strokeWidth="2" />
+        <circle
+          cx="24"
+          cy="20"
+          r="8"
+          fill="var(--color-surface-2)"
+          stroke="var(--color-accent)"
+          strokeWidth="2"
+        />
       </g>
     </g>
 

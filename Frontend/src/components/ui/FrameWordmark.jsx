@@ -16,10 +16,7 @@ const FrameWordmark = ({
       style={{ display: "block" }}
     >
       {/* F */}
-      <path
-        d="M2 22V2H18V5.5H5.8V10.4H15.5V13.8H5.8V22H2Z"
-        fill={color}
-      />
+      <path d="M2 22V2H18V5.5H5.8V10.4H15.5V13.8H5.8V22H2Z" fill={color} />
 
       {/* R */}
       <path
@@ -28,10 +25,7 @@ const FrameWordmark = ({
       />
 
       {/* A (architectural notch, no crossbar clutter) */}
-      <path
-        d="M50.5 22L58.8 2H63.2L71.5 22H67.3L61 6.2L54.7 22H50.5Z"
-        fill={color}
-      />
+      <path d="M50.5 22L58.8 2H63.2L71.5 22H67.3L61 6.2L54.7 22H50.5Z" fill={color} />
       {/* Subtle aperture accent dot inside A */}
       <circle cx="61" cy="17.2" r="1.8" fill={accentColor} />
 
@@ -42,10 +36,7 @@ const FrameWordmark = ({
       />
 
       {/* E */}
-      <path
-        d="M110 22V2H127V5.5H113.8V10.2H124.8V13.6H113.8V18.5H127V22H110Z"
-        fill={color}
-      />
+      <path d="M110 22V2H127V5.5H113.8V10.2H124.8V13.6H113.8V18.5H127V22H110Z" fill={color} />
     </svg>
   );
 };

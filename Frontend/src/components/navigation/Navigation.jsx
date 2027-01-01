@@ -223,7 +223,9 @@ const Navigation = () => {
               active={isExploreActive}
               label="Explore"
               collapsed={isCollapsed}
-              icon={<LayoutGrid size={16} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />}
+              icon={
+                <LayoutGrid size={16} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
+              }
             />
 
             {user && (
@@ -243,14 +245,18 @@ const Navigation = () => {
                 active={isActive("/auth")}
                 label="Sign In"
                 collapsed={isCollapsed}
-                icon={<UserRound size={16} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />}
+                icon={
+                  <UserRound size={16} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
+                }
               />
             )}
           </nav>
         </div>
 
         {/* Bottom User Area */}
-        <div className={`border-t border-line-subtle ${isCollapsed ? "flex justify-center p-2" : "p-3"}`}>
+        <div
+          className={`border-t border-line-subtle ${isCollapsed ? "flex justify-center p-2" : "p-3"}`}
+        >
           {user ? (
             isCollapsed ? (
               <div className="flex justify-center">
@@ -289,9 +295,7 @@ const Navigation = () => {
                   failedAvatarUrl={failedAvatarUrl}
                   onError={setFailedAvatarUrl}
                 />
-                <span className="min-w-0 flex-1 truncate text-xs font-medium">
-                  {displayName}
-                </span>
+                <span className="min-w-0 flex-1 truncate text-xs font-medium">{displayName}</span>
               </button>
             )
           ) : isCollapsed ? (
@@ -306,9 +310,7 @@ const Navigation = () => {
           ) : (
             <div className="flex items-center gap-2 px-2 py-1 text-faint">
               <UserRound size={13} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
-              <span className="font-mono text-[9px] uppercase tracking-widest">
-                Guest Session
-              </span>
+              <span className="font-mono text-[9px] uppercase tracking-widest">Guest Session</span>
             </div>
           )}
         </div>

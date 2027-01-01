@@ -35,9 +35,7 @@ const ImageUploadZone = ({ preview, fileName, onFileChange }) => (
             <Upload size={20} strokeWidth={1.5} className="text-muted" aria-hidden="true" />
           </div>
           <div>
-            <p className="m-0 mb-1 text-[13px] font-medium text-ink">
-              Click to select image
-            </p>
+            <p className="m-0 mb-1 text-[13px] font-medium text-ink">Click to select image</p>
             <p className="m-0 text-[11px] text-faint">PNG · JPG · WEBP</p>
           </div>
         </div>
