@@ -55,6 +55,13 @@ router.delete(
 
 router.get("/search", authMiddleware.optionalJWT, searchController.searchProfiles);
 router.get("/me/posts", authMiddleware.verifyJWT, profileController.getMyPosts);
+router.get("/me/follow-requests", authMiddleware.verifyJWT, followController.getFollowRequests);
+router.patch(
+  "/me/follow-requests/:username",
+  authMiddleware.verifyJWT,
+  followController.respondToFollowRequest
+);
+router.delete("/me/followers/:username", authMiddleware.verifyJWT, followController.removeFollower);
 router.get("/:username", authMiddleware.optionalJWT, profileController.getPublicProfile);
 router.get("/:username/posts", authMiddleware.optionalJWT, profileController.getUserPosts);
 router.post("/:username/follow", authMiddleware.verifyJWT, followController.toggleFollow);

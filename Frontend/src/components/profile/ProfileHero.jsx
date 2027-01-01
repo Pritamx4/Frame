@@ -11,6 +11,7 @@ const ProfileHero = ({
   onEdit,
   onShare,
   isFollowing,
+  followStatus,
   followLoading,
   onToggleFollow,
   onOpenFollowList,
@@ -29,6 +30,7 @@ const ProfileHero = ({
           isOwnProfile={isOwnProfile}
           onEditProfile={() => navigate("/settings/profile")}
           isFollowing={isFollowing}
+          followStatus={followStatus}
           followLoading={followLoading}
           onToggleFollow={onToggleFollow}
           onOpenFollowList={onOpenFollowList}

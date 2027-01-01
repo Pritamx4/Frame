@@ -1,12 +1,13 @@
 import axios from "axios";
 import { useEffect, useState, useRef } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Plus, SettingsIcon } from "lucide-react";
+import { Plus, SettingsIcon, UserPlus } from "lucide-react";
 import { getApiUrl } from "../config/api";
 import Loading from "../components/ui/Loading";
 import ProfileHero from "../components/profile/ProfileHero";
 import ProfilePosts from "../components/profile/ProfilePosts";
 import FollowListModal from "../components/profile/FollowListModal";
+import FollowRequestsModal from "../components/profile/FollowRequestsModal";
 import usePostActions from "../hooks/usePostActions";
 import EmptyStateCanvas from "../components/illustrations/EmptyStateCanvas";
 import SettingsDrawer from "../components/drawers/SettingsDrawer";
@@ -43,6 +44,7 @@ const UserProfile = () => {
   const [isSettingsOpen, setSettingsOpen] = useState(false);
   const [followLoading, setFollowLoading] = useState(false);
   const [followListType, setFollowListType] = useState(null);
+  const [requestsOpen, setRequestsOpen] = useState(false);
   const settingsRef = useRef(null);
   const drawerRef = useRef(null);
   const { handleDelete, handleUpdate } = usePostActions({
@@ -72,35 +74,49 @@ const UserProfile = () => {
 
   const handleToggleFollow = async () => {
     if (followLoading || !user?.username || !profile) return;
-    const prevFollowing = Boolean(profile.isFollowing);
+
+    const prevStatus = profile.followStatus || (profile.isFollowing ? "accepted" : "none");
     const prevFollowers = profile.followers || 0;
-    const nextFollowing = !prevFollowing;
     const encodedUsername = encodeURIComponent(user.username);
+
+    let nextStatus = "none";
+    let nextFollowers = prevFollowers;
+
+    if (prevStatus === "none") {
+      nextStatus = profile.isPrivate ? "pending" : "accepted";
+      if (nextStatus === "accepted") nextFollowers = prevFollowers + 1;
+    } else if (prevStatus === "accepted") {
+      nextStatus = "none";
+      nextFollowers = Math.max(0, prevFollowers - 1);
+    }
 
     setFollowLoading(true);
     setProfile((prev) =>
       prev
         ? {
             ...prev,
-            isFollowing: nextFollowing,
-            followers: Math.max(0, prevFollowers + (nextFollowing ? 1 : -1)),
+            followStatus: nextStatus,
+            isFollowing: nextStatus === "accepted",
+            followers: nextFollowers,
           }
         : prev
     );
 
     try {
       const { data } = await axios.post(getApiUrl(`/api/profiles/${encodedUsername}/follow`));
+      const serverStatus = data.followStatus || (data.isFollowing ? "accepted" : "none");
       setProfile((prev) =>
         prev
           ? {
               ...prev,
-              isFollowing: data.isFollowing,
+              followStatus: serverStatus,
+              isFollowing: Boolean(data.isFollowing),
               followers: data.followers,
             }
           : prev
       );
 
-      if (profile.isPrivate) {
+      if (profile.isPrivate && (prevStatus === "accepted" || serverStatus === "accepted")) {
         const postsRes = await axios.get(
           getApiUrl(`/api/profiles/${encodedUsername}/posts?limit=50`)
         );
@@ -112,7 +128,8 @@ const UserProfile = () => {
         prev
           ? {
               ...prev,
-              isFollowing: prevFollowing,
+              followStatus: prevStatus,
+              isFollowing: prevStatus === "accepted",
               followers: prevFollowers,
             }
           : prev
@@ -307,6 +324,20 @@ const UserProfile = () => {
         <span className="text-lg font-semibold">Profile</span>
         {isOwnProfile && (
           <div className="flex items-center gap-1">
+            {(profile.pendingRequests || 0) > 0 && (
+              <button
+                type="button"
+                onClick={() => setRequestsOpen(true)}
+                className="relative flex h-11 items-center gap-1.5 rounded-xl px-3 text-xs font-medium text-ink transition-all duration-150 hover:bg-surface-2 active:scale-95"
+                title="Follow requests"
+                aria-label={`${profile.pendingRequests} pending follow requests`}
+              >
+                <UserPlus size={18} aria-hidden="true" />
+                <span className="font-mono text-[11px] tabular-nums">
+                  {profile.pendingRequests}
+                </span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() =>
@@ -357,6 +388,7 @@ const UserProfile = () => {
         onEdit={handleEdit}
         onShare={handleShare}
         isFollowing={Boolean(profile.isFollowing)}
+        followStatus={profile.followStatus || (profile.isFollowing ? "accepted" : "none")}
         followLoading={followLoading}
         onToggleFollow={handleToggleFollow}
         onOpenFollowList={setFollowListType}
@@ -395,8 +427,39 @@ const UserProfile = () => {
       <FollowListModal
         username={followListType ? user.username : null}
         type={followListType}
+        isOwnProfile={isOwnProfile}
         onClose={() => setFollowListType(null)}
+        onCountsChange={({ followers, followingDelta }) => {
+          setProfile((prev) => {
+            if (!prev) return prev;
+            return {
+              ...prev,
+              followers: typeof followers === "number" ? followers : prev.followers,
+              following:
+                typeof followingDelta === "number"
+                  ? Math.max(0, (prev.following || 0) + followingDelta)
+                  : prev.following,
+            };
+          });
+        }}
       />
+      {isOwnProfile && (
+        <FollowRequestsModal
+          isOpen={requestsOpen}
+          onClose={() => setRequestsOpen(false)}
+          onResponded={({ followers, pendingRequests }) => {
+            setProfile((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    followers: followers ?? prev.followers,
+                    pendingRequests: pendingRequests ?? prev.pendingRequests,
+                  }
+                : prev
+            );
+          }}
+        />
+      )}
     </div>
   );
 };
