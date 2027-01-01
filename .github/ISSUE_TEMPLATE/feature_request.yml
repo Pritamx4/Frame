@@ -1,0 +1,43 @@
+name: Feature Request
+description: Propose a new feature or improvement for Frame.
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Frontend
+        - Backend
+        - Full-stack (Frontend + Backend)
+        - DevOps / GitHub / Docs
+    validations:
+      required: true
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: Feature summary
+      description: What do you want to build and why?
+      placeholder: Allow users to like posts and bookmark them to a Saved tab.
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Checklist of what "done" looks like.
+      placeholder: |
+        - [ ] Heart icon toggles like count on post cards & lightbox
+        - [ ] Bookmark icon saves post to Profile → Saved tab
+        - [ ] Owner gets a notification on like
+    validations:
+      required: true
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes / Design references
+      description: Optional UI ideas, API endpoints, or edge cases.

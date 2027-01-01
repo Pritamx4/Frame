@@ -1,0 +1,60 @@
+name: Bug Report
+description: Report something that is broken or behaving unexpectedly in Frame.
+title: "fix: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for catching this! Fill out what you know so it's easy to reproduce and fix.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Frontend (UI / Styling)
+        - Backend (API / Auth / DB)
+        - Both
+        - Deployment / Config
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Briefly describe the bug.
+      placeholder: Opening Settings > Notifications on mobile shows two headers.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: How can someone trigger this bug?
+      placeholder: |
+        1. Open Frame on mobile (or < 768px width)
+        2. Go to Settings → Notifications
+        3. Notice duplicate heading
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      placeholder: Only one top header bar should be visible.
+
+  - type: input
+    id: environment
+    attributes:
+      label: Device / Browser
+      placeholder: Mobile Chrome, Desktop Edge, etc.
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots / Console errors
+      description: Drag and drop screenshots or paste any error logs here.
