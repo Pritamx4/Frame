@@ -44,6 +44,12 @@ const animateHover = (svg, animation, isEntering) => {
   } else if (animation === "empty-contact-sheet") {
     tween(".sleepy-zzz", { y: isEntering ? -6 : 0 });
     tween(".shutter-button", { y: isEntering ? 3 : 0 });
+  } else if (animation === "quiet-notifications") {
+    tween(".quiet-bell", {
+      rotation: isEntering ? 5 : 0,
+      transformOrigin: "50% 50%",
+    });
+    tween(".quiet-zzz", { y: isEntering ? -5 : 0 });
   } else if (animation === "unfocused-search") {
     tween(".clapper-arm", {
       rotation: isEntering ? -18 : -14,
@@ -415,6 +421,84 @@ export const EmptyContactSheetIcon = ({ width = 220, className = "" }) => (
         strokeLinecap="round"
       />
       <circle cx="120" cy="18" r="4" fill="var(--color-accent)" />
+    </g>
+  </AnimatedSvg>
+);
+
+export const QuietNotificationsIcon = ({ width = 220, className = "" }) => (
+  <AnimatedSvg
+    animation="quiet-notifications"
+    ariaLabel="No new notifications"
+    width={width}
+    className={className}
+  >
+    <ellipse cx="120" cy="142" rx="72" ry="8" fill="var(--color-surface-2)" />
+
+    <g
+      className="quiet-zzz"
+      fill="var(--color-accent)"
+      fontFamily="ui-monospace, monospace"
+      fontWeight="900"
+    >
+      <text x="171" y="46" fontSize="12" opacity="0.55">
+        z
+      </text>
+      <text x="184" y="33" fontSize="17">
+        Z
+      </text>
+    </g>
+
+    <g stroke="var(--color-accent)" strokeWidth="2.5" strokeLinecap="round">
+      <line x1="52" y1="49" x2="58" y2="43" />
+      <line x1="48" y1="62" x2="56" y2="61" />
+    </g>
+
+    <g transform="translate(68, 34) rotate(-3 52 48)">
+      <rect
+        x="0"
+        y="0"
+        width="104"
+        height="96"
+        fill="var(--color-bg)"
+        stroke="var(--color-ink)"
+        strokeWidth="2.5"
+      />
+      <rect x="0" y="0" width="104" height="18" fill="var(--color-surface-2)" />
+      <circle cx="12" cy="9" r="2.5" fill="var(--color-accent)" />
+      <line x1="20" y1="9" x2="47" y2="9" stroke="var(--color-line-strong)" strokeWidth="2" />
+      <line x1="12" y1="31" x2="92" y2="31" stroke="var(--color-faint)" strokeWidth="2" />
+      <line x1="12" y1="84" x2="92" y2="84" stroke="var(--color-faint)" strokeWidth="2" />
+
+      <g className="quiet-bell" transform="translate(52, 57)">
+        <path
+          d="M-19 10C-15 6-14 3-14-4V-8C-14-17-8-23 0-23S14-17 14-8V-4C14 3 15 6 19 10Z"
+          fill="var(--color-accent)"
+          stroke="var(--color-ink)"
+          strokeWidth="2.5"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M-6 15C-5 19 5 19 6 15"
+          fill="var(--color-surface-2)"
+          stroke="var(--color-ink)"
+          strokeWidth="2.5"
+        />
+        <circle cx="0" cy="-26" r="2.5" fill="var(--color-ink)" />
+      </g>
+
+      <rect x="32" y="72" width="40" height="14" fill="var(--color-surface-2)" />
+      <text
+        x="52"
+        y="82"
+        textAnchor="middle"
+        fill="var(--color-subtle)"
+        fontFamily="ui-monospace, monospace"
+        fontWeight="900"
+        fontSize="7"
+        letterSpacing="0.8"
+      >
+        ALL CLEAR
+      </text>
     </g>
   </AnimatedSvg>
 );

@@ -57,6 +57,20 @@ const profileSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    notificationPrefs: {
+      newFollowers: {
+        type: Boolean,
+        default: true,
+      },
+      followAccepted: {
+        type: Boolean,
+        default: true,
+      },
+      showBadge: {
+        type: Boolean,
+        default: true,
+      },
+    },
     skills: {
       type: [
         {

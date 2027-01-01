@@ -13,6 +13,7 @@ import AccountSettings from "./components/settings/AccountSettings";
 import AppearanceSettings from "./components/settings/AppearanceSettings";
 import PrivacySettings from "./components/settings/PrivacySettings";
 import Notifications from "./components/settings/Notifications";
+import NotificationsScreen from "./screens/Notifications";
 
 const LegacyProfileRedirect = () => {
   const { username } = useParams();
@@ -40,6 +41,7 @@ const AppLayout = () => {
           <Route path="/post/:postId" element={<PostDetail />} />
           <Route path="/auth" element={<Auth />} />
           <Route path="/profile" element={<UserProfile />} />
+          <Route path="/notifications" element={<NotificationsScreen />} />
           <Route path="/profile/:username" element={<LegacyProfileRedirect />} />
           <Route path="/settings" element={<Settings />}>
             <Route path="profile" element={<EditProfile/>} />
