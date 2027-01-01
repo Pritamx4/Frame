@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
-import { LayoutGrid, PanelLeftClose, PanelLeftOpen, Plus, UserRound } from "lucide-react";
+import { Bell, LayoutGrid, PanelLeftClose, PanelLeftOpen, Plus, UserRound } from "lucide-react";
 import { getApiUrl } from "../../config/api";
 import BrandIcon from "../ui/BrandIcon";
 import FrameWordmark from "../ui/FrameWordmark";
@@ -36,10 +36,10 @@ const UserAvatar = ({ profile, user, failedAvatarUrl, onError, size = "md" }) =>
   );
 };
 
-const DesktopNavItem = ({ to, active, icon, label, collapsed }) => (
+const DesktopNavItem = ({ to, active, icon, label, collapsed, badge = 0 }) => (
   <Link
     to={to}
-    className={`flex items-center text-xs no-underline transition-all duration-150 ${
+    className={`relative flex items-center text-xs no-underline transition-all duration-150 ${
       collapsed ? "mx-auto h-10 w-10 justify-center p-0" : "w-full gap-3 px-3.5 py-2.5"
     } ${
       active
@@ -53,11 +53,21 @@ const DesktopNavItem = ({ to, active, icon, label, collapsed }) => (
           }`
     }`}
     title={collapsed ? label : undefined}
-    aria-label={label}
+    aria-label={badge > 0 ? `${label} (${badge})` : label}
     aria-current={active ? "page" : undefined}
   >
-    <span className="flex shrink-0 items-center justify-center">{icon}</span>
-    {!collapsed && <span className="overflow-hidden whitespace-nowrap">{label}</span>}
+    <span className="relative flex shrink-0 items-center justify-center">
+      {icon}
+      {collapsed && badge > 0 && (
+        <span className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-danger-bg ring-2 ring-bg" />
+      )}
+    </span>
+    {!collapsed && <span className="flex-1 overflow-hidden whitespace-nowrap">{label}</span>}
+    {!collapsed && badge > 0 && (
+      <span className="rounded-full bg-danger-bg px-1.5 py-0.5 font-mono text-[10px] font-semibold leading-none tabular-nums text-white">
+        {badge > 99 ? "99+" : badge}
+      </span>
+    )}
   </Link>
 );
 
@@ -66,6 +76,7 @@ const Navigation = () => {
   const navigate = useNavigate();
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
+  const [pendingCount, setPendingCount] = useState(0);
   const [failedAvatarUrl, setFailedAvatarUrl] = useState(null);
   const [isCollapsed, setIsCollapsed] = useState(
     () => localStorage.getItem("frame_sidebar_collapsed") !== "false"
@@ -85,6 +96,7 @@ const Navigation = () => {
         if (isMounted && res.status === 200 && res.data?.user) {
           setUser(res.data.user);
           setProfile(res.data.profile || null);
+          setPendingCount(res.data.profile?.pendingRequests || 0);
           setFailedAvatarUrl(null);
           localStorage.setItem("isLoggedIn", "true");
         }
@@ -92,6 +104,7 @@ const Navigation = () => {
         if (isMounted) {
           setUser(null);
           setProfile(null);
+          setPendingCount(0);
 
           if (error.response?.status === 401) {
             localStorage.removeItem("isLoggedIn");
@@ -101,13 +114,16 @@ const Navigation = () => {
       }
     };
     fetchUser();
+    window.addEventListener("frame:requests-updated", fetchUser);
     return () => {
       isMounted = false;
+      window.removeEventListener("frame:requests-updated", fetchUser);
     };
   }, [location.pathname]);
 
   const isActive = (path) => location.pathname === path;
   const isExploreActive = location.pathname === "/" || location.pathname === "/feed";
+  const isNotificationsActive = location.pathname === "/notifications";
   const isProfileActive = location.pathname === "/profile";
   const toggleSidebar = () => setIsCollapsed((collapsed) => !collapsed);
   const displayName = profile?.nickname || user?.username || "Profile";
@@ -176,6 +192,17 @@ const Navigation = () => {
               collapsed={isCollapsed}
               icon={<LayoutGrid size={16} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />}
             />
+
+            {user && (
+              <DesktopNavItem
+                to="/notifications"
+                active={isNotificationsActive}
+                label="Notifications"
+                collapsed={isCollapsed}
+                badge={pendingCount}
+                icon={<Bell size={16} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />}
+              />
+            )}
 
             {!user && (
               <DesktopNavItem
@@ -272,6 +299,22 @@ const Navigation = () => {
           >
             <Plus size={18} strokeWidth={2.5} aria-hidden="true" />
           </Link>
+        )}
+
+        {user && (
+          <NavItem
+            to="/notifications"
+            active={isNotificationsActive}
+            label="Notifications"
+            icon={
+              <span className="relative flex items-center justify-center">
+                <Bell size={22} strokeWidth={1.75} aria-hidden="true" />
+                {pendingCount > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-danger-bg ring-2 ring-bg" />
+                )}
+              </span>
+            }
+          />
         )}
 
         {/* Profile (or Sign In) */}
