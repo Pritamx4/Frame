@@ -1,17 +1,9 @@
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Check, Loader2, PencilLineIcon, ShareIcon, Share2Icon } from "lucide-react";
+import { Loader2, PencilLineIcon, ShareIcon, Share2Icon } from "lucide-react";
 import ProfileDetails from "./ProfileDetails";
 
-const ProfileHero = ({
-  user,
-  profile,
-  isOwnProfile,
-  isEditing,
-  shareCopied = false,
-  onEdit,
-  onShare,
-}) => {
+const ProfileHero = ({ user, profile, isOwnProfile, isEditing, onEdit, onShare }) => {
   const navigate = useNavigate();
   const bannerInputRef = useRef(null);
   const [loadedBanner, setLoadedBanner] = useState(null);
@@ -44,27 +36,19 @@ const ProfileHero = ({
             type="button"
             onClick={onShare}
             className="hidden h-11 w-11 items-center justify-center rounded-2xl bg-ink text-bg transition-all duration-150 hover:bg-ink/85 active:scale-95 lg:flex"
-            title={shareCopied ? "Link copied" : "Share profile"}
-            aria-label={shareCopied ? "Link copied" : "Share profile"}
+            title="Share profile"
+            aria-label="Share profile"
           >
-            {shareCopied ? (
-              <Check size={19} aria-hidden="true" />
-            ) : (
-              <ShareIcon size={19} aria-hidden="true" />
-            )}
+            <ShareIcon size={19} aria-hidden="true" />
           </button>
           <button
             type="button"
             onClick={onShare}
             className="flex h-11 w-11 items-center justify-center rounded-2xl bg-black/45 text-white backdrop-blur-sm transition-all duration-150 hover:bg-black/60 active:scale-95 lg:hidden"
-            title={shareCopied ? "Link copied" : "Share profile"}
-            aria-label={shareCopied ? "Link copied" : "Share profile"}
+            title="Share profile"
+            aria-label="Share profile"
           >
-            {shareCopied ? (
-              <Check size={19} className="text-emerald-300" aria-hidden="true" />
-            ) : (
-              <Share2Icon size={19} aria-hidden="true" />
-            )}
+            <Share2Icon size={19} aria-hidden="true" />
           </button>
 
           {isOwnProfile && (

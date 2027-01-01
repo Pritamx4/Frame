@@ -39,11 +39,9 @@ const UserProfile = () => {
   const [profileRequestId, setProfileRequestId] = useState(0);
   const [isNotFound, setIsNotFound] = useState(false);
   const [isEditingBanner, setIsEditingBanner] = useState(false);
-  const [shareCopied, setShareCopied] = useState(false);
   const [isSettingsOpen, setSettingsOpen] = useState(false);
   const settingsRef = useRef(null);
   const drawerRef = useRef(null);
-  const shareTimerRef = useRef(null);
   const { handleDelete, handleUpdate } = usePostActions({
     setPosts,
     caption: updatedCaptions,
@@ -69,12 +67,6 @@ const UserProfile = () => {
     };
   }, [isSettingsOpen]);
 
-  useEffect(() => {
-    return () => {
-      if (shareTimerRef.current) clearTimeout(shareTimerRef.current);
-    };
-  }, []);
-
   const handleShare = async () => {
     const profileUrl = `${window.location.origin}/${user.username}`;
 
@@ -87,9 +79,7 @@ const UserProfile = () => {
         });
       } else {
         await navigator.clipboard.writeText(profileUrl);
-        setShareCopied(true);
-        if (shareTimerRef.current) clearTimeout(shareTimerRef.current);
-        shareTimerRef.current = setTimeout(() => setShareCopied(false), 1800);
+        alert("Profile link copied!");
       }
     } catch (error) {
       if (error.name !== "AbortError") {
@@ -309,7 +299,6 @@ const UserProfile = () => {
         profile={profile}
         isOwnProfile={isOwnProfile}
         isEditing={isEditingBanner}
-        shareCopied={shareCopied}
         onEdit={handleEdit}
         onShare={handleShare}
       />
