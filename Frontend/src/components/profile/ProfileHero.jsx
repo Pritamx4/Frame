@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { PencilLineIcon, ShareIcon, Share2Icon } from "lucide-react";
+import { Loader2, PencilLineIcon, ShareIcon, Share2Icon } from "lucide-react";
 import ProfileDetails from "./ProfileDetails";
 
 const ProfileHero = ({ user, profile, isOwnProfile, isEditing, onEdit, onShare }) => {
@@ -31,18 +31,20 @@ const ProfileHero = ({ user, profile, isOwnProfile, isEditing, onEdit, onShare }
             }`}
           />
         )}
-        <div className="absolute right-4 top-4 flex gap-3 ">
+        <div className="absolute right-4 top-4 flex gap-3">
           <button
+            type="button"
             onClick={onShare}
-            className="h-11 w-11 hidden lg:flex items-center justify-center rounded-2xl bg-ink text-bg transition-colors hover:bg-ink/85"
+            className="hidden h-11 w-11 items-center justify-center rounded-2xl bg-ink text-bg transition-all duration-150 hover:bg-ink/85 active:scale-95 lg:flex"
             title="Share profile"
             aria-label="Share profile"
           >
             <ShareIcon size={19} aria-hidden="true" />
           </button>
           <button
+            type="button"
             onClick={onShare}
-            className="h-11 w-11 lg:hidden flex items-center justify-center rounded-2xl bg-black/45 text-white backdrop-blur-sm transition-colors hover:bg-black/60"
+            className="flex h-11 w-11 items-center justify-center rounded-2xl bg-black/45 text-white backdrop-blur-sm transition-all duration-150 hover:bg-black/60 active:scale-95 lg:hidden"
             title="Share profile"
             aria-label="Share profile"
           >
@@ -52,13 +54,18 @@ const ProfileHero = ({ user, profile, isOwnProfile, isEditing, onEdit, onShare }
           {isOwnProfile && (
             <>
               <button
+                type="button"
                 onClick={() => bannerInputRef.current?.click()}
                 disabled={isEditing}
-                className="h-11 w-11  hidden lg:flex items-center justify-center rounded-2xl bg-ink text-bg transition-colors hover:bg-ink/85 disabled:cursor-wait disabled:opacity-60"
+                className="hidden h-11 w-11 items-center justify-center rounded-2xl bg-ink text-bg transition-all duration-150 hover:bg-ink/85 active:scale-95 disabled:cursor-wait disabled:opacity-60 lg:flex"
                 title={isEditing ? "Updating banner" : "Edit banner"}
                 aria-label={isEditing ? "Updating banner" : "Edit banner"}
               >
-                <PencilLineIcon size={19} aria-hidden="true" />
+                {isEditing ? (
+                  <Loader2 size={19} className="animate-spin" aria-hidden="true" />
+                ) : (
+                  <PencilLineIcon size={19} aria-hidden="true" />
+                )}
               </button>
               <input
                 ref={bannerInputRef}

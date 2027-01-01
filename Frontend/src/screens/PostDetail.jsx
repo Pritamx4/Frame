@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
-import { Check, ChevronLeft, Download, Share2 } from "lucide-react";
+import { Check, ChevronLeft, Download, Lock, Share2 } from "lucide-react";
 import { getApiUrl } from "../config/api";
 import Loading from "../components/ui/Loading";
 import AuthorAvatar from "../components/ui/AuthorAvatar";
@@ -138,7 +138,15 @@ const PostDetail = () => {
               ? { label: "BACK TO FEED", to: "/feed" }
               : { label: "RETRY", onClick: () => setRequestId((id) => id + 1) }
           }
-          icon={isNotFound ? <EmptyContactSheetIcon /> : <SignalLostLensIcon />}
+          icon={
+            isPrivatePost ? (
+              <Lock size={44} strokeWidth={1.3} aria-hidden="true" />
+            ) : isNotFound ? (
+              <EmptyContactSheetIcon />
+            ) : (
+              <SignalLostLensIcon />
+            )
+          }
         />
       </div>
     );
@@ -151,7 +159,7 @@ const PostDetail = () => {
   const authorInitial = authorName ? authorName.charAt(0).toUpperCase() : "C";
 
   const iconBtnClass =
-    "flex h-10 w-10 items-center justify-center rounded-xl text-ink/80 transition-colors hover:bg-surface-2 hover:text-ink disabled:opacity-50";
+    "flex h-9 w-9 items-center justify-center rounded-xl text-muted transition-all duration-150 hover:bg-surface-2 hover:text-ink active:scale-95 disabled:opacity-50";
 
   return (
     <main className="flex min-h-full w-full flex-col bg-bg text-ink">
@@ -162,9 +170,14 @@ const PostDetail = () => {
             type="button"
             onClick={handleBack}
             aria-label="Go back"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-muted transition-colors hover:bg-surface-2 hover:text-ink"
+            className="group flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-muted transition-all duration-150 hover:border-line-2 hover:bg-surface-2 hover:text-ink active:scale-95"
           >
-            <ChevronLeft size={20} aria-hidden="true" />
+            <ChevronLeft
+              size={18}
+              strokeWidth={2}
+              className="transition-transform duration-150 group-hover:-translate-x-0.5"
+              aria-hidden="true"
+            />
           </button>
 
           {authorName && (
