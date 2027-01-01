@@ -270,8 +270,9 @@ const Notifications = () => {
           </div>
         </div>
 
-        <div className="h-80 min-h-64 w-full max-w-md overflow-hidden rounded-2xl">
+        <div className="h-80 min-h-64 w-full max-w-md">
           <EmptyStateCanvas
+            className="overflow-hidden rounded-2xl bg-surface"
             eyebrow="IN DEVELOPMENT"
             title="Email alerts coming soon"
             description="We’re still setting up email delivery. Check back once inbox digests are ready."
