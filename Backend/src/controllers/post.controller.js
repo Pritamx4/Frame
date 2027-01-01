@@ -3,6 +3,7 @@ import profileModel from "../models/profile.model.js";
 import { uploadFile, deleteFile } from "../services/storage.service.js";
 import mongoose from "mongoose";
 import { canViewUserContent, getPrivateUserIds } from "./privacy.controller.js";
+import { isUserFollowing } from "./follow.controller.js";
 import { buildPagination, parsePagination } from "../utils/pagination.js";
 
 // Attach author avatar & nickname from the profile collection in a single query.
@@ -161,8 +162,12 @@ async function getPostById(req, res) {
     }
 
     const [enrichedPost] = await attachAuthorProfiles([post]);
-
-    if (!canViewUserContent(req.userId, enrichedPost.author?._id, enrichedPost.author?.isPrivate)) {
+    const isFollower = enrichedPost.author?.isPrivate ? await isUserFollowing(req.userId, enrichedPost.author?._id) : false;
+    if (
+      !canViewUserContent(req.userId, enrichedPost.author?._id, enrichedPost.author?.isPrivate, {
+        isFollower,
+      })
+    ) {
       return res.status(403).json({
         message: "This post is private.",
       });

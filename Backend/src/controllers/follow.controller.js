@@ -1,6 +1,17 @@
 import followModel from "../models/follow.model.js";
 import userModel from "../models/user.model.js";
 
+export async function isUserFollowing(viewerId, targetUserId) {
+  if (!viewerId || !targetUserId || String(viewerId) === String(targetUserId)) {
+    return false;
+  }
+  const exists = await followModel.exists({
+    follower: viewerId,
+    following: targetUserId,
+    status: "accepted",
+  });
+  return Boolean(exists);
+}
 /**
  * POST /api/profiles/:username/follow
  * Toggles follow/unfollow for the target user and returns the fresh followers count.

@@ -16,12 +16,13 @@ export async function getPrivateUserIds() {
 
 /**
  * Checks whether `viewerId` can view content owned by `authorId`.
- * Later, when Follow system is added, check `|| isFollower` right here.
+ * Grants access for public accounts, the owner, or accepted followers.
  */
-export function canViewUserContent(viewerId, authorId, isPrivate) {
+export function canViewUserContent(viewerId, authorId, isPrivate, { isFollower = false } = {}) {
   if (!isPrivate) return true;
   if (!viewerId || !authorId) return false;
-  return String(viewerId) === String(authorId);
+  if (String(viewerId) === String(authorId)) return true;
+  return Boolean(isFollower);
 }
 
 /**

@@ -4,6 +4,7 @@ import { uploadFile, deleteFile } from "../services/storage.service.js";
 import postModel from "../models/post.model.js";
 import { DEFAULT_AVATAR, DEFAULT_BANNER } from "../constants/defaultImages.js";
 import { canViewUserContent } from "./privacy.controller.js";
+import { isUserFollowing } from "./follow.controller.js";
 import { buildPagination, parsePagination } from "../utils/pagination.js";
 
 const IMAGE_EXTENSIONS = {
@@ -402,7 +403,6 @@ async function getUserPosts(req, res) {
     if (paginationError) {
       return res.status(400).json({ message: paginationError });
     }
-
     const username = req.params.username.trim().toLowerCase();
     const user = await userModel.findOne({ username }).select("_id").lean();
     if (!user) {
@@ -410,13 +410,14 @@ async function getUserPosts(req, res) {
         message: "User not found.",
       });
     }
-
+    
     const targetProfile = await profileModel
-      .findOne({ user: user._id })
-      .select("isPrivate allowDownloads avatar nickname")
-      .lean();
+    .findOne({ user: user._id })
+    .select("isPrivate allowDownloads avatar nickname")
+    .lean();
+    const isFollower = targetProfile?.isPrivate ? await isUserFollowing(req.userId, user._id) : false;
 
-    if (!canViewUserContent(req.userId, user._id, targetProfile?.isPrivate)) {
+    if (!canViewUserContent(req.userId, user._id, targetProfile?.isPrivate, { isFollower })) {
       return res.status(200).json({
         message: "This account is private.",
         isPrivate: true,
