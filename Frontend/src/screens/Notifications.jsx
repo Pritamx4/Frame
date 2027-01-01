@@ -327,9 +327,7 @@ const Notifications = () => {
             <p className="mb-2 font-mono text-xs uppercase tracking-[0.16em] text-subtle">
               All caught up
             </p>
-            <h2 className="font-masthead text-3xl text-ink sm:text-4xl">
-              No notifications yet
-            </h2>
+            <h2 className="font-masthead text-3xl text-ink sm:text-4xl">No notifications yet</h2>
             <p className="mt-2 max-w-md font-mono text-xs leading-relaxed text-subtle sm:text-sm">
               Follows and requests will appear here.
             </p>

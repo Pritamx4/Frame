@@ -88,11 +88,7 @@ const PostCard = ({
           onDelete={onDelete}
         />
 
-        <PostLightbox
-          post={post}
-          isOpen={isPreviewOpen}
-          onClose={() => setIsPreviewOpen(false)}
-        />
+        <PostLightbox post={post} isOpen={isPreviewOpen} onClose={() => setIsPreviewOpen(false)} />
       </div>
     );
   }

@@ -8,8 +8,8 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "npx nodemon server.js",
     "start": "node server.js",
-    "format": "prettier --write \"**/*.{js,json}\"",
-    "format:check": "prettier --check \"**/*.{js,json}\""
+    "format": "prettier --ignore-path ../.prettierignore --write \"**/*.{js,json}\"",
+    "format:check": "prettier --ignore-path ../.prettierignore --check \"**/*.{js,json}\""
   },
   "keywords": [],
   "author": "",

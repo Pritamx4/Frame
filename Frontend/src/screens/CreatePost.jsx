@@ -128,9 +128,7 @@ const CreatePost = () => {
               New Publication
             </span>
           </div>
-          <h1 className="m-0 text-2xl font-bold tracking-[-0.02em] text-ink">
-            Upload Photo
-          </h1>
+          <h1 className="m-0 text-2xl font-bold tracking-[-0.02em] text-ink">Upload Photo</h1>
           <p className="mt-1.5 mb-0 text-[13px] text-subtle">
             Share a photograph with the community.
           </p>

@@ -13,7 +13,11 @@ const router = express.Router();
  */
 router.get("/", authMiddleware.verifyJWT, notificationController.getNotifications);
 router.patch("/read-all", authMiddleware.verifyJWT, notificationController.markAllAsRead);
-router.patch("/preferences", authMiddleware.verifyJWT, notificationController.updateNotificationPrefs);
+router.patch(
+  "/preferences",
+  authMiddleware.verifyJWT,
+  notificationController.updateNotificationPrefs
+);
 router.delete("/", authMiddleware.verifyJWT, notificationController.clearNotifications);
 
 export default router;

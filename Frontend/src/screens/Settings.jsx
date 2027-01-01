@@ -182,7 +182,9 @@ const Settings = () => {
         </span>
       </header>
 
-      <main className={`flex-1 p-5 sm:p-8 md:min-h-0 md:overflow-y-auto lg:p-12 ${isIndex ? "hidden md:block" : "block"}`}>
+      <main
+        className={`flex-1 p-5 sm:p-8 md:min-h-0 md:overflow-y-auto lg:p-12 ${isIndex ? "hidden md:block" : "block"}`}
+      >
         <div className="mx-auto w-full max-w-2xl">
           <Outlet context={{ setSubHeader }} />
         </div>

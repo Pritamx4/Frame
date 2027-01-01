@@ -46,7 +46,10 @@ async function buildUserSummaryMaps(userIds) {
   }
 
   const [users, profiles] = await Promise.all([
-    userModel.find({ _id: { $in: uniqueIds } }).select("_id username").lean(),
+    userModel
+      .find({ _id: { $in: uniqueIds } })
+      .select("_id username")
+      .lean(),
     profileModel
       .find({ user: { $in: uniqueIds } })
       .select("user nickname avatar isPrivate")

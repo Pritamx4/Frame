@@ -9,10 +9,7 @@ const ALLOWED_PRIVACY_FIELDS = ["isPrivate", "allowDownloads", "showLocation"];
  * Used by the Feed endpoint to hide private posts from discovery.
  */
 export async function getPrivateUserIds() {
-  const privateProfiles = await profileModel
-    .find({ isPrivate: true })
-    .select("user")
-    .lean();
+  const privateProfiles = await profileModel.find({ isPrivate: true }).select("user").lean();
   return privateProfiles.map((profile) => profile.user);
 }
 

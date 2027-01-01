@@ -357,13 +357,17 @@ const Loading = ({
             strokeWidth="2.2"
             opacity="0.8"
           />
-          <circle className="loading-logo-indicator" cx="43.5" cy="47.5" r="2.2" fill="var(--color-accent)" />
+          <circle
+            className="loading-logo-indicator"
+            cx="43.5"
+            cy="47.5"
+            r="2.2"
+            fill="var(--color-accent)"
+          />
         </svg>
       </div>
 
-      {label && (
-        <p className="font-mono text-xs tracking-[0.22em] text-muted uppercase">{label}</p>
-      )}
+      {label && <p className="font-mono text-xs tracking-[0.22em] text-muted uppercase">{label}</p>}
     </div>
   );
 };

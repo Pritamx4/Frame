@@ -1,5 +1,12 @@
 import { lazy, Suspense } from "react";
-import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useParams } from "react-router-dom";
+import {
+  BrowserRouter as Router,
+  Routes,
+  Route,
+  Navigate,
+  useLocation,
+  useParams,
+} from "react-router-dom";
 import Navigation from "./components/navigation/Navigation";
 import Loading from "./components/ui/Loading";
 import Feed from "./screens/Feed";

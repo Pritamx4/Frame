@@ -101,11 +101,7 @@ const PostLightbox = ({ post, isOpen, onClose, authorName }) => {
           }}
           className="fixed top-4 left-4 z-[90] flex items-center gap-2 rounded-full bg-white/10 py-1.5 pr-3.5 pl-1.5 text-sm text-white no-underline backdrop-blur-sm transition-colors hover:bg-white/20"
         >
-          <AuthorAvatar
-            author={post.author}
-            name={authorName}
-            className="h-7 w-7 text-[11px]"
-          />
+          <AuthorAvatar author={post.author} name={authorName} className="h-7 w-7 text-[11px]" />
           <span className="font-mono text-xs font-normal tracking-[0.02em] text-white/90">
             {authorName}
           </span>
