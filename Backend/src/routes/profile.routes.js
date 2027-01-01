@@ -4,6 +4,7 @@ import profileController from "../controllers/profile.controller.js";
 import privacyController from "../controllers/privacy.controller.js";
 import uploadMiddleware from "../middleware/upload.middleware.js";
 import searchController from "../controllers/search.controller.js";
+import followController from "../controllers/follow.controller.js";
 
 const router = express.Router();
 
@@ -56,5 +57,5 @@ router.get("/search", authMiddleware.optionalJWT, searchController.searchProfile
 router.get("/me/posts", authMiddleware.verifyJWT, profileController.getMyPosts);
 router.get("/:username", authMiddleware.optionalJWT, profileController.getPublicProfile);
 router.get("/:username/posts", authMiddleware.optionalJWT, profileController.getUserPosts);
-
+router.post("/:username/follow", authMiddleware.verifyJWT, followController.toggleFollow);
 export default router;
