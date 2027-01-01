@@ -1,5 +1,6 @@
 import profileModel from "../models/profile.model.js";
 import followModel from "../models/follow.model.js";
+import { createNotification } from "./notification.controller.js";
 
 const ALLOWED_PRIVACY_FIELDS = ["isPrivate", "allowDownloads", "showLocation"];
 
@@ -78,10 +79,26 @@ export async function updateMyPrivacy(req, res) {
 
     // Auto-accept pending follow requests when switching from private → public
     if (wasPrivate && req.body.isPrivate === false) {
-      await followModel.updateMany(
-        { following: req.userId, status: "pending" },
-        { $set: { status: "accepted" } }
-      );
+      const pendingDocs = await followModel
+        .find({ following: req.userId, status: "pending" })
+        .select("follower")
+        .lean();
+
+      if (pendingDocs.length > 0) {
+        await followModel.updateMany(
+          { following: req.userId, status: "pending" },
+          { $set: { status: "accepted" } }
+        );
+        await Promise.all(
+          pendingDocs.map((doc) =>
+            createNotification({
+              recipient: doc.follower,
+              actor: req.userId,
+              type: "follow_accepted",
+            })
+          )
+        );
+      }
     }
 
     return res.status(200).json({

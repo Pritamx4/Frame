@@ -3,6 +3,7 @@ import userModel from "../models/user.model.js";
 import { uploadFile, deleteFile } from "../services/storage.service.js";
 import postModel from "../models/post.model.js";
 import followModel from "../models/follow.model.js";
+import notificationModel from "../models/notification.model.js";
 import { DEFAULT_AVATAR, DEFAULT_BANNER } from "../constants/defaultImages.js";
 import { canViewUserContent } from "./privacy.controller.js";
 import { getFollowStatus, isUserFollowing } from "./follow.controller.js";
@@ -24,6 +25,7 @@ function formatProfile(
     isFollowing = false,
     followStatus = "none",
     pendingRequests = 0,
+    unreadNotifications = 0,
   } = {}
 ) {
   const showLocation = profile.showLocation ?? true;
@@ -43,7 +45,7 @@ function formatProfile(
     following,
     isFollowing,
     followStatus,
-    ...(isPublic ? {} : { pendingRequests }),
+    ...(isPublic ? {} : { pendingRequests, unreadNotifications }),
   };
 }
 
@@ -53,23 +55,27 @@ async function fetchProfileWithPostCount(userId, { includeUser = false } = {}) {
     ? profileQuery.populate("user", "username email")
     : profileQuery.lean();
 
-  const [profile, postsCount, followers, following, pendingRequests] = await Promise.all([
-    profilePromise,
-    postModel.countDocuments({ author: userId }),
-    followModel.countDocuments({ following: userId, status: "accepted" }),
-    followModel.countDocuments({ follower: userId, status: "accepted" }),
-    includeUser
-      ? followModel.countDocuments({ following: userId, status: "pending" })
-      : Promise.resolve(0),
-  ]);
+  const [profile, postsCount, followers, following, pendingRequests, unreadNotifications] =
+    await Promise.all([
+      profilePromise,
+      postModel.countDocuments({ author: userId }),
+      followModel.countDocuments({ following: userId, status: "accepted" }),
+      followModel.countDocuments({ follower: userId, status: "accepted" }),
+      includeUser
+        ? followModel.countDocuments({ following: userId, status: "pending" })
+        : Promise.resolve(0),
+      includeUser
+        ? notificationModel.countDocuments({ recipient: userId, isRead: false })
+        : Promise.resolve(0),
+    ]);
 
-  return { profile, postsCount, followers, following, pendingRequests };
+  return { profile, postsCount, followers, following, pendingRequests, unreadNotifications };
 }
 
 async function getMyProfile(req, res) {
   try {
     const userId = req.userId;
-    const { profile, postsCount, followers, following, pendingRequests } =
+    const { profile, postsCount, followers, following, pendingRequests, unreadNotifications } =
       await fetchProfileWithPostCount(userId, {
         includeUser: true,
       });
@@ -81,7 +87,12 @@ async function getMyProfile(req, res) {
     return res.status(200).json({
       message: "Profile fetched successfully.",
       user: profile.user,
-      profile: formatProfile(profile, postsCount, { followers, following, pendingRequests }),
+      profile: formatProfile(profile, postsCount, {
+        followers,
+        following,
+        pendingRequests,
+        unreadNotifications,
+      }),
     });
   } catch (error) {
     console.error("Get My Profile Error:", error);

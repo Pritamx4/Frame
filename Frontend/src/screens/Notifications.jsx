@@ -1,28 +1,57 @@
 import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import axios from "axios";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, CheckCheck, Trash2 } from "lucide-react";
 import { getApiUrl } from "../config/api";
 import AuthorAvatar from "../components/ui/AuthorAvatar";
 import Loading from "../components/ui/Loading";
 import EmptyStateCanvas from "../components/illustrations/EmptyStateCanvas";
 import { QuietNotificationsIcon } from "../components/illustrations/EmptyStateIcons";
 
+const formatRelativeTime = (dateString) => {
+  if (!dateString) return "";
+  const seconds = Math.floor((Date.now() - new Date(dateString).getTime()) / 1000);
+  if (seconds < 60) return "now";
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days}d`;
+  const weeks = Math.floor(days / 7);
+  return `${weeks}w`;
+};
+
+const getActivityText = (type) => {
+  if (type === "follow") return "started following you";
+  if (type === "follow_accepted") return "accepted your follow request";
+  return "interacted with you";
+};
+
 const Notifications = () => {
   const navigate = useNavigate();
   const [requests, setRequests] = useState([]);
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [busyUsername, setBusyUsername] = useState(null);
+  const [actionBusy, setActionBusy] = useState(false);
+
+  const notifyBadgeRefresh = () => {
+    window.dispatchEvent(new Event("frame:requests-updated"));
+  };
 
   useEffect(() => {
     let isMounted = true;
 
-    const fetchRequests = async () => {
+    const fetchNotifications = async () => {
       try {
-        const { data } = await axios.get(getApiUrl("/api/profiles/me/follow-requests?limit=50"));
+        const { data } = await axios.get(getApiUrl("/api/notifications"));
         if (isMounted) {
           setRequests(Array.isArray(data?.requests) ? data.requests : []);
+          setNotifications(Array.isArray(data?.notifications) ? data.notifications : []);
+          setUnreadCount(data?.unreadCount || 0);
         }
       } catch (err) {
         if (err.response?.status === 401) {
@@ -39,7 +68,7 @@ const Notifications = () => {
       }
     };
 
-    fetchRequests();
+    fetchNotifications();
     return () => {
       isMounted = false;
     };
@@ -62,7 +91,7 @@ const Notifications = () => {
         { action }
       );
       setRequests((prev) => prev.filter((item) => item.username !== username));
-      window.dispatchEvent(new Event("frame:requests-updated"));
+      notifyBadgeRefresh();
     } catch (err) {
       setError(err.response?.data?.message || "Failed to respond to request.");
     } finally {
@@ -70,9 +99,44 @@ const Notifications = () => {
     }
   };
 
+  const handleMarkAllRead = async () => {
+    if (actionBusy || unreadCount === 0) return;
+    setActionBusy(true);
+    setError("");
+
+    try {
+      await axios.patch(getApiUrl("/api/notifications/read-all"));
+      setNotifications((prev) => prev.map((item) => ({ ...item, isRead: true })));
+      setUnreadCount(0);
+      notifyBadgeRefresh();
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to mark notifications as read.");
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
+  const handleClearAll = async () => {
+    if (actionBusy || notifications.length === 0) return;
+    setActionBusy(true);
+    setError("");
+
+    try {
+      await axios.delete(getApiUrl("/api/notifications"));
+      setNotifications([]);
+      setUnreadCount(0);
+      notifyBadgeRefresh();
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to clear notifications.");
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
   if (loading) return <Loading />;
 
-  const isEmpty = requests.length === 0;
+  const isEmpty = requests.length === 0 && notifications.length === 0;
+  const totalUnread = requests.length + unreadCount;
 
   return (
     <main
@@ -84,14 +148,45 @@ const Notifications = () => {
     >
       <div
         className={`mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pt-6 sm:px-8 lg:px-0 ${
-          isEmpty ? "shrink-0" : "flex-1 pb-6"
+          isEmpty ? "shrink-0" : "flex-1 pb-8"
         }`}
       >
-        <header className="flex items-baseline justify-between gap-3 border-b border-line pb-4">
-          <h1 className="text-xl font-semibold md:text-2xl">Notifications</h1>
-          <span className="font-mono text-[10px] uppercase tracking-[0.14em] tabular-nums text-subtle">
-            {requests.length} pending
-          </span>
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+          <div className="flex items-baseline gap-3">
+            <h1 className="text-xl font-semibold md:text-2xl">Notifications</h1>
+            {totalUnread > 0 && (
+              <span className="font-mono text-[10px] uppercase tracking-[0.14em] tabular-nums text-subtle">
+                {totalUnread} new
+              </span>
+            )}
+          </div>
+
+          {notifications.length > 0 && (
+            <div className="flex items-center gap-1.5">
+              {unreadCount > 0 && (
+                <button
+                  type="button"
+                  disabled={actionBusy}
+                  onClick={handleMarkAllRead}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 font-mono text-[10px] uppercase tracking-wider text-muted transition-colors hover:border-line-2 hover:bg-surface-2 hover:text-ink disabled:opacity-50"
+                >
+                  <CheckCheck size={13} aria-hidden="true" />
+                  <span>Mark read</span>
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={actionBusy}
+                onClick={handleClearAll}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 font-mono text-[10px] uppercase tracking-wider text-muted transition-colors hover:border-line-2 hover:bg-surface-2 hover:text-danger disabled:opacity-50"
+                aria-label="Clear activity notifications"
+                title="Clear activity"
+              >
+                <Trash2 size={13} aria-hidden="true" />
+                <span>Clear</span>
+              </button>
+            </div>
+          )}
         </header>
 
         {error && (
@@ -104,10 +199,10 @@ const Notifications = () => {
           </div>
         )}
 
-        {!isEmpty && (
+        {requests.length > 0 && (
           <section aria-label="Follow requests" className="flex flex-col gap-3">
             <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-subtle">
-              Follow Requests
+              Follow Requests · {requests.length}
             </p>
             <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
               {requests.map((requester) => {
@@ -161,6 +256,51 @@ const Notifications = () => {
             </div>
           </section>
         )}
+
+        {notifications.length > 0 && (
+          <section aria-label="Activity" className="flex flex-col gap-3">
+            <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-subtle">
+              Activity
+            </p>
+            <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
+              {notifications.map((item) => {
+                const actorName = item.actor.nickname || item.actor.username;
+
+                return (
+                  <Link
+                    key={item._id}
+                    to={`/${encodeURIComponent(item.actor.username)}`}
+                    className={`flex items-center gap-3 p-3.5 no-underline transition-colors hover:bg-surface-2 sm:px-4 ${
+                      item.isRead ? "" : "bg-surface-2/40"
+                    }`}
+                  >
+                    <AuthorAvatar
+                      author={item.actor}
+                      name={actorName}
+                      className="h-10 w-10 text-xs"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm leading-snug text-ink">
+                        <span className="font-semibold">{actorName}</span>{" "}
+                        <span className="text-muted">{getActivityText(item.type)}</span>
+                      </p>
+                      <p className="mt-0.5 font-mono text-[10px] text-subtle">
+                        {item.actor.username}
+                        {item.createdAt ? ` · ${formatRelativeTime(item.createdAt)}` : ""}
+                      </p>
+                    </div>
+                    {!item.isRead && (
+                      <span
+                        className="h-2 w-2 shrink-0 rounded-full bg-accent"
+                        aria-label="Unread"
+                      />
+                    )}
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        )}
       </div>
 
       {isEmpty && (
@@ -174,7 +314,7 @@ const Notifications = () => {
               No notifications yet
             </h2>
             <p className="mt-2 max-w-md font-mono text-xs leading-relaxed text-subtle sm:text-sm">
-              Pending follow requests will appear here.
+              Follows and requests will appear here.
             </p>
           </div>
         </EmptyStateCanvas>

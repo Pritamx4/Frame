@@ -1,7 +1,9 @@
 import followModel from "../models/follow.model.js";
 import userModel from "../models/user.model.js";
 import profileModel from "../models/profile.model.js";
+import notificationModel from "../models/notification.model.js";
 import { canViewUserContent } from "./privacy.controller.js";
+import { createNotification } from "./notification.controller.js";
 import { buildPagination, parsePagination } from "../utils/pagination.js";
 
 export async function getFollowStatus(viewerId, targetUserId) {
@@ -53,6 +55,13 @@ async function toggleFollow(req, res) {
     if (existingFollow) {
       const wasPending = existingFollow.status === "pending";
       await existingFollow.deleteOne();
+      if (!wasPending) {
+        await notificationModel.deleteMany({
+          recipient: targetUser._id,
+          actor: currentUserId,
+          type: "follow",
+        });
+      }
       followStatus = "none";
       message = wasPending
         ? `Cancelled follow request to ${targetUser.username}.`
@@ -68,6 +77,13 @@ async function toggleFollow(req, res) {
         following: targetUser._id,
         status: followStatus,
       });
+      if (followStatus === "accepted") {
+        await createNotification({
+          recipient: targetUser._id,
+          actor: currentUserId,
+          type: "follow",
+        });
+      }
       message =
         followStatus === "pending"
           ? `Follow request sent to ${targetUser.username}.`
@@ -198,6 +214,11 @@ async function respondToFollowRequest(req, res) {
     if (action === "accept") {
       pendingDoc.status = "accepted";
       await pendingDoc.save();
+      await createNotification({
+        recipient: requester._id,
+        actor: req.userId,
+        type: "follow_accepted",
+      });
     } else {
       await pendingDoc.deleteOne();
     }
