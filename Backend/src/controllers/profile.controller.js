@@ -2,8 +2,10 @@ import profileModel from "../models/profile.model.js";
 import userModel from "../models/user.model.js";
 import { uploadFile, deleteFile } from "../services/storage.service.js";
 import postModel from "../models/post.model.js";
+import followModel from "../models/follow.model.js";
 import { DEFAULT_AVATAR, DEFAULT_BANNER } from "../constants/defaultImages.js";
 import { canViewUserContent } from "./privacy.controller.js";
+import { isUserFollowing } from "./follow.controller.js";
 import { buildPagination, parsePagination } from "../utils/pagination.js";
 
 const IMAGE_EXTENSIONS = {
@@ -12,7 +14,11 @@ const IMAGE_EXTENSIONS = {
   "image/webp": "webp",
 };
 
-function formatProfile(profile, postsCount, { isPublic = false } = {}) {
+function formatProfile(
+  profile,
+  postsCount,
+  { isPublic = false, followers = 0, following = 0, isFollowing = false } = {}
+) {
   const showLocation = profile.showLocation ?? true;
 
   return {
@@ -26,6 +32,9 @@ function formatProfile(profile, postsCount, { isPublic = false } = {}) {
     isPrivate: profile.isPrivate ?? false,
     allowDownloads: profile.allowDownloads ?? true,
     showLocation,
+    followers,
+    following,
+    isFollowing,
   };
 }
 
@@ -35,18 +44,20 @@ async function fetchProfileWithPostCount(userId, { includeUser = false } = {}) {
     ? profileQuery.populate("user", "username email")
     : profileQuery.lean();
 
-  const [profile, postsCount] = await Promise.all([
+  const [profile, postsCount, followers, following] = await Promise.all([
     profilePromise,
     postModel.countDocuments({ author: userId }),
+    followModel.countDocuments({ following: userId, status: "accepted" }),
+    followModel.countDocuments({ follower: userId, status: "accepted" }),
   ]);
 
-  return { profile, postsCount };
+  return { profile, postsCount, followers, following };
 }
 
 async function getMyProfile(req, res) {
   try {
     const userId = req.userId;
-    const { profile, postsCount } = await fetchProfileWithPostCount(userId, {
+    const { profile, postsCount, followers, following } = await fetchProfileWithPostCount(userId, {
       includeUser: true,
     });
     if (!profile) {
@@ -57,7 +68,7 @@ async function getMyProfile(req, res) {
     return res.status(200).json({
       message: "Profile fetched successfully.",
       user: profile.user,
-      profile: formatProfile(profile, postsCount),
+      profile: formatProfile(profile, postsCount, { followers, following }),
     });
   } catch (error) {
     console.error("Get My Profile Error:", error);
@@ -323,7 +334,8 @@ async function getPublicProfile(req, res) {
         message: "User not found.",
       });
     }
-    const { profile, postsCount } = await fetchProfileWithPostCount(user._id);
+    const isFollowing = await isUserFollowing(req.userId, user._id);
+    const { profile, postsCount, followers, following } = await fetchProfileWithPostCount(user._id);
     if (!profile) {
       return res.status(404).json({
         message: "Profile not found.",
@@ -332,7 +344,12 @@ async function getPublicProfile(req, res) {
     return res.status(200).json({
       message: "Profile fetched successfully.",
       user: user.username,
-      profile: formatProfile(profile, postsCount, { isPublic: true }),
+      profile: formatProfile(profile, postsCount, {
+        isPublic: true,
+        followers,
+        following,
+        isFollowing,
+      }),
     });
   } catch (error) {
     console.error("Get Public Profile Error:", error);
@@ -402,7 +419,6 @@ async function getUserPosts(req, res) {
     if (paginationError) {
       return res.status(400).json({ message: paginationError });
     }
-
     const username = req.params.username.trim().toLowerCase();
     const user = await userModel.findOne({ username }).select("_id").lean();
     if (!user) {
@@ -415,8 +431,11 @@ async function getUserPosts(req, res) {
       .findOne({ user: user._id })
       .select("isPrivate allowDownloads avatar nickname")
       .lean();
+    const isFollower = targetProfile?.isPrivate
+      ? await isUserFollowing(req.userId, user._id)
+      : false;
 
-    if (!canViewUserContent(req.userId, user._id, targetProfile?.isPrivate)) {
+    if (!canViewUserContent(req.userId, user._id, targetProfile?.isPrivate, { isFollower })) {
       return res.status(200).json({
         message: "This account is private.",
         isPrivate: true,

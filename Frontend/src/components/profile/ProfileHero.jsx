@@ -3,7 +3,18 @@ import { useNavigate } from "react-router-dom";
 import { Loader2, PencilLineIcon, ShareIcon, Share2Icon } from "lucide-react";
 import ProfileDetails from "./ProfileDetails";
 
-const ProfileHero = ({ user, profile, isOwnProfile, isEditing, onEdit, onShare }) => {
+const ProfileHero = ({
+  user,
+  profile,
+  isOwnProfile,
+  isEditing,
+  onEdit,
+  onShare,
+  isFollowing,
+  followLoading,
+  onToggleFollow,
+  onOpenFollowList,
+}) => {
   const navigate = useNavigate();
   const bannerInputRef = useRef(null);
   const [loadedBanner, setLoadedBanner] = useState(null);
@@ -17,6 +28,10 @@ const ProfileHero = ({ user, profile, isOwnProfile, isEditing, onEdit, onShare }
           profile={profile}
           isOwnProfile={isOwnProfile}
           onEditProfile={() => navigate("/settings/profile")}
+          isFollowing={isFollowing}
+          followLoading={followLoading}
+          onToggleFollow={onToggleFollow}
+          onOpenFollowList={onOpenFollowList}
         />
       </div>
 
