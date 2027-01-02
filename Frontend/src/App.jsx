@@ -25,6 +25,7 @@ const AccountSettings = lazy(() => import("./components/settings/AccountSettings
 const AppearanceSettings = lazy(() => import("./components/settings/AppearanceSettings"));
 const PrivacySettings = lazy(() => import("./components/settings/PrivacySettings"));
 const Notifications = lazy(() => import("./components/settings/Notifications"));
+const YourActivity = lazy(() => import("./components/settings/YourActivity"));
 
 const LegacyProfileRedirect = () => {
   const { username } = useParams();
@@ -60,6 +61,7 @@ const AppLayout = () => {
               <Route path="profile" element={<EditProfile />} />
               <Route path="password" element={<UpdatePassword />} />
               <Route path="manage" element={<AccountSettings />} />
+              <Route path="activity" element={<YourActivity />} />
               <Route path="privacy" element={<PrivacySettings />} />
               <Route path="notifications" element={<Notifications />} />
               <Route path="appearance" element={<AppearanceSettings />} />

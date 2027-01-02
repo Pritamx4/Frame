@@ -56,6 +56,22 @@ const usePostEngagement = (post, { onChange } = {}) => {
         : old
     );
     queryClient.setQueryData(["post", targetPostId], (old) => (old ? { ...old, ...patch } : old));
+    if ("isLiked" in patch) {
+      if (!patch.isLiked) {
+        queryClient.setQueryData(["posts", "likes"], (old) =>
+          Array.isArray(old) ? old.filter((item) => item._id !== targetPostId) : old
+        );
+      } else {
+        queryClient.invalidateQueries({ queryKey: ["posts", "likes"] });
+      }
+    } else {
+      queryClient.setQueryData(["posts", "likes"], (old) =>
+        Array.isArray(old)
+          ? old.map((item) => (item._id === targetPostId ? { ...item, ...patch } : item))
+          : old
+      );
+    }
+
     if ("isSaved" in patch) {
       if (!patch.isSaved) {
         queryClient.setQueryData(["posts", "saved"], (old) =>

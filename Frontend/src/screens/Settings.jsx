@@ -3,6 +3,7 @@ import { useNavigate, Outlet, NavLink, useLocation } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import {
+  Activity,
   Bell,
   Bookmark,
   ChevronLeft,
@@ -28,7 +29,10 @@ const SettingsGroup = [
   },
   {
     title: "Activity",
-    items: [{ to: "/saved", label: "Saved", icon: Bookmark }],
+    items: [
+      { to: "/saved", label: "Saved", icon: Bookmark },
+      { to: "/settings/activity", label: "Your Activity", icon: Activity },
+    ],
   },
   {
     title: "Preferences",
