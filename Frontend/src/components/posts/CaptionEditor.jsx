@@ -1,6 +1,7 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { X } from "lucide-react";
+import { Tag, X } from "lucide-react";
+import { POST_CATEGORIES } from "../../constants/categories";
 
 const CaptionEditor = ({
   post,
@@ -12,6 +13,7 @@ const CaptionEditor = ({
   onUpdate,
 }) => {
   const isOpen = Boolean(isOwnPost && updatePostId === post._id);
+  const [selectedCategory, setSelectedCategory] = useState(post.category || "");
 
   useEffect(() => {
     if (!isOpen) return;
@@ -30,13 +32,14 @@ const CaptionEditor = ({
   if (!isOpen) return null;
 
   const handleClose = () => {
+    setSelectedCategory(post.category || "");
     setUpdatePostId(null);
     setUpdatedCaptions("");
   };
 
   const handleSubmit = (event) => {
     event.preventDefault();
-    onUpdate(post._id);
+    onUpdate(post._id, { category: selectedCategory || undefined });
   };
 
   return createPortal(
@@ -50,7 +53,7 @@ const CaptionEditor = ({
       <form
         role="dialog"
         aria-modal="true"
-        aria-label="Edit caption"
+        aria-label="Edit post"
         onSubmit={handleSubmit}
         className="fixed inset-x-0 bottom-0 z-[70] flex flex-col gap-4 rounded-t-2xl border-t border-line bg-surface-2 p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl md:inset-auto md:top-1/2 md:left-1/2 md:w-full md:max-w-md md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-2xl md:border md:p-5"
       >
@@ -63,7 +66,7 @@ const CaptionEditor = ({
               alt=""
               className="h-10 w-10 shrink-0 rounded-lg bg-surface object-cover ring-1 ring-line"
             />
-            <h2 className="truncate text-sm font-semibold text-ink">Edit Caption</h2>
+            <h2 className="truncate text-sm font-semibold text-ink">Edit Post</h2>
           </div>
           <button
             type="button"
@@ -83,6 +86,33 @@ const CaptionEditor = ({
           placeholder="Write a caption…"
           className="w-full resize-none rounded-xl border border-line-2 bg-bg px-3.5 py-2.5 text-sm text-ink outline-none transition-colors placeholder:text-subtle focus:border-line-strong"
         />
+
+        <div>
+          <p className="mb-2 flex items-center gap-1.5 text-[11px] font-medium text-muted">
+            <Tag size={12} aria-hidden="true" />
+            <span>Category</span>
+          </p>
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Post category">
+            {POST_CATEGORIES.map((item) => {
+              const active = selectedCategory === item.value;
+              return (
+                <button
+                  key={item.value}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setSelectedCategory(item.value)}
+                  className={`rounded-full border px-3 py-1 font-mono text-[10px] uppercase tracking-[0.1em] transition-colors ${
+                    active
+                      ? "border-ink bg-ink font-semibold text-bg"
+                      : "border-line-2 bg-bg text-muted hover:border-line-strong hover:text-ink"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
         <div className="flex justify-end gap-2">
           <button
