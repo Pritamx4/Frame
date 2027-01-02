@@ -4,9 +4,11 @@ import { uploadFile, deleteFile } from "../services/storage.service.js";
 import postModel from "../models/post.model.js";
 import followModel from "../models/follow.model.js";
 import notificationModel from "../models/notification.model.js";
+import savedPostModel from "../models/savedPost.model.js";
 import { DEFAULT_AVATAR, DEFAULT_BANNER } from "../constants/defaultImages.js";
 import { canViewUserContent } from "./privacy.controller.js";
 import { getFollowStatus, isUserFollowing } from "./follow.controller.js";
+import { attachEngagementData } from "./engagement.controller.js";
 import { buildPagination, parsePagination } from "../utils/pagination.js";
 
 const IMAGE_EXTENSIONS = {
@@ -26,6 +28,7 @@ function formatProfile(
     followStatus = "none",
     pendingRequests = 0,
     unreadNotifications = 0,
+    savedCount = 0,
   } = {}
 ) {
   const showLocation = profile.showLocation ?? true;
@@ -50,9 +53,11 @@ function formatProfile(
       : {
           pendingRequests,
           unreadNotifications,
+          savedCount,
           notificationPrefs: {
             newFollowers: profile.notificationPrefs?.newFollowers ?? true,
             followAccepted: profile.notificationPrefs?.followAccepted ?? true,
+            likes: profile.notificationPrefs?.likes ?? true,
             showBadge: profile.notificationPrefs?.showBadge ?? true,
           },
         }),
@@ -65,30 +70,53 @@ async function fetchProfileWithPostCount(userId, { includeUser = false } = {}) {
     ? profileQuery.populate("user", "username email")
     : profileQuery.lean();
 
-  const [profile, postsCount, followers, following, pendingRequests, unreadNotifications] =
-    await Promise.all([
-      profilePromise,
-      postModel.countDocuments({ author: userId }),
-      followModel.countDocuments({ following: userId, status: "accepted" }),
-      followModel.countDocuments({ follower: userId, status: "accepted" }),
-      includeUser
-        ? followModel.countDocuments({ following: userId, status: "pending" })
-        : Promise.resolve(0),
-      includeUser
-        ? notificationModel.countDocuments({ recipient: userId, isRead: false })
-        : Promise.resolve(0),
-    ]);
+  const [
+    profile,
+    postsCount,
+    followers,
+    following,
+    pendingRequests,
+    unreadNotifications,
+    savedCount,
+  ] = await Promise.all([
+    profilePromise,
+    postModel.countDocuments({ author: userId }),
+    followModel.countDocuments({ following: userId, status: "accepted" }),
+    followModel.countDocuments({ follower: userId, status: "accepted" }),
+    includeUser
+      ? followModel.countDocuments({ following: userId, status: "pending" })
+      : Promise.resolve(0),
+    includeUser
+      ? notificationModel.countDocuments({ recipient: userId, isRead: false })
+      : Promise.resolve(0),
+    includeUser ? savedPostModel.countDocuments({ user: userId }) : Promise.resolve(0),
+  ]);
 
-  return { profile, postsCount, followers, following, pendingRequests, unreadNotifications };
+  return {
+    profile,
+    postsCount,
+    followers,
+    following,
+    pendingRequests,
+    unreadNotifications,
+    savedCount,
+  };
 }
 
 async function getMyProfile(req, res) {
   try {
     const userId = req.userId;
-    const { profile, postsCount, followers, following, pendingRequests, unreadNotifications } =
-      await fetchProfileWithPostCount(userId, {
-        includeUser: true,
-      });
+    const {
+      profile,
+      postsCount,
+      followers,
+      following,
+      pendingRequests,
+      unreadNotifications,
+      savedCount,
+    } = await fetchProfileWithPostCount(userId, {
+      includeUser: true,
+    });
     if (!profile) {
       return res.status(404).json({
         message: "User not found.",
@@ -102,6 +130,7 @@ async function getMyProfile(req, res) {
         following,
         pendingRequests,
         unreadNotifications,
+        savedCount,
       }),
     });
   } catch (error) {
@@ -427,15 +456,18 @@ async function getMyPosts(req, res) {
       }),
       profileModel.findOne({ user: req.userId }).select("allowDownloads avatar nickname").lean(),
     ]);
-    const enrichedPosts = posts.map((post) => ({
-      ...post,
-      author: {
-        ...post.author,
-        avatar: myProfile?.avatar || "",
-        nickname: myProfile?.nickname || "",
-        allowDownloads: myProfile?.allowDownloads ?? true,
-      },
-    }));
+    const enrichedPosts = await attachEngagementData(
+      posts.map((post) => ({
+        ...post,
+        author: {
+          ...post.author,
+          avatar: myProfile?.avatar || "",
+          nickname: myProfile?.nickname || "",
+          allowDownloads: myProfile?.allowDownloads ?? true,
+        },
+      })),
+      req.userId
+    );
 
     return res.status(200).json({
       message: "User posts fetched successfully.",
@@ -485,15 +517,18 @@ async function getUserPosts(req, res) {
       limit,
       skip,
     });
-    const enrichedPosts = posts.map((post) => ({
-      ...post,
-      author: {
-        ...post.author,
-        avatar: targetProfile?.avatar || "",
-        nickname: targetProfile?.nickname || "",
-        allowDownloads: targetProfile?.allowDownloads ?? true,
-      },
-    }));
+    const enrichedPosts = await attachEngagementData(
+      posts.map((post) => ({
+        ...post,
+        author: {
+          ...post.author,
+          avatar: targetProfile?.avatar || "",
+          nickname: targetProfile?.nickname || "",
+          allowDownloads: targetProfile?.allowDownloads ?? true,
+        },
+      })),
+      req.userId
+    );
 
     return res.status(200).json({
       message: "User posts fetched successfully.",

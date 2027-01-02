@@ -12,11 +12,16 @@ const notificationSchema = new mongoose.Schema(
       ref: "user",
       required: true,
     },
-    // Future-ready: add "like" | "comment" (plus optional `post` ref) when implemented.
+    // Future-ready: add "comment" when implemented.
     type: {
       type: String,
-      enum: ["follow", "follow_accepted"],
+      enum: ["follow", "follow_accepted", "like"],
       required: true,
+    },
+    post: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "post",
+      default: null,
     },
     isRead: {
       type: Boolean,

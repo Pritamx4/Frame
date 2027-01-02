@@ -95,6 +95,10 @@ const Feed = () => {
     setMenuOpenId,
   });
 
+  const handleEngagementChange = (postId, patch) => {
+    setPosts((prev) => prev.map((item) => (item._id === postId ? { ...item, ...patch } : item)));
+  };
+
   const isLoggedIn = localStorage.getItem("isLoggedIn") === "true";
   const normalizedSearchTerm = searchTerm.trim().toLowerCase();
   const filteredPosts = normalizedSearchTerm
@@ -193,6 +197,7 @@ const Feed = () => {
                       setMenuOpenId={setMenuOpenId}
                       onUpdate={handleUpdate}
                       onDelete={handleDelete}
+                      onEngagementChange={handleEngagementChange}
                       getAuthorName={getAuthorName}
                       getAuthorInitial={getAuthorInitial}
                     />

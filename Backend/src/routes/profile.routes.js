@@ -5,6 +5,7 @@ import privacyController from "../controllers/privacy.controller.js";
 import uploadMiddleware from "../middleware/upload.middleware.js";
 import searchController from "../controllers/search.controller.js";
 import followController from "../controllers/follow.controller.js";
+import engagementController from "../controllers/engagement.controller.js";
 import { searchLimiter } from "../middleware/rateLimit.middleware.js";
 
 const router = express.Router();
@@ -20,6 +21,7 @@ const router = express.Router();
  * DELETE /me/banner          - restore the default banner
  * GET    /search             - search for users by username or nickname (?q=&limit=)
  * GET    /me/posts           - list the authenticated user's posts (?page=&limit=)
+ * GET    /me/saved           - list the authenticated user's saved posts (?page=&limit=)
  * GET    /:username          - get a public profile
  * GET    /:username/posts    - list a user's public posts (?page=&limit=)
  */
@@ -56,6 +58,7 @@ router.delete(
 
 router.get("/search", searchLimiter, authMiddleware.optionalJWT, searchController.searchProfiles);
 router.get("/me/posts", authMiddleware.verifyJWT, profileController.getMyPosts);
+router.get("/me/saved", authMiddleware.verifyJWT, engagementController.getSavedPosts);
 router.get("/me/follow-requests", authMiddleware.verifyJWT, followController.getFollowRequests);
 router.patch(
   "/me/follow-requests/:username",

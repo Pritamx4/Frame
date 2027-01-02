@@ -48,6 +48,11 @@ function SettingsDrawer({ open, onClose, onLogout, drawerRef }) {
           Manage
         </button>
 
+        <p className={sectionClass}>Activity</p>
+        <button type="button" className={itemClass} onClick={() => goTo("/saved")}>
+          Saved
+        </button>
+
         <p className={sectionClass}>Preferences</p>
         <button type="button" className={itemClass} onClick={() => goTo("/settings/privacy")}>
           Privacy
@@ -59,16 +64,18 @@ function SettingsDrawer({ open, onClose, onLogout, drawerRef }) {
           Appearance
         </button>
 
-        <button
-          type="button"
-          className="mt-2 w-full rounded-xl px-4 py-3.5 text-left text-lg text-danger transition-colors hover:bg-red-500/10 md:mt-1 md:px-3 md:py-2 md:text-sm"
-          onClick={() => {
-            onClose();
-            onLogout();
-          }}
-        >
-          Log Out
-        </button>
+        <div className="mt-2 border-t border-line pt-2 md:mt-1.5 md:pt-1.5">
+          <button
+            type="button"
+            className="w-full rounded-xl px-4 py-3.5 text-left text-lg text-danger transition-colors hover:bg-red-500/10 md:px-3 md:py-2 md:text-sm"
+            onClick={() => {
+              onClose();
+              onLogout();
+            }}
+          >
+            Log Out
+          </button>
+        </div>
       </div>
     </div>
   );

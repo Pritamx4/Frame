@@ -66,6 +66,10 @@ const profileSchema = new mongoose.Schema(
         type: Boolean,
         default: true,
       },
+      likes: {
+        type: Boolean,
+        default: true,
+      },
       showBadge: {
         type: Boolean,
         default: true,

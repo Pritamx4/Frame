@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Heart,
   Mail,
   UserCheck,
   UserPlus,
@@ -27,6 +28,12 @@ const PUSH_OPTIONS = [
     label: "Accepted Requests",
     description: "Get notified when your follow request is accepted.",
     icon: UserCheck,
+  },
+  {
+    key: "likes",
+    label: "Post Likes",
+    description: "Get notified when someone likes one of your shots.",
+    icon: Heart,
   },
   {
     key: "showBadge",
@@ -59,6 +66,7 @@ const Notifications = () => {
   const [prefs, setPrefs] = useState({
     newFollowers: true,
     followAccepted: true,
+    likes: true,
     showBadge: true,
   });
   const [loading, setLoading] = useState(true);
@@ -105,6 +113,7 @@ const Notifications = () => {
         setPrefs({
           newFollowers: saved.newFollowers ?? true,
           followAccepted: saved.followAccepted ?? true,
+          likes: saved.likes ?? true,
           showBadge: saved.showBadge ?? true,
         });
       } catch (err) {
@@ -150,6 +159,7 @@ const Notifications = () => {
         setPrefs({
           newFollowers: data.preferences.newFollowers ?? true,
           followAccepted: data.preferences.followAccepted ?? true,
+          likes: data.preferences.likes ?? true,
           showBadge: data.preferences.showBadge ?? true,
         });
       }

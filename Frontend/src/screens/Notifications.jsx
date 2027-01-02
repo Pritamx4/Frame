@@ -25,6 +25,7 @@ const formatRelativeTime = (dateString) => {
 const getActivityText = (type) => {
   if (type === "follow") return "started following you";
   if (type === "follow_accepted") return "accepted your follow request";
+  if (type === "like") return "liked your shot";
   return "interacted with you";
 };
 
@@ -282,11 +283,15 @@ const Notifications = () => {
             <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
               {notifications.map((item) => {
                 const actorName = item.actor.nickname || item.actor.username;
+                const targetPath =
+                  item.type === "like" && item.post?._id
+                    ? `/post/${encodeURIComponent(item.post._id)}`
+                    : `/${encodeURIComponent(item.actor.username)}`;
 
                 return (
                   <Link
                     key={item._id}
-                    to={`/${encodeURIComponent(item.actor.username)}`}
+                    to={targetPath}
                     className={`flex items-center gap-3 p-3.5 no-underline transition-colors hover:bg-surface-2 sm:px-4 ${
                       item.isRead ? "" : "bg-surface-2/40"
                     }`}
@@ -306,6 +311,14 @@ const Notifications = () => {
                         {item.createdAt ? ` · ${formatRelativeTime(item.createdAt)}` : ""}
                       </p>
                     </div>
+                    {item.post?.image && (
+                      <img
+                        src={item.post.image}
+                        alt=""
+                        className="h-10 w-10 shrink-0 rounded-lg bg-surface-2 object-cover ring-1 ring-line"
+                        loading="lazy"
+                      />
+                    )}
                     {!item.isRead && (
                       <span
                         className="h-2 w-2 shrink-0 rounded-full bg-accent"

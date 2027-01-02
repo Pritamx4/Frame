@@ -1,6 +1,6 @@
 import axios from "axios";
 import { useEffect, useState, useRef } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Plus, SettingsIcon } from "lucide-react";
 import { getApiUrl } from "../config/api";
 import Loading from "../components/ui/Loading";
@@ -17,6 +17,7 @@ import {
 
 const UserProfile = () => {
   const { username: profileUsername } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const isOwnRoute = !profileUsername;
   const [currentUsername, setCurrentUsername] = useState(null);
@@ -34,6 +35,10 @@ const UserProfile = () => {
   const [error, setError] = useState("");
   const [posts, setPosts] = useState([]);
   const [postsLoading, setPostsLoading] = useState(true);
+  const activeTab = isOwnProfile && searchParams.get("tab") === "saved" ? "saved" : "posts";
+  const [savedPosts, setSavedPosts] = useState([]);
+  const [savedLoading, setSavedLoading] = useState(false);
+  const [savedLoaded, setSavedLoaded] = useState(false);
   const [menuOpenId, setMenuOpenId] = useState(null);
   const [updatePostId, setUpdatePostId] = useState(null);
   const [updatedCaptions, setUpdatedCaptions] = useState("");
@@ -52,6 +57,73 @@ const UserProfile = () => {
     setUpdatePostId,
     setMenuOpenId,
   });
+
+  const handleTabChange = (nextTab) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (nextTab === "saved") {
+          next.set("tab", "saved");
+        } else {
+          next.delete("tab");
+        }
+        return next;
+      },
+      { replace: true }
+    );
+  };
+
+  useEffect(() => {
+    if (activeTab !== "saved" || !isOwnProfile || loading || savedLoaded) return;
+
+    let isMounted = true;
+    const fetchSaved = async () => {
+      setSavedLoading(true);
+      try {
+        const { data } = await axios.get(getApiUrl("/api/profiles/me/saved?limit=50"));
+        if (!isMounted) return;
+        const fetched = Array.isArray(data?.posts) ? data.posts : [];
+        setSavedPosts(fetched);
+        setSavedLoaded(true);
+        setProfile((prev) => (prev ? { ...prev, savedCount: fetched.length } : prev));
+      } catch (err) {
+        if (err.response?.status === 401) {
+          localStorage.removeItem("token");
+          localStorage.removeItem("isLoggedIn");
+          if (isMounted) navigate("/auth?tab=login");
+        } else {
+          console.error("Error fetching saved posts:", err);
+        }
+      } finally {
+        if (isMounted) setSavedLoading(false);
+      }
+    };
+
+    fetchSaved();
+    return () => {
+      isMounted = false;
+    };
+  }, [activeTab, isOwnProfile, loading, savedLoaded, navigate]);
+
+  const handleEngagementChange = (postId, patch) => {
+    setPosts((prev) => prev.map((item) => (item._id === postId ? { ...item, ...patch } : item)));
+
+    if ("isSaved" in patch) {
+      if (!patch.isSaved) {
+        setSavedPosts((prev) => prev.filter((item) => item._id !== postId));
+        setProfile((prev) =>
+          prev ? { ...prev, savedCount: Math.max(0, (prev.savedCount || 0) - 1) } : prev
+        );
+      } else {
+        setSavedLoaded(false);
+        setProfile((prev) => (prev ? { ...prev, savedCount: (prev.savedCount || 0) + 1 } : prev));
+      }
+    } else {
+      setSavedPosts((prev) =>
+        prev.map((item) => (item._id === postId ? { ...item, ...patch } : item))
+      );
+    }
+  };
 
   useEffect(() => {
     if (!isSettingsOpen) return;
@@ -234,6 +306,8 @@ const UserProfile = () => {
       setUser(null);
       setProfile(null);
       setPosts([]);
+      setSavedPosts([]);
+      setSavedLoaded(false);
 
       try {
         const encodedUsername = encodeURIComponent(profileUsername || "");
@@ -307,7 +381,10 @@ const UserProfile = () => {
     );
   }
 
-  const isMobileEmpty = !postsLoading && posts.length === 0;
+  const isSavedTab = isOwnProfile && activeTab === "saved";
+  const isMobileEmpty = isSavedTab
+    ? !savedLoading && savedPosts.length === 0
+    : !postsLoading && posts.length === 0;
 
   return (
     <div
@@ -384,6 +461,11 @@ const UserProfile = () => {
       >
         <ProfilePosts
           posts={posts}
+          savedPosts={savedPosts}
+          savedLoading={savedLoading}
+          savedCount={profile.savedCount ?? savedPosts.length}
+          activeTab={isSavedTab ? "saved" : "posts"}
+          onTabChange={handleTabChange}
           postsLoading={postsLoading}
           isMobileEmpty={isMobileEmpty}
           isOwnProfile={isOwnProfile}
@@ -398,6 +480,7 @@ const UserProfile = () => {
           setMenuOpenId={setMenuOpenId}
           onUpdate={handleUpdate}
           onDelete={handleDelete}
+          onEngagementChange={handleEngagementChange}
         />
       </div>
       {isOwnProfile && (

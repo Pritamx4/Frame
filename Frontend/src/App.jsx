@@ -16,6 +16,7 @@ const Auth = lazy(() => import("./screens/Auth"));
 const UserProfile = lazy(() => import("./screens/UserProfile"));
 const PostDetail = lazy(() => import("./screens/PostDetail"));
 const NotificationsScreen = lazy(() => import("./screens/Notifications"));
+const Saved = lazy(() => import("./screens/Saved"));
 const NotFound = lazy(() => import("./screens/NotFound"));
 const Settings = lazy(() => import("./screens/Settings"));
 const EditProfile = lazy(() => import("./components/settings/EditProfile"));
@@ -52,6 +53,7 @@ const AppLayout = () => {
             <Route path="/post/:postId" element={<PostDetail />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/profile" element={<UserProfile />} />
+            <Route path="/saved" element={<Saved />} />
             <Route path="/notifications" element={<NotificationsScreen />} />
             <Route path="/profile/:username" element={<LegacyProfileRedirect />} />
             <Route path="/settings" element={<Settings />}>
