@@ -7,17 +7,16 @@ import Loading from "../components/ui/Loading";
 
 const SettingsGroup = [
   {
-    title: "Activity",
-    mobileOnly: true,
-    items: [{ to: "/saved", label: "Saved", icon: Bookmark }],
-  },
-  {
     title: "Account",
     items: [
       { to: "/settings/profile", label: "Edit Profile" },
       { to: "/settings/password", label: "Password & Security" },
       { to: "/settings/manage", label: "Manage" },
     ],
+  },
+  {
+    title: "Activity",
+    items: [{ to: "/saved", label: "Saved", icon: Bookmark }],
   },
   {
     title: "Preferences",
@@ -121,10 +120,7 @@ const Settings = () => {
 
         <nav className="flex flex-col gap-6 md:gap-7">
           {SettingsGroup.map((group) => (
-            <div
-              key={group.title}
-              className={`flex flex-col ${group.mobileOnly ? "md:hidden" : ""}`}
-            >
+            <div key={group.title} className="flex flex-col">
               <p className="px-2 pb-2 text-xs font-semibold uppercase tracking-wider text-subtle md:px-3 md:pb-2 md:text-xs">
                 {group.title}
               </p>
