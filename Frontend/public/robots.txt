@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /settings
+Disallow: /create
+Disallow: /notifications
+Disallow: /saved
+Disallow: /auth
