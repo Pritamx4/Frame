@@ -21,21 +21,26 @@ const usePostActions = ({ setPosts, caption, setCaption, setUpdatePostId, setMen
     }
   };
 
-  const handleUpdate = async (postId) => {
+  const handleUpdate = async (postId, { category } = {}) => {
     try {
-      await axios.patch(getApiUrl(`/api/posts/${postId}`), { caption });
+      const payload = { caption };
+      if (category) payload.category = category;
+
+      await axios.patch(getApiUrl(`/api/posts/${postId}`), payload);
       setPosts((currentPosts) =>
-        currentPosts.map((post) => (post._id === postId ? { ...post, caption } : post))
+        currentPosts.map((post) =>
+          post._id === postId ? { ...post, caption, ...(category ? { category } : {}) } : post
+        )
       );
       queryClient.invalidateQueries({ queryKey: ["posts"] });
       queryClient.invalidateQueries({ queryKey: ["post", postId] });
       setUpdatePostId(null);
       setCaption("");
       setMenuOpenId(null);
-      toast.success("Caption updated.");
+      toast.success("Post updated.");
     } catch (error) {
       console.error("Error updating post:", error);
-      toast.error(error.response?.data?.message || "Failed to update caption.");
+      toast.error(error.response?.data?.message || "Failed to update post.");
     }
   };
 

@@ -74,7 +74,7 @@ const PostOwnerMenu = ({
             onClick={handleEdit}
             className="w-full rounded-lg px-3 py-2 text-left text-xs font-medium text-ink transition-colors hover:bg-surface-3 hover:text-ink"
           >
-            Edit Caption
+            Edit Post
           </button>
           <button
             type="button"
@@ -108,7 +108,7 @@ const PostOwnerMenu = ({
                 onClick={handleEdit}
                 className="w-full rounded-xl px-4 py-3.5 text-left text-sm font-medium text-ink transition-colors hover:bg-surface-3"
               >
-                Edit Caption
+                Edit Post
               </button>
               <button
                 type="button"
