@@ -220,11 +220,11 @@ async function getPostById(req, res) {
   }
 }
 
-// Update a post
+// Update a post (caption and/or category)
 async function updatePost(req, res) {
   try {
     const postId = req.params.postId;
-    const { caption } = req.body || {};
+    const { caption, category } = req.body || {};
 
     if (!mongoose.Types.ObjectId.isValid(postId)) {
       return res.status(400).json({
@@ -232,18 +232,43 @@ async function updatePost(req, res) {
       });
     }
 
-    if (typeof caption !== "string") {
+    const hasCaption = caption !== undefined;
+    const hasCategory = category !== undefined;
+
+    if (!hasCaption && !hasCategory) {
       return res.status(400).json({
-        message: "Caption must be a string",
+        message: "Provide a caption or category to update.",
       });
     }
 
-    const trimmedCaption = caption.trim();
+    let trimmedCaption;
+    if (hasCaption) {
+      if (typeof caption !== "string") {
+        return res.status(400).json({
+          message: "Caption must be a string",
+        });
+      }
+      trimmedCaption = caption.trim();
+      if (trimmedCaption.length > 200) {
+        return res.status(400).json({
+          message: "Caption cannot exceed 200 characters",
+        });
+      }
+    }
 
-    if (trimmedCaption.length > 200) {
-      return res.status(400).json({
-        message: "Caption cannot exceed 200 characters",
-      });
+    let normalizedCategory;
+    if (hasCategory) {
+      if (typeof category !== "string") {
+        return res.status(400).json({
+          message: "Category must be a string",
+        });
+      }
+      normalizedCategory = category.trim().toLowerCase();
+      if (!POST_CATEGORIES.includes(normalizedCategory)) {
+        return res.status(400).json({
+          message: "Invalid category selected.",
+        });
+      }
     }
 
     const post = await postModel.findById(postId);
@@ -260,7 +285,8 @@ async function updatePost(req, res) {
       });
     }
 
-    post.caption = trimmedCaption;
+    if (hasCaption) post.caption = trimmedCaption;
+    if (hasCategory) post.category = normalizedCategory;
 
     await post.save();
 

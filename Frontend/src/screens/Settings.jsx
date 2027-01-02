@@ -2,7 +2,18 @@ import { useEffect, useState } from "react";
 import { useNavigate, Outlet, NavLink, useLocation } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
-import { Activity, Bookmark, ChevronLeft, ChevronRight, LogOut } from "lucide-react";
+import {
+  Bell,
+  Bookmark,
+  ChevronLeft,
+  ChevronRight,
+  KeyRound,
+  LogOut,
+  Palette,
+  Settings2,
+  Shield,
+  UserPen,
+} from "lucide-react";
 import { getApiUrl } from "../config/api";
 import Loading from "../components/ui/Loading";
 
@@ -10,9 +21,9 @@ const SettingsGroup = [
   {
     title: "Account",
     items: [
-      { to: "/settings/profile", label: "Edit Profile" },
-      { to: "/settings/password", label: "Password & Security" },
-      { to: "/settings/manage", label: "Manage" },
+      { to: "/settings/profile", label: "Edit Profile", icon: UserPen },
+      { to: "/settings/password", label: "Password & Security", icon: KeyRound },
+      { to: "/settings/manage", label: "Manage", icon: Settings2 },
     ],
   },
   {
@@ -25,9 +36,9 @@ const SettingsGroup = [
   {
     title: "Preferences",
     items: [
-      { to: "/settings/privacy", label: "Privacy" },
-      { to: "/settings/notifications", label: "Notifications" },
-      { to: "/settings/appearance", label: "Appearance" },
+      { to: "/settings/privacy", label: "Privacy", icon: Shield },
+      { to: "/settings/notifications", label: "Notifications", icon: Bell },
+      { to: "/settings/appearance", label: "Appearance", icon: Palette },
     ],
   },
 ];
