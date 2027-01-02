@@ -2,8 +2,9 @@ import { useState, useEffect } from "react";
 import axios from "axios";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { AlertCircle, ArrowLeft, MessageSquare, Send, Upload } from "lucide-react";
+import { AlertCircle, ArrowLeft, MessageSquare, Send, Tag, Upload } from "lucide-react";
 import { getApiUrl } from "../config/api";
+import { POST_CATEGORIES } from "../constants/categories";
 import Loading from "../components/ui/Loading";
 import ImageUploadZone from "../components/create-post/ImageUploadZone";
 import EmptyStateCanvas from "../components/illustrations/EmptyStateCanvas";
@@ -18,6 +19,7 @@ const CreatePost = () => {
   const [error, setError] = useState("");
   const [preview, setPreview] = useState(null);
   const [fileName, setFileName] = useState("");
+  const [category, setCategory] = useState("");
   const [authChecked, setAuthChecked] = useState(false);
 
   useEffect(() => {
@@ -104,9 +106,14 @@ const CreatePost = () => {
       setError("Please select an image.");
       return;
     }
+    if (!category) {
+      setError("Please select a category so creators can discover your shot.");
+      return;
+    }
     setLoading(true);
     setError("");
     const formData = new FormData(form);
+    formData.set("category", category);
 
     try {
       await axios.post(getApiUrl("/api/posts"), formData);
@@ -171,6 +178,40 @@ const CreatePost = () => {
               placeholder="Write a caption or photography notes…"
               className="h-[88px] w-full resize-none rounded-xl border border-line-subtle bg-surface px-3.5 py-3 text-[13px] text-ink outline-none transition-colors duration-150 focus:border-line-strong"
             />
+          </div>
+
+          {/* Category (required) */}
+          <div>
+            <p className="mb-2 flex items-center gap-1.5 text-[11px] font-medium text-subtle">
+              <Tag size={12} strokeWidth={2} aria-hidden="true" />
+              Category
+              <span className="text-danger" aria-hidden="true">
+                *
+              </span>
+            </p>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Post category">
+              {POST_CATEGORIES.map((item) => {
+                const active = category === item.value;
+                return (
+                  <button
+                    key={item.value}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      setCategory(item.value);
+                      if (error) setError("");
+                    }}
+                    className={`rounded-full border px-3 py-1 font-mono text-[10px] uppercase tracking-[0.1em] transition-colors ${
+                      active
+                        ? "border-ink bg-ink font-semibold text-bg"
+                        : "border-line bg-surface text-muted hover:border-line-2 hover:text-ink"
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <div className="h-px bg-surface-2" />

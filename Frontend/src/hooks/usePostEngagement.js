@@ -33,7 +33,7 @@ const usePostEngagement = (post, { onChange } = {}) => {
   };
 
   const syncCaches = (targetPostId, patch) => {
-    queryClient.setQueryData(["posts", "feed"], (old) => {
+    queryClient.setQueriesData({ queryKey: ["posts", "feed"] }, (old) => {
       if (Array.isArray(old)) {
         return old.map((item) => (item._id === targetPostId ? { ...item, ...patch } : item));
       }

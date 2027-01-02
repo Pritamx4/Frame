@@ -37,9 +37,18 @@ const PostLightbox = ({
   const { toast } = useToast();
   const [downloading, setDownloading] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [heartPopKey, setHeartPopKey] = useState(0);
   const touchStartRef = useRef(null);
+  const lastTapRef = useRef(0);
   const localEngagement = usePostEngagement(post, { onChange: onEngagementChange });
   const engagement = externalEngagement || localEngagement;
+
+  const triggerDoubleLike = (event) => {
+    setHeartPopKey((prev) => prev + 1);
+    if (engagement && !engagement.isLiked && !engagement.likeBusy) {
+      engagement.toggleLike(event);
+    }
+  };
 
   useEffect(() => {
     if (!isOpen) return;
@@ -333,11 +342,39 @@ const PostLightbox = ({
         onClick={(e) => e.stopPropagation()}
         className="flex max-h-full max-w-full flex-col items-center gap-2.5 sm:gap-3"
       >
-        <img
-          src={post.image}
-          alt={post.caption || "Post preview"}
-          className="max-h-[68dvh] max-w-[94vw] rounded-xl object-contain shadow-2xl sm:max-h-[82dvh] sm:max-w-[84vw]"
-        />
+        <div
+          className="relative flex items-center justify-center"
+          onDoubleClick={triggerDoubleLike}
+          onTouchEnd={(e) => {
+            const now = Date.now();
+            if (now - lastTapRef.current < 300) {
+              triggerDoubleLike(e);
+              lastTapRef.current = 0;
+            } else {
+              lastTapRef.current = now;
+            }
+          }}
+        >
+          <img
+            src={post.image}
+            alt={post.caption || "Post preview"}
+            className="max-h-[68dvh] max-w-[94vw] rounded-xl object-contain shadow-2xl sm:max-h-[82dvh] sm:max-w-[84vw]"
+          />
+
+          {heartPopKey > 0 && (
+            <div
+              key={heartPopKey}
+              onAnimationEnd={() => setHeartPopKey(0)}
+              className="animate-heart-pop pointer-events-none absolute inset-0 flex items-center justify-center"
+            >
+              <Heart
+                size={84}
+                className="fill-rose-500 text-rose-500 drop-shadow-[0_6px_22px_rgba(0,0,0,0.5)]"
+                aria-hidden="true"
+              />
+            </div>
+          )}
+        </div>
 
         {(post.caption || positionLabel) && (
           <div className="flex flex-col items-center gap-1 px-2 text-center">
