@@ -341,7 +341,7 @@ const PostDetail = () => {
                   type="button"
                   disabled={followBusy}
                   onClick={handleToggleFollow}
-                  className={`hidden h-7 shrink-0 items-center gap-1 rounded-full px-3 text-[11px] font-semibold transition-all duration-150 active:scale-95 disabled:opacity-60 sm:inline-flex ${
+                  className={`hidden h-7 shrink-0 items-center gap-1 rounded-full px-3 text-[11px] font-semibold transition-all duration-150 active:scale-95 disabled:opacity-60 sm:inline-flex lg:hidden ${
                     followStatus === "accepted" || followStatus === "pending"
                       ? "border border-line-2 bg-surface text-ink hover:border-line-strong hover:bg-surface-2"
                       : "bg-ink text-bg hover:bg-ink/85"
@@ -436,63 +436,121 @@ const PostDetail = () => {
         </div>
       </header>
 
-      {/* Content */}
-      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-center gap-4 px-4 py-6 sm:px-8 sm:py-10">
-        <img
-          src={post.image}
-          alt={post.caption || "Post"}
-          className="max-h-[75dvh] w-auto max-w-full rounded-2xl bg-surface object-contain ring-1 ring-line"
-        />
+      {/* Content: full-stage photo on left, creator & More from creator rail on desktop */}
+      <div className="mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 gap-6 px-4 py-6 sm:px-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-8 lg:px-14 lg:py-8">
+        <div className="flex min-w-0 flex-col items-center justify-center gap-4">
+          <img
+            src={post.image}
+            alt={post.caption || "Post"}
+            className="max-h-[75dvh] w-auto max-w-full rounded-2xl bg-surface object-contain ring-1 ring-line lg:max-h-[80dvh]"
+          />
 
-        {(post.caption || post.createdAt) && (
-          <div className="flex max-w-2xl flex-col items-center gap-2 text-center">
-            {post.caption && (
-              <p className="whitespace-pre-line text-sm leading-relaxed text-ink/90 sm:text-base">
-                {post.caption}
-              </p>
-            )}
-            {post.createdAt && (
-              <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-subtle">
-                Published {formatPublishDate(post.createdAt)}
-              </span>
-            )}
-          </div>
-        )}
+          {(post.caption || post.createdAt) && (
+            <div className="flex max-w-2xl flex-col items-center gap-1.5 text-center">
+              {post.caption && (
+                <p className="whitespace-pre-line text-sm leading-relaxed text-ink/90 sm:text-base">
+                  {post.caption}
+                </p>
+              )}
+              {post.createdAt && (
+                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-subtle">
+                  Published {formatPublishDate(post.createdAt)}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
 
-        {/* More from creator strip */}
-        {morePosts.length > 0 && authorName && (
-          <section
+        {/* Desktop creator rail / Mobile stacked "More from creator" */}
+        {authorName && (
+          <aside
             aria-label={`More from ${authorName}`}
-            className="mt-8 w-full border-t border-line pt-6"
+            className="flex flex-col gap-5 border-t border-line pt-6 lg:sticky lg:top-20 lg:self-start lg:border-t-0 lg:border-l lg:pt-0 lg:pl-7"
           >
-            <div className="mb-4 flex items-center justify-between gap-3">
-              <h2 className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
-                More from @{authorName}
-              </h2>
+            {/* Creator card (desktop emphasis; mobile already has top bar) */}
+            <div className="hidden items-center justify-between gap-3 lg:flex">
               <Link
                 to={`/${encodeURIComponent(authorName)}`}
-                className="font-mono text-[10px] uppercase tracking-[0.14em] text-subtle no-underline transition-colors hover:text-ink"
+                className="flex min-w-0 items-center gap-2.5 no-underline"
               >
-                View profile →
+                <AuthorAvatar
+                  author={post.author}
+                  name={authorName}
+                  initial={authorInitial}
+                  className="h-9 w-9 text-xs"
+                />
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold leading-tight text-ink">
+                    {post.author?.nickname || authorName}
+                  </p>
+                  <p className="truncate font-mono text-[11px] leading-tight text-muted">
+                    @{authorName}
+                  </p>
+                </div>
               </Link>
-            </div>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
-              {morePosts.map((item) => (
-                <Link
-                  key={item._id}
-                  to={`/post/${encodeURIComponent(item._id)}`}
-                  className="group relative aspect-square overflow-hidden rounded-xl bg-surface ring-1 ring-line"
+
+              {!isOwnPost && creatorProfile && (
+                <button
+                  type="button"
+                  disabled={followBusy}
+                  onClick={handleToggleFollow}
+                  className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-3 text-[11px] font-semibold transition-all duration-150 active:scale-95 disabled:opacity-60 ${
+                    followStatus === "accepted" || followStatus === "pending"
+                      ? "border border-line-2 bg-surface text-ink hover:border-line-strong hover:bg-surface-2"
+                      : "bg-ink text-bg hover:bg-ink/85"
+                  }`}
                 >
-                  <img
-                    src={getOptimizedImageUrl(item.image, { width: 480, quality: 75 })}
-                    alt={item.caption || `Shot by ${authorName}`}
-                    loading="lazy"
-                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                  />
-                </Link>
-              ))}
+                  {followStatus === "accepted" ? (
+                    <Check size={12} aria-hidden="true" />
+                  ) : followStatus === "pending" ? (
+                    <Clock size={12} aria-hidden="true" />
+                  ) : (
+                    <Plus size={12} aria-hidden="true" />
+                  )}
+                  <span>
+                    {followStatus === "accepted"
+                      ? "Following"
+                      : followStatus === "pending"
+                        ? "Requested"
+                        : "Follow"}
+                  </span>
+                </button>
+              )}
             </div>
-          </section>
+
+            {morePosts.length > 0 && (
+              <div className="flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+                    More from @{authorName}
+                  </h2>
+                  <Link
+                    to={`/${encodeURIComponent(authorName)}`}
+                    className="font-mono text-[10px] uppercase tracking-[0.14em] text-subtle no-underline transition-colors hover:text-ink"
+                  >
+                    View all →
+                  </Link>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2 lg:gap-2.5">
+                  {morePosts.map((item) => (
+                    <Link
+                      key={item._id}
+                      to={`/post/${encodeURIComponent(item._id)}`}
+                      className="group relative aspect-square overflow-hidden rounded-xl bg-surface ring-1 ring-line"
+                    >
+                      <img
+                        src={getOptimizedImageUrl(item.image, { width: 480, quality: 75 })}
+                        alt={item.caption || `Shot by ${authorName}`}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
+          </aside>
         )}
       </div>
     </main>
