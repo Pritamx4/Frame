@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
-import { Check, ChevronLeft, Download, Lock, Share2 } from "lucide-react";
+import { Bookmark, Check, ChevronLeft, Download, Heart, Lock, Share2 } from "lucide-react";
 import { getApiUrl } from "../config/api";
 import Loading from "../components/ui/Loading";
 import AuthorAvatar from "../components/ui/AuthorAvatar";
@@ -10,6 +10,7 @@ import {
   EmptyContactSheetIcon,
   SignalLostLensIcon,
 } from "../components/illustrations/EmptyStateIcons";
+import usePostEngagement from "../hooks/usePostEngagement";
 
 const PostDetail = () => {
   const { postId } = useParams();
@@ -23,6 +24,7 @@ const PostDetail = () => {
   const [requestId, setRequestId] = useState(0);
   const [downloading, setDownloading] = useState(false);
   const [copied, setCopied] = useState(false);
+  const engagement = usePostEngagement(post);
 
   useEffect(() => {
     let isMounted = true;
@@ -195,6 +197,45 @@ const PostDetail = () => {
         </div>
 
         <div className="flex shrink-0 items-center gap-1">
+          <button
+            type="button"
+            disabled={engagement.likeBusy}
+            onClick={engagement.toggleLike}
+            aria-label={engagement.isLiked ? "Unlike post" : "Like post"}
+            aria-pressed={engagement.isLiked}
+            title={engagement.isLiked ? "Unlike post" : "Like post"}
+            className={`flex h-9 items-center justify-center gap-1.5 rounded-xl text-muted transition-all duration-150 hover:bg-surface-2 hover:text-ink active:scale-95 disabled:opacity-50 ${
+              engagement.likesCount > 0 ? "px-2.5" : "w-9"
+            }`}
+          >
+            <Heart
+              size={19}
+              className={engagement.isLiked ? "fill-rose-500 text-rose-500" : ""}
+              aria-hidden="true"
+            />
+            {engagement.likesCount > 0 && (
+              <span className="font-mono text-xs tabular-nums text-ink">
+                {engagement.likesCount}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            disabled={engagement.saveBusy}
+            onClick={engagement.toggleSave}
+            aria-label={engagement.isSaved ? "Remove from saved" : "Save post"}
+            aria-pressed={engagement.isSaved}
+            title={engagement.isSaved ? "Remove from saved" : "Save post"}
+            className={iconBtnClass}
+          >
+            <Bookmark
+              size={19}
+              className={engagement.isSaved ? "fill-ink text-ink" : ""}
+              aria-hidden="true"
+            />
+          </button>
+
           {post.author?.allowDownloads !== false && (
             <button
               type="button"

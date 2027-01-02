@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
-import { Check, Download, Share2, X } from "lucide-react";
+import { Bookmark, Check, Download, Heart, Share2, X } from "lucide-react";
 import AuthorAvatar from "../ui/AuthorAvatar";
 
-const PostLightbox = ({ post, isOpen, onClose, authorName }) => {
+const PostLightbox = ({ post, isOpen, onClose, authorName, engagement }) => {
   const [downloading, setDownloading] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -113,6 +113,47 @@ const PostLightbox = ({ post, isOpen, onClose, authorName }) => {
         onClick={(e) => e.stopPropagation()}
         className="fixed top-4 right-4 z-[90] flex items-center gap-2"
       >
+        {engagement && (
+          <>
+            <button
+              type="button"
+              disabled={engagement.likeBusy}
+              onClick={engagement.toggleLike}
+              title={engagement.isLiked ? "Unlike post" : "Like post"}
+              aria-label={engagement.isLiked ? "Unlike post" : "Like post"}
+              aria-pressed={engagement.isLiked}
+              className={`flex h-10 items-center justify-center gap-1.5 rounded-full bg-white/10 text-white backdrop-blur-sm transition-colors hover:bg-white/20 disabled:opacity-50 ${
+                engagement.likesCount > 0 ? "px-3.5" : "w-10"
+              }`}
+            >
+              <Heart
+                size={18}
+                className={engagement.isLiked ? "fill-rose-500 text-rose-500" : "text-white"}
+                aria-hidden="true"
+              />
+              {engagement.likesCount > 0 && (
+                <span className="font-mono text-xs tabular-nums">{engagement.likesCount}</span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              disabled={engagement.saveBusy}
+              onClick={engagement.toggleSave}
+              title={engagement.isSaved ? "Remove from saved" : "Save post"}
+              aria-label={engagement.isSaved ? "Remove from saved" : "Save post"}
+              aria-pressed={engagement.isSaved}
+              className={btnClass}
+            >
+              <Bookmark
+                size={18}
+                className={engagement.isSaved ? "fill-white text-white" : "text-white"}
+                aria-hidden="true"
+              />
+            </button>
+          </>
+        )}
+
         {post.author?.allowDownloads !== false && (
           <button
             type="button"
@@ -162,7 +203,7 @@ const PostLightbox = ({ post, isOpen, onClose, authorName }) => {
         />
 
         {post.caption && (
-          <p className="max-w-xl px-2 text-center text-sm leading-relaxed text-ink">
+          <p className="max-w-xl px-2 text-center text-sm leading-relaxed text-white/90">
             {post.caption}
           </p>
         )}

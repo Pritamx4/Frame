@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
-import { Bell, LayoutGrid, PanelLeftClose, PanelLeftOpen, UserRound } from "lucide-react";
+import { Bell, Bookmark, LayoutGrid, PanelLeftClose, PanelLeftOpen, UserRound } from "lucide-react";
 import { getApiUrl } from "../../config/api";
 import BrandIcon from "../ui/BrandIcon";
 import FrameWordmark from "../ui/FrameWordmark";
@@ -157,6 +157,8 @@ const Navigation = () => {
   const isActive = (path) => location.pathname === path;
   const isExploreActive = location.pathname === "/" || location.pathname === "/feed";
   const isNotificationsActive = location.pathname === "/notifications";
+  const isSavedActive =
+    location.pathname === "/profile" && new URLSearchParams(location.search).get("tab") === "saved";
   const isProfileActive = location.pathname === "/profile";
   const toggleSidebar = () => setIsCollapsed((collapsed) => !collapsed);
   const displayName = profile?.nickname || user?.username || "Profile";
@@ -229,14 +231,32 @@ const Navigation = () => {
             />
 
             {user && (
-              <DesktopNavItem
-                to="/notifications"
-                active={isNotificationsActive}
-                label="Notifications"
-                collapsed={isCollapsed}
-                badge={pendingCount}
-                icon={<Bell size={16} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />}
-              />
+              <>
+                <DesktopNavItem
+                  to="/notifications"
+                  active={isNotificationsActive}
+                  label="Notifications"
+                  collapsed={isCollapsed}
+                  badge={pendingCount}
+                  icon={
+                    <Bell size={16} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
+                  }
+                />
+                <DesktopNavItem
+                  to="/profile?tab=saved"
+                  active={isSavedActive}
+                  label="Saved"
+                  collapsed={isCollapsed}
+                  icon={
+                    <Bookmark
+                      size={16}
+                      strokeWidth={1.75}
+                      className="shrink-0"
+                      aria-hidden="true"
+                    />
+                  }
+                />
+              </>
             )}
 
             {!user && (

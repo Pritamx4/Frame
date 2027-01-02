@@ -1,15 +1,18 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { Bookmark, Heart } from "lucide-react";
 import CaptionEditor from "./CaptionEditor";
 import PostOwnerMenu from "./PostOwnerMenu";
 import PostLightbox from "./PostLightbox";
 import AuthorAvatar from "../ui/AuthorAvatar";
+import usePostEngagement from "../../hooks/usePostEngagement";
 
 const PostCard = ({
   post,
   index = 0,
   variant = "feed",
   isOwnPost,
+  showAuthorBadge = false,
   menuOpenId,
   updatePostId,
   updatedCaptions,
@@ -18,12 +21,14 @@ const PostCard = ({
   setMenuOpenId,
   onUpdate,
   onDelete,
+  onEngagementChange,
   getAuthorName,
   getAuthorInitial,
 }) => {
   const isProfileCard = variant === "profile";
   const [aspectRatio, setAspectRatio] = useState(1);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const engagement = usePostEngagement(post, { onChange: onEngagementChange });
   const isFeatured = index % 7 === 0 && aspectRatio > 0.9 && aspectRatio < 1.1;
   const spanClassName =
     aspectRatio >= 1.55
@@ -42,6 +47,8 @@ const PostCard = ({
   };
 
   if (isProfileCard) {
+    const resolvedAuthorName = showAuthorBadge ? getAuthorName?.(post.author) : undefined;
+
     return (
       <div
         onClick={() => setIsPreviewOpen(true)}
@@ -60,6 +67,17 @@ const PostCard = ({
               updatePostId === post._id ? "opacity-0" : "group-hover:opacity-100"
             }`}
           />
+
+          {engagement.likesCount > 0 && updatePostId !== post._id && (
+            <div className="pointer-events-none absolute top-2 left-2 flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-white opacity-0 backdrop-blur-sm transition-opacity duration-200 group-hover:opacity-100">
+              <Heart
+                size={11}
+                className={engagement.isLiked ? "fill-rose-500 text-rose-500" : "text-white"}
+                aria-hidden="true"
+              />
+              <span className="font-mono text-[10px] tabular-nums">{engagement.likesCount}</span>
+            </div>
+          )}
 
           {post.caption && updatePostId !== post._id && (
             <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-black/80 via-black/30 to-transparent p-3 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
@@ -88,7 +106,13 @@ const PostCard = ({
           onDelete={onDelete}
         />
 
-        <PostLightbox post={post} isOpen={isPreviewOpen} onClose={() => setIsPreviewOpen(false)} />
+        <PostLightbox
+          post={post}
+          isOpen={isPreviewOpen}
+          onClose={() => setIsPreviewOpen(false)}
+          authorName={resolvedAuthorName}
+          engagement={engagement}
+        />
       </div>
     );
   }
@@ -123,18 +147,62 @@ const PostCard = ({
         </span>
       </Link>
 
-      {/* Caption overlay (hover only) */}
-      {post.caption && updatePostId !== post._id && (
+      {/* Bottom hover overlay: caption + like/save actions */}
+      {updatePostId !== post._id && (
         <div
-          className="pointer-events-none absolute inset-x-0 bottom-0 p-3.5 opacity-0 transition-opacity duration-200 group-hover:opacity-100"
+          className={`pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3 opacity-0 transition-opacity duration-200 group-hover:opacity-100 ${
+            engagement.isLiked || engagement.isSaved ? "opacity-100" : ""
+          }`}
           style={{
             background:
-              "linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.2) 60%, transparent 100%)",
+              "linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.2) 65%, transparent 100%)",
           }}
         >
-          <p className="line-clamp-2 text-xs leading-[1.4] font-medium text-white">
-            {post.caption}
-          </p>
+          {post.caption ? (
+            <p className="line-clamp-2 min-w-0 flex-1 text-xs leading-[1.4] font-medium text-white">
+              {post.caption}
+            </p>
+          ) : (
+            <span />
+          )}
+
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="pointer-events-auto flex shrink-0 items-center gap-1"
+          >
+            <button
+              type="button"
+              disabled={engagement.likeBusy}
+              onClick={engagement.toggleLike}
+              aria-label={engagement.isLiked ? "Unlike post" : "Like post"}
+              aria-pressed={engagement.isLiked}
+              className="flex h-7 items-center gap-1 rounded-full bg-black/55 px-2 text-white backdrop-blur-md transition-colors hover:bg-black/80 active:scale-95 disabled:opacity-60"
+            >
+              <Heart
+                size={13}
+                className={engagement.isLiked ? "fill-rose-500 text-rose-500" : "text-white"}
+                aria-hidden="true"
+              />
+              {engagement.likesCount > 0 && (
+                <span className="font-mono text-[10px] tabular-nums">{engagement.likesCount}</span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              disabled={engagement.saveBusy}
+              onClick={engagement.toggleSave}
+              aria-label={engagement.isSaved ? "Remove from saved" : "Save post"}
+              aria-pressed={engagement.isSaved}
+              className="flex h-7 w-7 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-md transition-colors hover:bg-black/80 active:scale-95 disabled:opacity-60"
+            >
+              <Bookmark
+                size={13}
+                className={engagement.isSaved ? "fill-white text-white" : "text-white"}
+                aria-hidden="true"
+              />
+            </button>
+          </div>
         </div>
       )}
 
@@ -164,6 +232,7 @@ const PostCard = ({
         isOpen={isPreviewOpen}
         onClose={() => setIsPreviewOpen(false)}
         authorName={getAuthorName?.(post.author)}
+        engagement={engagement}
       />
     </div>
   );

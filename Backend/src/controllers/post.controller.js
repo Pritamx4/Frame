@@ -4,6 +4,7 @@ import { uploadFile, deleteFile } from "../services/storage.service.js";
 import mongoose from "mongoose";
 import { canViewUserContent, getPrivateUserIds } from "./privacy.controller.js";
 import { isUserFollowing } from "./follow.controller.js";
+import { attachEngagementData, cleanupPostEngagement } from "./engagement.controller.js";
 import { buildPagination, parsePagination } from "../utils/pagination.js";
 
 // Attach author avatar & nickname from the profile collection in a single query.
@@ -90,7 +91,7 @@ async function createPost(req, res) {
 
     return res.status(201).json({
       message: "Post created successfully",
-      post: enrichedPost,
+      post: { ...enrichedPost, likesCount: 0, isLiked: false, isSaved: false },
     });
   } catch (error) {
     console.error("Error creating post:", error);
@@ -123,7 +124,7 @@ async function getAllPosts(req, res) {
       postModel.countDocuments(filter),
     ]);
 
-    const enrichedPosts = await attachAuthorProfiles(posts);
+    const enrichedPosts = await attachEngagementData(await attachAuthorProfiles(posts), req.userId);
 
     return res.status(200).json({
       posts: enrichedPosts,
@@ -171,8 +172,10 @@ async function getPostById(req, res) {
       });
     }
 
+    const [postWithEngagement] = await attachEngagementData([enrichedPost], req.userId);
+
     return res.status(200).json({
-      post: enrichedPost,
+      post: postWithEngagement,
     });
   } catch (error) {
     console.error("Error fetching post by ID:", error);
@@ -269,8 +272,9 @@ async function deletePost(req, res) {
       });
     }
 
-    // Delete post from MongoDB first
+    // Delete post and related engagement data from MongoDB first
     await post.deleteOne();
+    await cleanupPostEngagement(post._id);
 
     // Cleanup ImageKit file
     if (post.imageFileId) {

@@ -2,19 +2,21 @@ import notificationModel from "../models/notification.model.js";
 import followModel from "../models/follow.model.js";
 import userModel from "../models/user.model.js";
 import profileModel from "../models/profile.model.js";
+import postModel from "../models/post.model.js";
 
-const ALLOWED_PREF_FIELDS = ["newFollowers", "followAccepted", "showBadge"];
+const ALLOWED_PREF_FIELDS = ["newFollowers", "followAccepted", "likes", "showBadge"];
 
 const TYPE_TO_PREF = {
   follow: "newFollowers",
   follow_accepted: "followAccepted",
+  like: "likes",
 };
 
 /**
  * Creates a notification while respecting recipient preferences and deduplicating repeats.
  * Safe to call from other controllers (never throws on non-critical notification failures).
  */
-export async function createNotification({ recipient, actor, type }) {
+export async function createNotification({ recipient, actor, type, post = null }) {
   try {
     if (!recipient || !actor || String(recipient) === String(actor)) return;
 
@@ -29,8 +31,9 @@ export async function createNotification({ recipient, actor, type }) {
       }
     }
 
-    await notificationModel.deleteMany({ recipient, actor, type });
-    await notificationModel.create({ recipient, actor, type, isRead: false });
+    const dedupeQuery = post ? { recipient, actor, type, post } : { recipient, actor, type };
+    await notificationModel.deleteMany(dedupeQuery);
+    await notificationModel.create({ recipient, actor, type, post, isRead: false });
   } catch (error) {
     console.error("Create Notification Error:", error);
   }
@@ -81,7 +84,7 @@ async function getNotifications(req, res) {
         .find({ recipient: recipientId })
         .sort({ createdAt: -1 })
         .limit(50)
-        .select("actor type isRead createdAt")
+        .select("actor type post isRead createdAt")
         .lean(),
       notificationModel.countDocuments({ recipient: recipientId, isRead: false }),
     ]);
@@ -90,7 +93,17 @@ async function getNotifications(req, res) {
       ...pendingDocs.map((doc) => doc.follower),
       ...activityDocs.map((doc) => doc.actor),
     ];
-    const { userMap, profileMap } = await buildUserSummaryMaps(allUserIds);
+    const postIds = [...new Set(activityDocs.map((doc) => doc.post?.toString()).filter(Boolean))];
+    const [{ userMap, profileMap }, postDocs] = await Promise.all([
+      buildUserSummaryMaps(allUserIds),
+      postIds.length > 0
+        ? postModel
+            .find({ _id: { $in: postIds } })
+            .select("_id image")
+            .lean()
+        : Promise.resolve([]),
+    ]);
+    const postMap = new Map(postDocs.map((post) => [post._id.toString(), post]));
 
     const requests = pendingDocs
       .map((doc) => {
@@ -115,12 +128,14 @@ async function getNotifications(req, res) {
         const user = userMap.get(id);
         if (!user) return null;
         const profile = profileMap.get(id);
+        const postSummary = doc.post ? postMap.get(doc.post.toString()) || null : null;
 
         return {
           _id: doc._id,
           type: doc.type,
           isRead: doc.isRead,
           createdAt: doc.createdAt,
+          post: postSummary ? { _id: postSummary._id, image: postSummary.image } : null,
           actor: {
             username: user.username,
             nickname: profile?.nickname || "",
@@ -246,6 +261,7 @@ async function updateNotificationPrefs(req, res) {
       preferences: {
         newFollowers: profile.notificationPrefs.newFollowers ?? true,
         followAccepted: profile.notificationPrefs.followAccepted ?? true,
+        likes: profile.notificationPrefs.likes ?? true,
         showBadge: profile.notificationPrefs.showBadge ?? true,
       },
     });
