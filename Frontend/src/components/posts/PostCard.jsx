@@ -23,6 +23,7 @@ const PostCard = ({
   onUpdate,
   onDelete,
   onEngagementChange,
+  onOpenPreview,
   getAuthorName,
   getAuthorInitial,
 }) => {
@@ -30,6 +31,13 @@ const PostCard = ({
   const [aspectRatio, setAspectRatio] = useState(1);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const engagement = usePostEngagement(post, { onChange: onEngagementChange });
+  const handleCardClick = () => {
+    if (onOpenPreview) {
+      onOpenPreview(post._id);
+    } else {
+      setIsPreviewOpen(true);
+    }
+  };
   const isFeatured = index % 7 === 0 && aspectRatio > 0.9 && aspectRatio < 1.1;
   const spanClassName =
     aspectRatio >= 1.55
@@ -54,7 +62,7 @@ const PostCard = ({
 
     return (
       <div
-        onClick={() => setIsPreviewOpen(true)}
+        onClick={handleCardClick}
         className="group relative mb-2 break-inside-avoid cursor-pointer sm:mb-3"
       >
         <div className="relative overflow-hidden rounded-xl bg-surface ring-1 ring-line sm:rounded-2xl">
@@ -109,20 +117,22 @@ const PostCard = ({
           onDelete={onDelete}
         />
 
-        <PostLightbox
-          post={post}
-          isOpen={isPreviewOpen}
-          onClose={() => setIsPreviewOpen(false)}
-          authorName={resolvedAuthorName}
-          engagement={engagement}
-        />
+        {!onOpenPreview && (
+          <PostLightbox
+            post={post}
+            isOpen={isPreviewOpen}
+            onClose={() => setIsPreviewOpen(false)}
+            authorName={resolvedAuthorName}
+            engagement={engagement}
+          />
+        )}
       </div>
     );
   }
 
   return (
     <div
-      onClick={() => setIsPreviewOpen(true)}
+      onClick={handleCardClick}
       className={`group relative mb-2 break-inside-avoid cursor-pointer overflow-hidden border border-line bg-bg sm:mb-3 md:mb-0 md:h-full md:w-full ${spanClassName}`}
     >
       <img
@@ -230,13 +240,15 @@ const PostCard = ({
         onDelete={onDelete}
       />
 
-      <PostLightbox
-        post={post}
-        isOpen={isPreviewOpen}
-        onClose={() => setIsPreviewOpen(false)}
-        authorName={getAuthorName?.(post.author)}
-        engagement={engagement}
-      />
+      {!onOpenPreview && (
+        <PostLightbox
+          post={post}
+          isOpen={isPreviewOpen}
+          onClose={() => setIsPreviewOpen(false)}
+          authorName={getAuthorName?.(post.author)}
+          engagement={engagement}
+        />
+      )}
     </div>
   );
 };

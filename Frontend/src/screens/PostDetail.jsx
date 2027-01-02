@@ -1,9 +1,20 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
-import { Bookmark, Check, ChevronLeft, Download, Heart, Lock, Share2 } from "lucide-react";
+import {
+  Bookmark,
+  Check,
+  ChevronLeft,
+  Clock,
+  Download,
+  Heart,
+  Lock,
+  Plus,
+  Share2,
+} from "lucide-react";
 import { getApiUrl, getShareUrl } from "../config/api";
+import { getOptimizedImageUrl } from "../utils/image";
 import Loading from "../components/ui/Loading";
 import AuthorAvatar from "../components/ui/AuthorAvatar";
 import EmptyStateCanvas from "../components/illustrations/EmptyStateCanvas";
@@ -14,13 +25,29 @@ import {
 import usePostEngagement from "../hooks/usePostEngagement";
 import useToast from "../hooks/useToast";
 
+const formatPublishDate = (dateString) => {
+  if (!dateString) return "";
+  try {
+    return new Intl.DateTimeFormat("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    }).format(new Date(dateString));
+  } catch {
+    return "";
+  }
+};
+
 const PostDetail = () => {
   const { postId } = useParams();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { toast } = useToast();
 
   const [downloading, setDownloading] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [followBusy, setFollowBusy] = useState(false);
+  const isLoggedIn = localStorage.getItem("isLoggedIn") === "true";
 
   const {
     data: post = null,
@@ -35,6 +62,132 @@ const PostDetail = () => {
     },
     enabled: Boolean(postId),
   });
+
+  const authorUsername =
+    typeof post?.author === "string"
+      ? post.author
+      : post?.author?.username || post?.author?.name || "";
+  const normalizedAuthor = authorUsername.toLowerCase();
+
+  const { data: meData } = useQuery({
+    queryKey: ["me"],
+    queryFn: async () => {
+      const res = await axios.get(getApiUrl("/api/profiles/me"), { withCredentials: true });
+      return res.data || null;
+    },
+    enabled: isLoggedIn,
+  });
+
+  const isOwnPost = Boolean(
+    isLoggedIn &&
+    meData?.user?.username &&
+    normalizedAuthor &&
+    meData.user.username.toLowerCase() === normalizedAuthor
+  );
+
+  const { data: creatorProfileData } = useQuery({
+    queryKey: ["profile", normalizedAuthor],
+    queryFn: async () => {
+      const res = await axios.get(getApiUrl(`/api/profiles/${encodeURIComponent(authorUsername)}`));
+      return res.data;
+    },
+    enabled: Boolean(authorUsername) && !isOwnPost,
+  });
+
+  const { data: creatorPosts = [] } = useQuery({
+    queryKey: ["posts", "user", normalizedAuthor],
+    queryFn: async () => {
+      const res = await axios.get(
+        getApiUrl(`/api/profiles/${encodeURIComponent(authorUsername)}/posts?limit=12`)
+      );
+      return Array.isArray(res.data?.posts) ? res.data.posts : [];
+    },
+    enabled: Boolean(authorUsername),
+  });
+
+  const morePosts = creatorPosts.filter((item) => item._id !== (post?._id || postId)).slice(0, 8);
+  const creatorProfile = creatorProfileData?.profile || null;
+  const followStatus =
+    creatorProfile?.followStatus || (creatorProfile?.isFollowing ? "accepted" : "none");
+
+  const handleToggleFollow = async () => {
+    if (!isLoggedIn) {
+      navigate("/auth?tab=login");
+      return;
+    }
+    if (followBusy || !authorUsername || !creatorProfile) return;
+
+    const prevStatus = followStatus;
+    const prevFollowers = creatorProfile.followers || 0;
+    const nextStatus =
+      prevStatus === "none" ? (creatorProfile.isPrivate ? "pending" : "accepted") : "none";
+    const nextFollowers =
+      prevStatus === "accepted"
+        ? Math.max(0, prevFollowers - 1)
+        : nextStatus === "accepted"
+          ? prevFollowers + 1
+          : prevFollowers;
+
+    setFollowBusy(true);
+    queryClient.setQueryData(["profile", normalizedAuthor], (old) =>
+      old?.profile
+        ? {
+            ...old,
+            profile: {
+              ...old.profile,
+              followStatus: nextStatus,
+              isFollowing: nextStatus === "accepted",
+              followers: nextFollowers,
+            },
+          }
+        : old
+    );
+
+    try {
+      const { data } = await axios.post(
+        getApiUrl(`/api/profiles/${encodeURIComponent(authorUsername)}/follow`)
+      );
+      const serverStatus = data.followStatus || (data.isFollowing ? "accepted" : "none");
+      queryClient.setQueryData(["profile", normalizedAuthor], (old) =>
+        old?.profile
+          ? {
+              ...old,
+              profile: {
+                ...old.profile,
+                followStatus: serverStatus,
+                isFollowing: Boolean(data.isFollowing),
+                followers: data.followers,
+              },
+            }
+          : old
+      );
+      queryClient.invalidateQueries({ queryKey: ["me"] });
+      toast.success(
+        serverStatus === "accepted"
+          ? `Following ${authorUsername}`
+          : serverStatus === "pending"
+            ? "Follow request sent."
+            : `Unfollowed ${authorUsername}`
+      );
+    } catch {
+      queryClient.setQueryData(["profile", normalizedAuthor], (old) =>
+        old?.profile
+          ? {
+              ...old,
+              profile: {
+                ...old.profile,
+                followStatus: prevStatus,
+                isFollowing: prevStatus === "accepted",
+                followers: prevFollowers,
+              },
+            }
+          : old
+      );
+      toast.error("Couldn't update follow status.");
+    } finally {
+      setFollowBusy(false);
+    }
+  };
 
   const engagement = usePostEngagement(post);
   const status = queryError?.response?.status;
@@ -167,20 +320,50 @@ const PostDetail = () => {
           </button>
 
           {authorName && (
-            <Link
-              to={`/${encodeURIComponent(authorName)}`}
-              className="flex min-w-0 items-center gap-2.5 rounded-xl px-2 py-1 no-underline transition-colors hover:bg-surface-2"
-            >
-              <AuthorAvatar
-                author={post.author}
-                name={authorName}
-                initial={authorInitial}
-                className="h-7 w-7 text-[11px]"
-              />
-              <span className="truncate font-mono text-xs font-normal tracking-[0.02em] text-ink/90">
-                {authorName}
-              </span>
-            </Link>
+            <div className="flex min-w-0 items-center gap-2">
+              <Link
+                to={`/${encodeURIComponent(authorName)}`}
+                className="flex min-w-0 items-center gap-2.5 rounded-xl px-2 py-1 no-underline transition-colors hover:bg-surface-2"
+              >
+                <AuthorAvatar
+                  author={post.author}
+                  name={authorName}
+                  initial={authorInitial}
+                  className="h-7 w-7 text-[11px]"
+                />
+                <span className="truncate font-mono text-xs font-normal tracking-[0.02em] text-ink/90">
+                  {authorName}
+                </span>
+              </Link>
+
+              {!isOwnPost && creatorProfile && (
+                <button
+                  type="button"
+                  disabled={followBusy}
+                  onClick={handleToggleFollow}
+                  className={`hidden h-7 shrink-0 items-center gap-1 rounded-full px-3 text-[11px] font-semibold transition-all duration-150 active:scale-95 disabled:opacity-60 sm:inline-flex lg:hidden ${
+                    followStatus === "accepted" || followStatus === "pending"
+                      ? "border border-line-2 bg-surface text-ink hover:border-line-strong hover:bg-surface-2"
+                      : "bg-ink text-bg hover:bg-ink/85"
+                  }`}
+                >
+                  {followStatus === "accepted" ? (
+                    <Check size={12} aria-hidden="true" />
+                  ) : followStatus === "pending" ? (
+                    <Clock size={12} aria-hidden="true" />
+                  ) : (
+                    <Plus size={12} aria-hidden="true" />
+                  )}
+                  <span>
+                    {followStatus === "accepted"
+                      ? "Following"
+                      : followStatus === "pending"
+                        ? "Requested"
+                        : "Follow"}
+                  </span>
+                </button>
+              )}
+            </div>
           )}
         </div>
 
@@ -253,18 +436,121 @@ const PostDetail = () => {
         </div>
       </header>
 
-      {/* Content */}
-      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center gap-4 px-4 py-6 sm:px-8 sm:py-10">
-        <img
-          src={post.image}
-          alt={post.caption || "Post"}
-          className="max-h-[75dvh] w-auto max-w-full rounded-2xl bg-surface object-contain ring-1 ring-line"
-        />
+      {/* Content: full-stage photo on left, creator & More from creator rail on desktop */}
+      <div className="mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 gap-6 px-4 py-6 sm:px-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-8 lg:px-14 lg:py-8">
+        <div className="flex min-w-0 flex-col items-center justify-center gap-4">
+          <img
+            src={post.image}
+            alt={post.caption || "Post"}
+            className="max-h-[75dvh] w-auto max-w-full rounded-2xl bg-surface object-contain ring-1 ring-line lg:max-h-[80dvh]"
+          />
 
-        {post.caption && (
-          <p className="max-w-2xl whitespace-pre-line text-center text-sm leading-relaxed text-muted sm:text-base">
-            {post.caption}
-          </p>
+          {(post.caption || post.createdAt) && (
+            <div className="flex max-w-2xl flex-col items-center gap-1.5 text-center">
+              {post.caption && (
+                <p className="whitespace-pre-line text-sm leading-relaxed text-ink/90 sm:text-base">
+                  {post.caption}
+                </p>
+              )}
+              {post.createdAt && (
+                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-subtle">
+                  Published {formatPublishDate(post.createdAt)}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Desktop creator rail / Mobile stacked "More from creator" */}
+        {authorName && (
+          <aside
+            aria-label={`More from ${authorName}`}
+            className="flex flex-col gap-5 border-t border-line pt-6 lg:sticky lg:top-20 lg:self-start lg:border-t-0 lg:border-l lg:pt-0 lg:pl-7"
+          >
+            {/* Creator card (desktop emphasis; mobile already has top bar) */}
+            <div className="hidden items-center justify-between gap-3 lg:flex">
+              <Link
+                to={`/${encodeURIComponent(authorName)}`}
+                className="flex min-w-0 items-center gap-2.5 no-underline"
+              >
+                <AuthorAvatar
+                  author={post.author}
+                  name={authorName}
+                  initial={authorInitial}
+                  className="h-9 w-9 text-xs"
+                />
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold leading-tight text-ink">
+                    {post.author?.nickname || authorName}
+                  </p>
+                  <p className="truncate font-mono text-[11px] leading-tight text-muted">
+                    @{authorName}
+                  </p>
+                </div>
+              </Link>
+
+              {!isOwnPost && creatorProfile && (
+                <button
+                  type="button"
+                  disabled={followBusy}
+                  onClick={handleToggleFollow}
+                  className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-3 text-[11px] font-semibold transition-all duration-150 active:scale-95 disabled:opacity-60 ${
+                    followStatus === "accepted" || followStatus === "pending"
+                      ? "border border-line-2 bg-surface text-ink hover:border-line-strong hover:bg-surface-2"
+                      : "bg-ink text-bg hover:bg-ink/85"
+                  }`}
+                >
+                  {followStatus === "accepted" ? (
+                    <Check size={12} aria-hidden="true" />
+                  ) : followStatus === "pending" ? (
+                    <Clock size={12} aria-hidden="true" />
+                  ) : (
+                    <Plus size={12} aria-hidden="true" />
+                  )}
+                  <span>
+                    {followStatus === "accepted"
+                      ? "Following"
+                      : followStatus === "pending"
+                        ? "Requested"
+                        : "Follow"}
+                  </span>
+                </button>
+              )}
+            </div>
+
+            {morePosts.length > 0 && (
+              <div className="flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+                    More from @{authorName}
+                  </h2>
+                  <Link
+                    to={`/${encodeURIComponent(authorName)}`}
+                    className="font-mono text-[10px] uppercase tracking-[0.14em] text-subtle no-underline transition-colors hover:text-ink"
+                  >
+                    View all →
+                  </Link>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2 lg:gap-2.5">
+                  {morePosts.map((item) => (
+                    <Link
+                      key={item._id}
+                      to={`/post/${encodeURIComponent(item._id)}`}
+                      className="group relative aspect-square overflow-hidden rounded-xl bg-surface ring-1 ring-line"
+                    >
+                      <img
+                        src={getOptimizedImageUrl(item.image, { width: 480, quality: 75 })}
+                        alt={item.caption || `Shot by ${authorName}`}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
+          </aside>
         )}
       </div>
     </main>
