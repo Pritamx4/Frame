@@ -65,20 +65,25 @@ async function createPost(req, res) {
       });
     }
 
-    let normalizedCategory = null;
-    if (category !== undefined && category !== null && String(category).trim() !== "") {
-      if (typeof category !== "string") {
-        return res.status(400).json({
-          message: "Category must be a string",
-        });
-      }
-      const candidate = category.trim().toLowerCase();
-      if (!POST_CATEGORIES.includes(candidate)) {
-        return res.status(400).json({
-          message: "Invalid category selected.",
-        });
-      }
-      normalizedCategory = candidate;
+    // Require a valid category so every new shot stays discoverable under Explore filters.
+    // TODO: fallback to AI auto-tagging when vision API is added.
+    if (category === undefined || category === null || String(category).trim() === "") {
+      return res.status(400).json({
+        message: "Please select a category for your shot.",
+      });
+    }
+
+    if (typeof category !== "string") {
+      return res.status(400).json({
+        message: "Category must be a string",
+      });
+    }
+
+    const normalizedCategory = category.trim().toLowerCase();
+    if (!POST_CATEGORIES.includes(normalizedCategory)) {
+      return res.status(400).json({
+        message: "Invalid category selected.",
+      });
     }
 
     const result = await uploadFile(req.file.buffer);
