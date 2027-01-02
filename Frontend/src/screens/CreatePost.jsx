@@ -106,14 +106,12 @@ const CreatePost = () => {
       setError("Please select an image.");
       return;
     }
-    if (!category) {
-      setError("Please select a category so creators can discover your shot.");
-      return;
-    }
     setLoading(true);
     setError("");
     const formData = new FormData(form);
-    formData.set("category", category);
+    if (category) {
+      formData.set("category", category);
+    }
 
     try {
       await axios.post(getApiUrl("/api/posts"), formData);
@@ -180,14 +178,12 @@ const CreatePost = () => {
             />
           </div>
 
-          {/* Category (required) */}
+          {/* Category (auto-detected by AI if skipped when GEMINI_API_KEY is configured) */}
           <div>
             <p className="mb-2 flex items-center gap-1.5 text-[11px] font-medium text-subtle">
               <Tag size={12} strokeWidth={2} aria-hidden="true" />
               Category
-              <span className="text-danger" aria-hidden="true">
-                *
-              </span>
+              <span className="font-normal text-faint">— auto-detected if skipped</span>
             </p>
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="Post category">
               {POST_CATEGORIES.map((item) => {
@@ -198,7 +194,7 @@ const CreatePost = () => {
                     type="button"
                     aria-pressed={active}
                     onClick={() => {
-                      setCategory(item.value);
+                      setCategory((prev) => (prev === item.value ? "" : item.value));
                       if (error) setError("");
                     }}
                     className={`rounded-full border px-3 py-1 font-mono text-[10px] uppercase tracking-[0.1em] transition-colors ${

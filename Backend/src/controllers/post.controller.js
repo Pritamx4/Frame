@@ -1,6 +1,8 @@
 import postModel from "../models/post.model.js";
 import profileModel from "../models/profile.model.js";
+import userModel from "../models/user.model.js";
 import { uploadFile, deleteFile } from "../services/storage.service.js";
+import { generateImageMetadata } from "../services/aiTagging.service.js";
 import mongoose from "mongoose";
 import { canViewUserContent, getPrivateUserIds } from "./privacy.controller.js";
 import { isUserFollowing } from "./follow.controller.js";
@@ -65,28 +67,47 @@ async function createPost(req, res) {
       });
     }
 
-    // Require a valid category so every new shot stays discoverable under Explore filters.
-    // TODO: fallback to AI auto-tagging when vision API is added.
-    if (category === undefined || category === null || String(category).trim() === "") {
+    // Validate user-selected category if provided; otherwise fall back to AI auto-tagging.
+    let normalizedCategory = null;
+    if (category !== undefined && category !== null && String(category).trim() !== "") {
+      if (typeof category !== "string") {
+        return res.status(400).json({
+          message: "Category must be a string",
+        });
+      }
+      const candidate = category.trim().toLowerCase();
+      if (!POST_CATEGORIES.includes(candidate)) {
+        return res.status(400).json({
+          message: "Invalid category selected.",
+        });
+      }
+      normalizedCategory = candidate;
+    }
+
+    // Fast-fail before uploading if neither user nor AI tagging can supply a category.
+    if (!normalizedCategory && !process.env.GEMINI_API_KEY?.trim()) {
       return res.status(400).json({
         message: "Please select a category for your shot.",
       });
     }
 
-    if (typeof category !== "string") {
+    // Upload image and run AI auto-tagging in parallel to avoid extra latency.
+    const [result, aiMeta] = await Promise.all([
+      uploadFile(req.file.buffer),
+      generateImageMetadata(req.file.buffer, req.file.mimetype),
+    ]);
+
+    const finalCategory = normalizedCategory || aiMeta.category || null;
+    if (!finalCategory) {
+      try {
+        await deleteFile(result.fileId);
+      } catch (cleanupError) {
+        console.error("Failed to cleanup uploaded image:", cleanupError.message);
+      }
       return res.status(400).json({
-        message: "Category must be a string",
+        message: "Please select a category for your shot.",
       });
     }
-
-    const normalizedCategory = category.trim().toLowerCase();
-    if (!POST_CATEGORIES.includes(normalizedCategory)) {
-      return res.status(400).json({
-        message: "Invalid category selected.",
-      });
-    }
-
-    const result = await uploadFile(req.file.buffer);
 
     let post;
 
@@ -94,7 +115,8 @@ async function createPost(req, res) {
       post = await postModel.create({
         image: result.url,
         caption: trimmedCaption,
-        category: normalizedCategory,
+        category: finalCategory,
+        tags: aiMeta.tags,
         imageFileId: result.fileId,
         author: req.userId,
       });
@@ -145,6 +167,21 @@ async function getAllPosts(req, res) {
         }
         filter.category = normalized;
       }
+    }
+
+    const rawSearch = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 60) : "";
+    if (rawSearch) {
+      const escaped = rawSearch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const regex = new RegExp(escaped, "i");
+      const matchingUsers = await userModel.find({ username: regex }).select("_id").lean();
+      const matchingAuthorIds = matchingUsers.map((user) => user._id);
+
+      filter.$or = [
+        { caption: regex },
+        { category: regex },
+        { tags: regex },
+        ...(matchingAuthorIds.length > 0 ? [{ author: { $in: matchingAuthorIds } }] : []),
+      ];
     }
 
     const [posts, totalPosts] = await Promise.all([
