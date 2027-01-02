@@ -1,11 +1,12 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import { ChevronLeft } from "lucide-react";
 import { getApiUrl } from "../config/api";
-import Loading from "../components/ui/Loading";
+import MasonrySkeleton from "../components/ui/MasonrySkeleton";
 import PostCard from "../components/posts/PostCard";
+import PostLightbox from "../components/posts/PostLightbox";
 import EmptyStateCanvas from "../components/illustrations/EmptyStateCanvas";
 import SavedEmptyState from "../components/illustrations/SavedEmptyState";
 import { SignalLostLensIcon } from "../components/illustrations/EmptyStateIcons";
@@ -24,6 +25,7 @@ const getAuthorInitial = (author) => {
 const Saved = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const [activePostId, setActivePostId] = useState(null);
 
   const {
     data: posts = [],
@@ -54,6 +56,11 @@ const Saved = () => {
 
   const handleEngagementChange = (postId, patch) => {
     if ("isSaved" in patch && !patch.isSaved) {
+      if (activePostId === postId) {
+        const idx = posts.findIndex((item) => item._id === postId);
+        const fallback = posts[idx + 1] || posts[idx - 1] || null;
+        setActivePostId(fallback?._id || null);
+      }
       queryClient.setQueryData(["posts", "saved"], (old = []) =>
         old.filter((item) => item._id !== postId)
       );
@@ -73,9 +80,12 @@ const Saved = () => {
     }
   };
 
-  if (isLoading) return <Loading />;
-
-  const isEmpty = !error && posts.length === 0;
+  const isEmpty = !isLoading && !error && posts.length === 0;
+  const activeIndex = activePostId ? posts.findIndex((item) => item._id === activePostId) : -1;
+  const activePost = activeIndex >= 0 ? posts[activeIndex] : null;
+  const prevPost = activeIndex > 0 ? posts[activeIndex - 1] : null;
+  const nextPost =
+    activeIndex >= 0 && activeIndex < posts.length - 1 ? posts[activeIndex + 1] : null;
 
   return (
     <main
@@ -108,7 +118,7 @@ const Saved = () => {
 
             <div className="flex items-baseline gap-3">
               <h1 className="text-xl font-semibold md:text-2xl">Saved</h1>
-              {!error && (
+              {!isLoading && !error && (
                 <span className="font-mono text-[10px] uppercase tracking-[0.14em] tabular-nums text-subtle">
                   {posts.length} {posts.length === 1 ? "shot" : "shots"}
                 </span>
@@ -117,7 +127,9 @@ const Saved = () => {
           </div>
         </header>
 
-        {!error && posts.length > 0 && (
+        {isLoading && <MasonrySkeleton variant="profile" />}
+
+        {!isLoading && !error && posts.length > 0 && (
           <div className="columns-2 gap-2 sm:columns-3 sm:gap-3 md:columns-[200px] lg:columns-[220px]">
             {posts.map((post) => (
               <PostCard
@@ -127,6 +139,7 @@ const Saved = () => {
                 isOwnPost={false}
                 showAuthorBadge
                 onEngagementChange={handleEngagementChange}
+                onOpenPreview={setActivePostId}
                 getAuthorName={getAuthorName}
                 getAuthorInitial={getAuthorInitial}
               />
@@ -135,7 +148,7 @@ const Saved = () => {
         )}
       </div>
 
-      {error && (
+      {!isLoading && error && (
         <EmptyStateCanvas
           fullBleed
           className="min-h-0 flex-1"
@@ -148,6 +161,21 @@ const Saved = () => {
       )}
 
       {isEmpty && <SavedEmptyState className="min-h-0 flex-1" />}
+
+      <PostLightbox
+        post={activePost}
+        isOpen={Boolean(activePost)}
+        onClose={() => setActivePostId(null)}
+        authorName={activePost ? getAuthorName(activePost.author) : undefined}
+        onEngagementChange={handleEngagementChange}
+        hasPrev={Boolean(prevPost)}
+        hasNext={Boolean(nextPost)}
+        onPrev={() => prevPost && setActivePostId(prevPost._id)}
+        onNext={() => nextPost && setActivePostId(nextPost._id)}
+        prevImage={prevPost?.image}
+        nextImage={nextPost?.image}
+        positionLabel={activeIndex >= 0 ? `${activeIndex + 1} / ${posts.length}` : undefined}
+      />
     </main>
   );
 };

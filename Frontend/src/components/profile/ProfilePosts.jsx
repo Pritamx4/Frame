@@ -1,10 +1,12 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Bookmark, Lock } from "lucide-react";
 import EmptyStateCanvas from "../illustrations/EmptyStateCanvas";
 import SavedEmptyState from "../illustrations/SavedEmptyState";
 import { EmptyContactSheetIcon } from "../illustrations/EmptyStateIcons";
-import Loading from "../ui/Loading";
+import MasonrySkeleton from "../ui/MasonrySkeleton";
 import PostCard from "../posts/PostCard";
+import PostLightbox from "../posts/PostLightbox";
 
 const getAuthorName = (author) => {
   if (!author) return "curator";
@@ -40,11 +42,21 @@ const ProfilePosts = ({
   onDelete,
   onEngagementChange,
 }) => {
+  const [activePostId, setActivePostId] = useState(null);
   const isSavedTab = isOwnProfile && activeTab === "saved";
   const showLockedState = !isOwnProfile && isPrivateProfile && !isFollowing;
   const headerCount = showLockedState ? postsCount : posts.length;
   const visiblePosts = isSavedTab ? savedPosts : posts;
   const isLoading = isSavedTab ? savedLoading : postsLoading;
+  const activeIndex = activePostId
+    ? visiblePosts.findIndex((item) => item._id === activePostId)
+    : -1;
+  const activePost = activeIndex >= 0 ? visiblePosts[activeIndex] : null;
+  const prevPost = activeIndex > 0 ? visiblePosts[activeIndex - 1] : null;
+  const nextPost =
+    activeIndex >= 0 && activeIndex < visiblePosts.length - 1
+      ? visiblePosts[activeIndex + 1]
+      : null;
 
   return (
     <div
@@ -105,7 +117,7 @@ const ProfilePosts = ({
       </div>
 
       {isLoading ? (
-        <Loading />
+        <MasonrySkeleton variant="profile" />
       ) : !isSavedTab && showLockedState ? (
         <div
           className={`w-full ${
@@ -166,12 +178,28 @@ const ProfilePosts = ({
               onUpdate={onUpdate}
               onDelete={onDelete}
               onEngagementChange={onEngagementChange}
+              onOpenPreview={setActivePostId}
               getAuthorName={getAuthorName}
               getAuthorInitial={getAuthorInitial}
             />
           ))}
         </div>
       )}
+
+      <PostLightbox
+        post={activePost}
+        isOpen={Boolean(activePost)}
+        onClose={() => setActivePostId(null)}
+        authorName={isSavedTab && activePost ? getAuthorName(activePost.author) : undefined}
+        onEngagementChange={onEngagementChange}
+        hasPrev={Boolean(prevPost)}
+        hasNext={Boolean(nextPost)}
+        onPrev={() => prevPost && setActivePostId(prevPost._id)}
+        onNext={() => nextPost && setActivePostId(nextPost._id)}
+        prevImage={prevPost?.image}
+        nextImage={nextPost?.image}
+        positionLabel={activeIndex >= 0 ? `${activeIndex + 1} / ${visiblePosts.length}` : undefined}
+      />
     </div>
   );
 };

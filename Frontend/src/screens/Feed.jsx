@@ -5,8 +5,9 @@ import axios from "axios";
 import { Loader2, Plus } from "lucide-react";
 import { getApiUrl } from "../config/api";
 import BrandIcon from "../components/ui/BrandIcon";
-import Loading from "../components/ui/Loading";
+import MasonrySkeleton from "../components/ui/MasonrySkeleton";
 import PostCard from "../components/posts/PostCard";
+import PostLightbox from "../components/posts/PostLightbox";
 import EmptyStateCanvas from "../components/illustrations/EmptyStateCanvas";
 import {
   SignalLostLensIcon,
@@ -45,6 +46,7 @@ const Feed = () => {
   const [updatePostId, setUpdatePostId] = useState(null);
   const [updatedCaptions, setUpdatedCaptions] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
+  const [activePostId, setActivePostId] = useState(null);
 
   const isLoggedIn = localStorage.getItem("isLoggedIn") === "true";
 
@@ -152,6 +154,15 @@ const Feed = () => {
       })
     : posts;
   const hasSearchQuery = normalizedSearchTerm.length > 0;
+  const activeIndex = activePostId
+    ? filteredPosts.findIndex((item) => item._id === activePostId)
+    : -1;
+  const activePost = activeIndex >= 0 ? filteredPosts[activeIndex] : null;
+  const prevPost = activeIndex > 0 ? filteredPosts[activeIndex - 1] : null;
+  const nextPost =
+    activeIndex >= 0 && activeIndex < filteredPosts.length - 1
+      ? filteredPosts[activeIndex + 1]
+      : null;
 
   return (
     <main className="flex h-[calc(100dvh-4rem)] flex-col overflow-hidden bg-bg p-4 md:h-dvh md:px-8 md:pt-7 md:pb-14">
@@ -200,7 +211,7 @@ const Feed = () => {
           className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto"
         >
           {/* Loading State */}
-          {isLoading && <Loading />}
+          {isLoading && <MasonrySkeleton variant="feed" />}
 
           {/* Error State */}
           {!isLoading && isError && (
@@ -244,6 +255,7 @@ const Feed = () => {
                       onUpdate={handleUpdate}
                       onDelete={handleDelete}
                       onEngagementChange={handleEngagementChange}
+                      onOpenPreview={setActivePostId}
                       getAuthorName={getAuthorName}
                       getAuthorInitial={getAuthorInitial}
                     />
@@ -313,6 +325,23 @@ const Feed = () => {
           )}
         </div>
       </div>
+
+      <PostLightbox
+        post={activePost}
+        isOpen={Boolean(activePost)}
+        onClose={() => setActivePostId(null)}
+        authorName={activePost ? getAuthorName(activePost.author) : undefined}
+        onEngagementChange={handleEngagementChange}
+        hasPrev={Boolean(prevPost)}
+        hasNext={Boolean(nextPost)}
+        onPrev={() => prevPost && setActivePostId(prevPost._id)}
+        onNext={() => nextPost && setActivePostId(nextPost._id)}
+        prevImage={prevPost?.image}
+        nextImage={nextPost?.image}
+        positionLabel={
+          activeIndex >= 0 ? `${activeIndex + 1} / ${filteredPosts.length}` : undefined
+        }
+      />
     </main>
   );
 };
