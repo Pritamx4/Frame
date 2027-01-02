@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import { AlertCircle, CheckCircle2, Trash2 } from "lucide-react";
 import { getApiUrl } from "../../config/api";
@@ -8,6 +9,7 @@ import Loading from "../ui/Loading";
 
 const AccountSettings = () => {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   // Current input values & original saved values (so we only send changed fields)
   const [form, setForm] = useState({ username: "", email: "" });
@@ -61,6 +63,7 @@ const AccountSettings = () => {
         if (err.response?.status === 401) {
           localStorage.removeItem("token");
           localStorage.removeItem("isLoggedIn");
+          queryClient.clear();
           navigate("/auth?tab=login", { replace: true });
           return;
         }
@@ -79,7 +82,7 @@ const AccountSettings = () => {
     return () => {
       isMounted = false;
     };
-  }, [navigate]);
+  }, [navigate, queryClient]);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -121,6 +124,7 @@ const AccountSettings = () => {
       };
       setForm(updated);
       setInitialUser(updated);
+      queryClient.invalidateQueries({ queryKey: ["me"] });
       setStatus({ type: "success", message: data?.message || "Account updated successfully." });
     } catch (err) {
       setStatus({
@@ -150,6 +154,7 @@ const AccountSettings = () => {
       });
       localStorage.removeItem("token");
       localStorage.removeItem("isLoggedIn");
+      queryClient.clear();
       navigate("/auth?tab=login", { replace: true });
     } catch (err) {
       setDeleteError(err.response?.data?.message || "Failed to delete account.");

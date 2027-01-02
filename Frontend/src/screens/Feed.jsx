@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
 import { Plus } from "lucide-react";
@@ -37,55 +38,45 @@ const getAuthorId = (author) => {
 };
 
 const Feed = () => {
-  const [posts, setPosts] = useState([]);
-  const [currentUser, setCurrentUser] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const queryClient = useQueryClient();
   const [menuOpenId, setMenuOpenId] = useState(null);
   const [updatePostId, setUpdatePostId] = useState(null);
   const [updatedCaptions, setUpdatedCaptions] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
-  const [postsRequestId, setPostsRequestId] = useState(0);
 
-  // Get the currently logged-in user so action buttons appear only on their posts.
-  useEffect(() => {
-    axios
-      .get(getApiUrl("/api/profiles/me"))
-      .then((res) => {
-        setCurrentUser(res.data?.user || null);
-      })
-      .catch(() => {
-        setCurrentUser(null);
-      });
-  }, []);
+  const isLoggedIn = localStorage.getItem("isLoggedIn") === "true";
 
-  useEffect(() => {
-    let isMounted = true;
+  // Reuse cached ["me"] data so action buttons appear only on own posts without extra requests.
+  const { data: meData } = useQuery({
+    queryKey: ["me"],
+    queryFn: async () => {
+      const res = await axios.get(getApiUrl("/api/profiles/me"), { withCredentials: true });
+      return res.data || null;
+    },
+    enabled: isLoggedIn,
+  });
+  const currentUser = isLoggedIn ? meData?.user || null : null;
 
-    const fetchPosts = async () => {
-      setIsLoading(true);
-      setError(null);
+  const {
+    data: posts = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
+    queryKey: ["posts", "feed"],
+    queryFn: async () => {
+      const response = await axios.get(getApiUrl("/api/posts"));
+      if (Array.isArray(response.data?.posts)) return response.data.posts;
+      if (Array.isArray(response.data)) return response.data;
+      return [];
+    },
+  });
 
-      try {
-        const response = await axios.get(getApiUrl("/api/posts"));
-        const data = Array.isArray(response.data?.posts)
-          ? response.data.posts
-          : Array.isArray(response.data)
-            ? response.data
-            : [];
-        if (isMounted) setPosts(data);
-      } catch {
-        if (isMounted) setError("Failed to load posts.");
-      } finally {
-        if (isMounted) setIsLoading(false);
-      }
-    };
-
-    fetchPosts();
-    return () => {
-      isMounted = false;
-    };
-  }, [postsRequestId]);
+  const setPosts = (updater) => {
+    queryClient.setQueryData(["posts", "feed"], (old = []) =>
+      typeof updater === "function" ? updater(old) : updater
+    );
+  };
 
   const { handleDelete, handleUpdate } = usePostActions({
     setPosts,
@@ -99,7 +90,6 @@ const Feed = () => {
     setPosts((prev) => prev.map((item) => (item._id === postId ? { ...item, ...patch } : item)));
   };
 
-  const isLoggedIn = localStorage.getItem("isLoggedIn") === "true";
   const normalizedSearchTerm = searchTerm.trim().toLowerCase();
   const filteredPosts = normalizedSearchTerm
     ? posts.filter((post) => {
@@ -157,7 +147,7 @@ const Feed = () => {
           {isLoading && <Loading />}
 
           {/* Error State */}
-          {!isLoading && error && (
+          {!isLoading && isError && (
             <div className="flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden">
               <EmptyStateCanvas
                 eyebrow="NETWORK ERROR"
@@ -165,7 +155,7 @@ const Feed = () => {
                 description="Check your connection and try again."
                 action={{
                   label: "RETRY",
-                  onClick: () => setPostsRequestId((requestId) => requestId + 1),
+                  onClick: () => refetch(),
                 }}
                 icon={<SignalLostLensIcon />}
               />
@@ -173,7 +163,7 @@ const Feed = () => {
           )}
 
           {/* Continuous Bento Feed Section */}
-          {!isLoading && !error && filteredPosts.length > 0 && (
+          {!isLoading && !isError && filteredPosts.length > 0 && (
             <div className="mt-4 md:mt-6">
               <div className="columns-2 gap-2 sm:gap-3 md:grid md:auto-rows-47.5 md:grid-flow-dense md:grid-cols-4 lg:auto-rows-52.5 xl:grid-cols-6">
                 {filteredPosts.map((post, index) => {
@@ -208,7 +198,7 @@ const Feed = () => {
           )}
 
           {/* Search Empty State */}
-          {!isLoading && !error && hasSearchQuery && filteredPosts.length === 0 && (
+          {!isLoading && !isError && hasSearchQuery && filteredPosts.length === 0 && (
             <div className="flex h-full min-h-0 w-full flex-1 items-center justify-center overflow-hidden">
               <EmptyStateCanvas
                 fullBleed
@@ -225,7 +215,7 @@ const Feed = () => {
           )}
 
           {/* Default Empty Archive State */}
-          {!isLoading && !error && !hasSearchQuery && filteredPosts.length === 0 && (
+          {!isLoading && !isError && !hasSearchQuery && filteredPosts.length === 0 && (
             <EmptyStateCanvas fullBleed className="min-h-0 flex-1">
               <Link
                 to={isLoggedIn ? "/create" : "/auth?tab=register"}

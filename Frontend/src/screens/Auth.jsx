@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import { AlertCircle, Eye, EyeOff, Lock, Mail, UserRound } from "lucide-react";
 import { getApiUrl } from "../config/api";
@@ -16,6 +17,7 @@ const TABS = [
 
 const Auth = () => {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const isLogin = searchParams.get("tab") !== "register";
 
@@ -108,6 +110,7 @@ const Auth = () => {
 
       localStorage.setItem("token", data.accessToken);
       localStorage.setItem("isLoggedIn", "true");
+      queryClient.clear();
       navigate("/feed");
     } catch (err) {
       setError(

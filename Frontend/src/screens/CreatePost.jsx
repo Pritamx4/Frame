@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import axios from "axios";
 import { useLocation, useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, ArrowLeft, MessageSquare, Send, Upload } from "lucide-react";
 import { getApiUrl } from "../config/api";
 import Loading from "../components/ui/Loading";
@@ -9,6 +10,7 @@ import EmptyStateCanvas from "../components/illustrations/EmptyStateCanvas";
 
 const CreatePost = () => {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const location = useLocation();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -106,6 +108,8 @@ const CreatePost = () => {
 
     try {
       await axios.post(getApiUrl("/api/posts"), formData);
+      queryClient.invalidateQueries({ queryKey: ["posts"] });
+      queryClient.invalidateQueries({ queryKey: ["me"] });
       goBack();
     } catch (err) {
       setError(err.response?.data?.message || "Failed to create post. Please try again.");

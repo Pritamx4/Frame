@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import { ChevronLeft } from "lucide-react";
 import { getApiUrl } from "../config/api";
@@ -22,51 +23,46 @@ const getAuthorInitial = (author) => {
 
 const Saved = () => {
   const navigate = useNavigate();
-  const [posts, setPosts] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [requestId, setRequestId] = useState(0);
+  const queryClient = useQueryClient();
+
+  const {
+    data: posts = [],
+    isLoading,
+    error: queryError,
+    refetch,
+  } = useQuery({
+    queryKey: ["posts", "saved"],
+    queryFn: async () => {
+      const { data } = await axios.get(getApiUrl("/api/profiles/me/saved?limit=50"));
+      return Array.isArray(data?.posts) ? data.posts : [];
+    },
+  });
 
   useEffect(() => {
-    let isMounted = true;
+    if (queryError?.response?.status === 401) {
+      localStorage.removeItem("token");
+      localStorage.removeItem("isLoggedIn");
+      queryClient.clear();
+      navigate("/auth?tab=login", { replace: true });
+    }
+  }, [queryError, navigate, queryClient]);
 
-    const fetchSavedPosts = async () => {
-      setLoading(true);
-      setError("");
-
-      try {
-        const { data } = await axios.get(getApiUrl("/api/profiles/me/saved?limit=50"));
-        if (isMounted) {
-          setPosts(Array.isArray(data?.posts) ? data.posts : []);
-        }
-      } catch (err) {
-        if (err.response?.status === 401) {
-          localStorage.removeItem("token");
-          localStorage.removeItem("isLoggedIn");
-          if (isMounted) navigate("/auth?tab=login", { replace: true });
-          return;
-        }
-        if (isMounted) {
-          setError(err.response?.data?.message || "Failed to load saved shots.");
-        }
-      } finally {
-        if (isMounted) setLoading(false);
-      }
-    };
-
-    fetchSavedPosts();
-    return () => {
-      isMounted = false;
-    };
-  }, [navigate, requestId]);
+  const error =
+    queryError && queryError.response?.status !== 401
+      ? queryError.response?.data?.message || "Failed to load saved shots."
+      : "";
 
   const handleEngagementChange = (postId, patch) => {
     if ("isSaved" in patch && !patch.isSaved) {
-      setPosts((prev) => prev.filter((item) => item._id !== postId));
+      queryClient.setQueryData(["posts", "saved"], (old = []) =>
+        old.filter((item) => item._id !== postId)
+      );
       return;
     }
 
-    setPosts((prev) => prev.map((item) => (item._id === postId ? { ...item, ...patch } : item)));
+    queryClient.setQueryData(["posts", "saved"], (old = []) =>
+      old.map((item) => (item._id === postId ? { ...item, ...patch } : item))
+    );
   };
 
   const handleBack = () => {
@@ -77,7 +73,7 @@ const Saved = () => {
     }
   };
 
-  if (loading) return <Loading />;
+  if (isLoading) return <Loading />;
 
   const isEmpty = !error && posts.length === 0;
 
@@ -146,7 +142,7 @@ const Saved = () => {
           eyebrow="NETWORK ERROR"
           title="Couldn’t load saved shots"
           description={error}
-          action={{ label: "RETRY", onClick: () => setRequestId((id) => id + 1) }}
+          action={{ label: "RETRY", onClick: () => refetch() }}
           icon={<SignalLostLensIcon />}
         />
       )}

@@ -1,6 +1,7 @@
 import axios from "axios";
 import { useEffect, useState, useRef } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, SettingsIcon } from "lucide-react";
 import { getApiUrl } from "../config/api";
 import Loading from "../components/ui/Loading";
@@ -19,37 +20,122 @@ const UserProfile = () => {
   const { username: profileUsername } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const isOwnRoute = !profileUsername;
-  const [currentUsername, setCurrentUsername] = useState(null);
-  const isOwnProfile =
-    isOwnRoute ||
-    Boolean(
-      currentUsername &&
-      profileUsername &&
-      localStorage.getItem("isLoggedIn") === "true" &&
-      currentUsername.toLowerCase() === profileUsername.toLowerCase()
-    );
-  const [user, setUser] = useState(null);
-  const [profile, setProfile] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [posts, setPosts] = useState([]);
-  const [postsLoading, setPostsLoading] = useState(true);
-  const activeTab = isOwnProfile && searchParams.get("tab") === "saved" ? "saved" : "posts";
-  const [savedPosts, setSavedPosts] = useState([]);
-  const [savedLoading, setSavedLoading] = useState(false);
-  const [savedLoaded, setSavedLoaded] = useState(false);
+  const isLoggedIn = localStorage.getItem("isLoggedIn") === "true";
+  const normalizedUsername = (profileUsername || "").toLowerCase();
+
   const [menuOpenId, setMenuOpenId] = useState(null);
   const [updatePostId, setUpdatePostId] = useState(null);
   const [updatedCaptions, setUpdatedCaptions] = useState("");
-  const [profileRequestId, setProfileRequestId] = useState(0);
-  const [isNotFound, setIsNotFound] = useState(false);
   const [isEditingBanner, setIsEditingBanner] = useState(false);
   const [isSettingsOpen, setSettingsOpen] = useState(false);
   const [followLoading, setFollowLoading] = useState(false);
   const [followListType, setFollowListType] = useState(null);
   const settingsRef = useRef(null);
   const drawerRef = useRef(null);
+
+  const profileQueryKey = isOwnRoute ? ["me"] : ["profile", normalizedUsername];
+  const postsQueryKey = isOwnRoute ? ["posts", "me"] : ["posts", "user", normalizedUsername];
+
+  const { data: meData } = useQuery({
+    queryKey: ["me"],
+    queryFn: async () => {
+      const res = await axios.get(getApiUrl("/api/profiles/me"), { withCredentials: true });
+      return res.data || null;
+    },
+    enabled: isLoggedIn,
+  });
+
+  const {
+    data: profileData,
+    isLoading: loading,
+    error: profileError,
+    refetch: refetchProfile,
+  } = useQuery({
+    queryKey: profileQueryKey,
+    queryFn: async () => {
+      const profilePath = isOwnRoute
+        ? "/api/profiles/me"
+        : `/api/profiles/${encodeURIComponent(profileUsername || "")}`;
+      const res = await axios.get(getApiUrl(profilePath));
+      return res.data;
+    },
+    enabled: !isOwnRoute || true,
+  });
+
+  const {
+    data: posts = [],
+    isLoading: postsLoading,
+    refetch: refetchPosts,
+  } = useQuery({
+    queryKey: postsQueryKey,
+    queryFn: async () => {
+      const postsPath = isOwnRoute
+        ? "/api/profiles/me/posts"
+        : `/api/profiles/${encodeURIComponent(profileUsername || "")}/posts?limit=50`;
+      const res = await axios.get(getApiUrl(postsPath));
+      return Array.isArray(res.data?.posts) ? res.data.posts : [];
+    },
+    enabled: Boolean(profileData?.profile),
+  });
+
+  const currentUsername = isLoggedIn ? meData?.user?.username || null : null;
+  const isOwnProfile =
+    isOwnRoute ||
+    Boolean(
+      currentUsername &&
+      profileUsername &&
+      isLoggedIn &&
+      currentUsername.toLowerCase() === normalizedUsername
+    );
+  const activeTab = isOwnProfile && searchParams.get("tab") === "saved" ? "saved" : "posts";
+
+  const { data: savedPosts = [], isLoading: savedLoading } = useQuery({
+    queryKey: ["posts", "saved"],
+    queryFn: async () => {
+      const { data } = await axios.get(getApiUrl("/api/profiles/me/saved?limit=50"));
+      return Array.isArray(data?.posts) ? data.posts : [];
+    },
+    enabled: isOwnProfile && activeTab === "saved" && Boolean(profileData?.profile),
+  });
+
+  useEffect(() => {
+    if (isOwnRoute && profileError?.response?.status === 401) {
+      localStorage.removeItem("token");
+      localStorage.removeItem("isLoggedIn");
+      queryClient.clear();
+      navigate("/auth?tab=login", { replace: true });
+    }
+  }, [isOwnRoute, profileError, navigate, queryClient]);
+
+  const user = profileData?.user
+    ? typeof profileData.user === "string"
+      ? { username: profileData.user }
+      : profileData.user
+    : null;
+  const profile = profileData?.profile || null;
+  const isNotFound = profileError?.response?.status === 404;
+  const error = profileError
+    ? isNotFound
+      ? "This creator profile could not be found."
+      : "Failed to fetch user profile"
+    : "";
+
+  const setProfile = (updater) => {
+    queryClient.setQueryData(profileQueryKey, (old) => {
+      if (!old?.profile) return old;
+      const nextProfile = typeof updater === "function" ? updater(old.profile) : updater;
+      return { ...old, profile: nextProfile };
+    });
+  };
+
+  const setPosts = (updater) => {
+    queryClient.setQueryData(postsQueryKey, (old = []) =>
+      typeof updater === "function" ? updater(old) : updater
+    );
+  };
+
   const { handleDelete, handleUpdate } = usePostActions({
     setPosts,
     caption: updatedCaptions,
@@ -73,54 +159,24 @@ const UserProfile = () => {
     );
   };
 
-  useEffect(() => {
-    if (activeTab !== "saved" || !isOwnProfile || loading || savedLoaded) return;
-
-    let isMounted = true;
-    const fetchSaved = async () => {
-      setSavedLoading(true);
-      try {
-        const { data } = await axios.get(getApiUrl("/api/profiles/me/saved?limit=50"));
-        if (!isMounted) return;
-        const fetched = Array.isArray(data?.posts) ? data.posts : [];
-        setSavedPosts(fetched);
-        setSavedLoaded(true);
-        setProfile((prev) => (prev ? { ...prev, savedCount: fetched.length } : prev));
-      } catch (err) {
-        if (err.response?.status === 401) {
-          localStorage.removeItem("token");
-          localStorage.removeItem("isLoggedIn");
-          if (isMounted) navigate("/auth?tab=login");
-        } else {
-          console.error("Error fetching saved posts:", err);
-        }
-      } finally {
-        if (isMounted) setSavedLoading(false);
-      }
-    };
-
-    fetchSaved();
-    return () => {
-      isMounted = false;
-    };
-  }, [activeTab, isOwnProfile, loading, savedLoaded, navigate]);
-
   const handleEngagementChange = (postId, patch) => {
     setPosts((prev) => prev.map((item) => (item._id === postId ? { ...item, ...patch } : item)));
 
     if ("isSaved" in patch) {
       if (!patch.isSaved) {
-        setSavedPosts((prev) => prev.filter((item) => item._id !== postId));
+        queryClient.setQueryData(["posts", "saved"], (old = []) =>
+          old.filter((item) => item._id !== postId)
+        );
         setProfile((prev) =>
           prev ? { ...prev, savedCount: Math.max(0, (prev.savedCount || 0) - 1) } : prev
         );
       } else {
-        setSavedLoaded(false);
+        queryClient.invalidateQueries({ queryKey: ["posts", "saved"] });
         setProfile((prev) => (prev ? { ...prev, savedCount: (prev.savedCount || 0) + 1 } : prev));
       }
     } else {
-      setSavedPosts((prev) =>
-        prev.map((item) => (item._id === postId ? { ...item, ...patch } : item))
+      queryClient.setQueryData(["posts", "saved"], (old = []) =>
+        old.map((item) => (item._id === postId ? { ...item, ...patch } : item))
       );
     }
   };
@@ -238,6 +294,7 @@ const UserProfile = () => {
     } finally {
       localStorage.removeItem("isLoggedIn");
       localStorage.removeItem("token");
+      queryClient.clear();
       navigate("/auth?tab=login");
     }
   };
@@ -261,6 +318,7 @@ const UserProfile = () => {
       setProfile((currentProfile) =>
         currentProfile ? { ...currentProfile, banner: updatedBanner } : currentProfile
       );
+      queryClient.invalidateQueries({ queryKey: ["me"] });
       alert("Banner updated successfully.");
     } catch (error) {
       console.error("Error updating profile banner:", error);
@@ -269,97 +327,6 @@ const UserProfile = () => {
       setIsEditingBanner(false);
     }
   };
-
-  useEffect(() => {
-    if (isOwnRoute || localStorage.getItem("isLoggedIn") !== "true") {
-      return;
-    }
-
-    let isMounted = true;
-
-    axios
-      .get(getApiUrl("/api/profiles/me"))
-      .then((res) => {
-        if (isMounted) setCurrentUsername(res.data?.user?.username || null);
-      })
-      .catch((err) => {
-        if (err.response?.status === 401) {
-          localStorage.removeItem("token");
-          localStorage.removeItem("isLoggedIn");
-        }
-        if (isMounted) setCurrentUsername(null);
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [isOwnRoute, profileUsername]);
-
-  useEffect(() => {
-    let isMounted = true;
-
-    const fetchUserProfile = async () => {
-      setLoading(true);
-      setPostsLoading(true);
-      setError("");
-      setIsNotFound(false);
-      setUser(null);
-      setProfile(null);
-      setPosts([]);
-      setSavedPosts([]);
-      setSavedLoaded(false);
-
-      try {
-        const encodedUsername = encodeURIComponent(profileUsername || "");
-        const profilePath = isOwnRoute ? "/api/profiles/me" : `/api/profiles/${encodedUsername}`;
-        const response = await axios.get(getApiUrl(profilePath));
-
-        const fetchedUser =
-          typeof response.data.user === "string"
-            ? { username: response.data.user }
-            : response.data.user;
-        if (!isMounted) return;
-        setUser(fetchedUser);
-        setProfile(response.data.profile);
-
-        const postsPath = isOwnRoute
-          ? "/api/profiles/me/posts"
-          : `/api/profiles/${encodedUsername}/posts?limit=50`;
-        const postsResponse = await axios.get(getApiUrl(postsPath));
-        if (isMounted) {
-          setPosts(Array.isArray(postsResponse.data?.posts) ? postsResponse.data.posts : []);
-        }
-      } catch (error) {
-        console.error("Error fetching user profile:", error);
-
-        if (isOwnRoute && error.response?.status === 401) {
-          localStorage.removeItem("token");
-          localStorage.removeItem("isLoggedIn");
-          window.location.href = "/auth?tab=login";
-          return;
-        }
-
-        if (isMounted) {
-          setIsNotFound(error.response?.status === 404);
-          setError(
-            error.response?.status === 404
-              ? "This creator profile could not be found."
-              : "Failed to fetch user profile"
-          );
-        }
-      } finally {
-        if (isMounted) {
-          setLoading(false);
-          setPostsLoading(false);
-        }
-      }
-    };
-
-    fetchUserProfile();
-    return () => {
-      isMounted = false;
-    };
-  }, [isOwnRoute, profileUsername, profileRequestId]);
 
   if (loading) return <Loading />;
   if (!user || !profile) {
@@ -373,7 +340,10 @@ const UserProfile = () => {
           description={error || "Check your connection and try again."}
           action={{
             label: "RETRY",
-            onClick: () => setProfileRequestId((requestId) => requestId + 1),
+            onClick: () => {
+              refetchProfile();
+              refetchPosts();
+            },
           }}
           icon={isNotFound ? <EmptyUserFrameIcon /> : <SignalLostLensIcon />}
         />

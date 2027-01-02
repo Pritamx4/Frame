@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, Outlet, NavLink, useLocation } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import { Bookmark, ChevronLeft, ChevronRight, LogOut } from "lucide-react";
 import { getApiUrl } from "../config/api";
@@ -30,6 +31,7 @@ const SettingsGroup = [
 
 const Settings = () => {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { pathname } = useLocation();
   const [loggingOut, setLoggingOut] = useState(false);
   const [authChecked, setAuthChecked] = useState(false);
@@ -81,6 +83,7 @@ const Settings = () => {
     } finally {
       localStorage.removeItem("isLoggedIn");
       localStorage.removeItem("token");
+      queryClient.clear();
       navigate("/auth?tab=login", { replace: true });
     }
   };

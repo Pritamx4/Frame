@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import { getApiUrl } from "../config/api";
 
@@ -9,6 +10,7 @@ import { getApiUrl } from "../config/api";
  */
 const usePostEngagement = (post, { onChange } = {}) => {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const postId = post?._id;
   const [override, setOverride] = useState(null);
   const [likeBusy, setLikeBusy] = useState(false);
@@ -28,10 +30,41 @@ const usePostEngagement = (post, { onChange } = {}) => {
     return true;
   };
 
+  const syncCaches = (targetPostId, patch) => {
+    queryClient.setQueryData(["posts", "feed"], (old) =>
+      Array.isArray(old)
+        ? old.map((item) => (item._id === targetPostId ? { ...item, ...patch } : item))
+        : old
+    );
+    queryClient.setQueryData(["posts", "me"], (old) =>
+      Array.isArray(old)
+        ? old.map((item) => (item._id === targetPostId ? { ...item, ...patch } : item))
+        : old
+    );
+    queryClient.setQueryData(["post", targetPostId], (old) => (old ? { ...old, ...patch } : old));
+    if ("isSaved" in patch) {
+      if (!patch.isSaved) {
+        queryClient.setQueryData(["posts", "saved"], (old) =>
+          Array.isArray(old) ? old.filter((item) => item._id !== targetPostId) : old
+        );
+      } else {
+        queryClient.invalidateQueries({ queryKey: ["posts", "saved"] });
+      }
+      queryClient.invalidateQueries({ queryKey: ["me"] });
+    } else {
+      queryClient.setQueryData(["posts", "saved"], (old) =>
+        Array.isArray(old)
+          ? old.map((item) => (item._id === targetPostId ? { ...item, ...patch } : item))
+          : old
+      );
+    }
+  };
+
   const handleAuthError = (err) => {
     if (err.response?.status === 401) {
       localStorage.removeItem("token");
       localStorage.removeItem("isLoggedIn");
+      queryClient.clear();
       navigate("/auth?tab=login");
       return true;
     }
@@ -67,6 +100,7 @@ const usePostEngagement = (post, { onChange } = {}) => {
         postId,
         ...serverState,
       }));
+      syncCaches(postId, serverState);
       onChange?.(postId, serverState);
     } catch (err) {
       setOverride((prev) => ({
@@ -105,6 +139,7 @@ const usePostEngagement = (post, { onChange } = {}) => {
         postId,
         isSaved: serverSaved,
       }));
+      syncCaches(postId, { isSaved: serverSaved });
       onChange?.(postId, { isSaved: serverSaved });
     } catch (err) {
       setOverride((prev) => ({

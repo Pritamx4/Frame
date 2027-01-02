@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
 import { Bookmark, Check, ChevronLeft, Download, Heart, Lock, Share2 } from "lucide-react";
 import { getApiUrl } from "../config/api";
@@ -16,50 +17,34 @@ const PostDetail = () => {
   const { postId } = useParams();
   const navigate = useNavigate();
 
-  const [post, setPost] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [isNotFound, setIsNotFound] = useState(false);
-  const [isPrivatePost, setIsPrivatePost] = useState(false);
-  const [requestId, setRequestId] = useState(0);
   const [downloading, setDownloading] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  const {
+    data: post = null,
+    isLoading: loading,
+    error: queryError,
+    refetch,
+  } = useQuery({
+    queryKey: ["post", postId],
+    queryFn: async () => {
+      const { data } = await axios.get(getApiUrl(`/api/posts/${encodeURIComponent(postId)}`));
+      return data?.post || null;
+    },
+    enabled: Boolean(postId),
+  });
+
   const engagement = usePostEngagement(post);
-
-  useEffect(() => {
-    let isMounted = true;
-
-    const fetchPost = async () => {
-      setLoading(true);
-      setError("");
-      setIsNotFound(false);
-      setIsPrivatePost(false);
-
-      try {
-        const { data } = await axios.get(getApiUrl(`/api/posts/${encodeURIComponent(postId)}`));
-        if (isMounted) setPost(data?.post || null);
-      } catch (err) {
-        if (!isMounted) return;
-        const status = err.response?.status;
-        setIsPrivatePost(status === 403);
-        setIsNotFound(status === 404 || status === 400);
-        setError(
-          status === 403
-            ? "Only the creator can view this post right now."
-            : status === 404 || status === 400
-              ? "This post could not be found."
-              : "Failed to load post."
-        );
-      } finally {
-        if (isMounted) setLoading(false);
-      }
-    };
-
-    fetchPost();
-    return () => {
-      isMounted = false;
-    };
-  }, [postId, requestId]);
+  const status = queryError?.response?.status;
+  const isPrivatePost = status === 403;
+  const isNotFound = status === 404 || status === 400;
+  const error = queryError
+    ? status === 403
+      ? "Only the creator can view this post right now."
+      : status === 404 || status === 400
+        ? "This post could not be found."
+        : "Failed to load post."
+    : "";
 
   const handleBack = () => {
     if (window.history.state?.idx > 0) {
@@ -134,7 +119,7 @@ const PostDetail = () => {
           action={
             isPrivatePost || isNotFound
               ? { label: "BACK TO FEED", to: "/feed" }
-              : { label: "RETRY", onClick: () => setRequestId((id) => id + 1) }
+              : { label: "RETRY", onClick: () => refetch() }
           }
           icon={
             isPrivatePost ? (

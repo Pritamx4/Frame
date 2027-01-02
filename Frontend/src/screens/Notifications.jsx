@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import { AlertCircle, CheckCheck, Trash2 } from "lucide-react";
 import { getApiUrl } from "../config/api";
@@ -31,66 +32,47 @@ const getActivityText = (type) => {
 
 const Notifications = () => {
   const navigate = useNavigate();
-  const [requests, setRequests] = useState([]);
-  const [notifications, setNotifications] = useState([]);
-  const [unreadCount, setUnreadCount] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
   const [error, setError] = useState("");
   const [busyUsername, setBusyUsername] = useState(null);
   const [actionBusy, setActionBusy] = useState(false);
 
   const notifyBadgeRefresh = () => {
+    queryClient.invalidateQueries({ queryKey: ["me"] });
     window.dispatchEvent(new Event("frame:requests-updated"));
   };
 
+  const {
+    data,
+    isLoading,
+    error: queryError,
+  } = useQuery({
+    queryKey: ["notifications"],
+    queryFn: async () => {
+      const res = await axios.get(getApiUrl("/api/notifications"));
+      return res.data;
+    },
+    refetchInterval: 30000,
+    refetchIntervalInBackground: false,
+  });
+
   useEffect(() => {
-    let isMounted = true;
-    let inFlight = false;
+    if (queryError?.response?.status === 401) {
+      localStorage.removeItem("token");
+      localStorage.removeItem("isLoggedIn");
+      queryClient.clear();
+      navigate("/auth?tab=login", { replace: true });
+    }
+  }, [queryError, navigate, queryClient]);
 
-    const fetchNotifications = async ({ silent = false } = {}) => {
-      if (inFlight) return;
-      inFlight = true;
-
-      try {
-        const { data } = await axios.get(getApiUrl("/api/notifications"));
-        if (isMounted) {
-          setRequests(Array.isArray(data?.requests) ? data.requests : []);
-          setNotifications(Array.isArray(data?.notifications) ? data.notifications : []);
-          setUnreadCount(data?.unreadCount || 0);
-        }
-      } catch (err) {
-        if (err.response?.status === 401) {
-          localStorage.removeItem("token");
-          localStorage.removeItem("isLoggedIn");
-          if (isMounted) navigate("/auth?tab=login", { replace: true });
-          return;
-        }
-        if (isMounted && !silent) {
-          setError(err.response?.data?.message || "Failed to load notifications.");
-        }
-      } finally {
-        inFlight = false;
-        if (isMounted && !silent) setLoading(false);
-      }
-    };
-
-    const refreshWhenActive = () => {
-      if (document.hidden) return;
-      fetchNotifications({ silent: true });
-    };
-
-    fetchNotifications();
-    const intervalId = setInterval(refreshWhenActive, 30000);
-    window.addEventListener("focus", refreshWhenActive);
-    document.addEventListener("visibilitychange", refreshWhenActive);
-
-    return () => {
-      isMounted = false;
-      clearInterval(intervalId);
-      window.removeEventListener("focus", refreshWhenActive);
-      document.removeEventListener("visibilitychange", refreshWhenActive);
-    };
-  }, [navigate]);
+  const requests = Array.isArray(data?.requests) ? data.requests : [];
+  const notifications = Array.isArray(data?.notifications) ? data.notifications : [];
+  const unreadCount = data?.unreadCount || 0;
+  const loadError =
+    queryError && queryError.response?.status !== 401
+      ? queryError.response?.data?.message || "Failed to load notifications."
+      : "";
+  const visibleError = error || loadError;
 
   useEffect(() => {
     if (!error) return;
@@ -108,7 +90,14 @@ const Notifications = () => {
         getApiUrl(`/api/profiles/me/follow-requests/${encodeURIComponent(username)}`),
         { action }
       );
-      setRequests((prev) => prev.filter((item) => item.username !== username));
+      queryClient.setQueryData(["notifications"], (old) =>
+        old
+          ? {
+              ...old,
+              requests: (old.requests || []).filter((item) => item.username !== username),
+            }
+          : old
+      );
       notifyBadgeRefresh();
     } catch (err) {
       setError(err.response?.data?.message || "Failed to respond to request.");
@@ -124,8 +113,15 @@ const Notifications = () => {
 
     try {
       await axios.patch(getApiUrl("/api/notifications/read-all"));
-      setNotifications((prev) => prev.map((item) => ({ ...item, isRead: true })));
-      setUnreadCount(0);
+      queryClient.setQueryData(["notifications"], (old) =>
+        old
+          ? {
+              ...old,
+              notifications: (old.notifications || []).map((item) => ({ ...item, isRead: true })),
+              unreadCount: 0,
+            }
+          : old
+      );
       notifyBadgeRefresh();
     } catch (err) {
       setError(err.response?.data?.message || "Failed to mark notifications as read.");
@@ -141,8 +137,9 @@ const Notifications = () => {
 
     try {
       await axios.delete(getApiUrl("/api/notifications"));
-      setNotifications([]);
-      setUnreadCount(0);
+      queryClient.setQueryData(["notifications"], (old) =>
+        old ? { ...old, notifications: [], unreadCount: 0 } : old
+      );
       notifyBadgeRefresh();
     } catch (err) {
       setError(err.response?.data?.message || "Failed to clear notifications.");
@@ -151,7 +148,7 @@ const Notifications = () => {
     }
   };
 
-  if (loading) return <Loading />;
+  if (isLoading) return <Loading />;
 
   const isEmpty = requests.length === 0 && notifications.length === 0;
   const totalUnread = requests.length + unreadCount;
@@ -207,13 +204,13 @@ const Notifications = () => {
           )}
         </header>
 
-        {error && (
+        {visibleError && (
           <div
             role="alert"
             className="flex items-center gap-2 rounded-xl border border-red-500/30 border-l-2 border-l-red-500 bg-red-600/8 px-3.5 py-2.5 text-xs text-danger"
           >
             <AlertCircle size={15} className="shrink-0" aria-hidden="true" />
-            <span>{error}</span>
+            <span>{visibleError}</span>
           </div>
         )}
 

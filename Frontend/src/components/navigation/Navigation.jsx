@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import { Bell, Bookmark, LayoutGrid, PanelLeftClose, PanelLeftOpen, UserRound } from "lucide-react";
 import { getApiUrl } from "../../config/api";
@@ -74,85 +75,57 @@ const DesktopNavItem = ({ to, active, icon, label, collapsed, badge = 0 }) => (
 const Navigation = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const [user, setUser] = useState(null);
-  const [profile, setProfile] = useState(null);
-  const [pendingCount, setPendingCount] = useState(0);
+  const queryClient = useQueryClient();
   const [failedAvatarUrl, setFailedAvatarUrl] = useState(null);
   const [isCollapsed, setIsCollapsed] = useState(
     () => localStorage.getItem("frame_sidebar_collapsed") !== "false"
   );
+  const isLoggedIn = localStorage.getItem("isLoggedIn") === "true";
 
   useEffect(() => {
     localStorage.setItem("frame_sidebar_collapsed", String(isCollapsed));
   }, [isCollapsed]);
 
-  useEffect(() => {
-    let isMounted = true;
-    let inFlight = false;
-
-    const fetchUser = async ({ silent = false } = {}) => {
-      if (inFlight) return;
-      inFlight = true;
-
-      try {
-        const res = await axios.get(getApiUrl("/api/profiles/me"), {
-          withCredentials: true,
-        });
-        if (isMounted && res.status === 200 && res.data?.user) {
-          setUser(res.data.user);
-          setProfile(res.data.profile || null);
-          const showBadge = res.data.profile?.notificationPrefs?.showBadge !== false;
-          setPendingCount(
-            showBadge
-              ? (res.data.profile?.pendingRequests || 0) +
-                  (res.data.profile?.unreadNotifications || 0)
-              : 0
-          );
-          setFailedAvatarUrl(null);
-          localStorage.setItem("isLoggedIn", "true");
-        }
-      } catch (error) {
-        if (isMounted) {
-          if (error.response?.status === 401) {
-            setUser(null);
-            setProfile(null);
-            setPendingCount(0);
-            localStorage.removeItem("isLoggedIn");
-            localStorage.removeItem("token");
-          } else if (!silent) {
-            setUser(null);
-            setProfile(null);
-            setPendingCount(0);
-          }
-        }
-      } finally {
-        inFlight = false;
+  const { data: meData, error: meError } = useQuery({
+    queryKey: ["me"],
+    queryFn: async () => {
+      const res = await axios.get(getApiUrl("/api/profiles/me"), {
+        withCredentials: true,
+      });
+      if (res.status === 200 && res.data?.user) {
+        localStorage.setItem("isLoggedIn", "true");
+        return res.data;
       }
-    };
+      return null;
+    },
+    enabled: isLoggedIn,
+    refetchInterval: 30000,
+    refetchIntervalInBackground: false,
+  });
 
-    const refreshWhenActive = () => {
-      if (document.hidden || localStorage.getItem("isLoggedIn") !== "true") return;
-      fetchUser({ silent: true });
-    };
+  useEffect(() => {
+    if (meError?.response?.status === 401) {
+      localStorage.removeItem("isLoggedIn");
+      localStorage.removeItem("token");
+      queryClient.clear();
+    }
+  }, [meError, queryClient]);
 
+  useEffect(() => {
     const handleRequestsUpdated = () => {
-      fetchUser({ silent: true });
+      queryClient.invalidateQueries({ queryKey: ["me"] });
     };
-
-    fetchUser();
-    const intervalId = setInterval(refreshWhenActive, 30000);
     window.addEventListener("frame:requests-updated", handleRequestsUpdated);
-    window.addEventListener("focus", refreshWhenActive);
-    document.addEventListener("visibilitychange", refreshWhenActive);
-
     return () => {
-      isMounted = false;
-      clearInterval(intervalId);
       window.removeEventListener("frame:requests-updated", handleRequestsUpdated);
-      window.removeEventListener("focus", refreshWhenActive);
-      document.removeEventListener("visibilitychange", refreshWhenActive);
     };
-  }, [location.pathname]);
+  }, [queryClient]);
+
+  const user = isLoggedIn ? meData?.user || null : null;
+  const profile = isLoggedIn ? meData?.profile || null : null;
+  const showBadge = profile?.notificationPrefs?.showBadge !== false;
+  const pendingCount =
+    user && showBadge ? (profile?.pendingRequests || 0) + (profile?.unreadNotifications || 0) : 0;
 
   const isActive = (path) => location.pathname === path;
   const isExploreActive = location.pathname === "/" || location.pathname === "/feed";
