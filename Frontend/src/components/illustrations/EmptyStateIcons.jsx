@@ -44,6 +44,12 @@ const animateHover = (svg, animation, isEntering) => {
   } else if (animation === "empty-contact-sheet") {
     tween(".sleepy-zzz", { y: isEntering ? -6 : 0 });
     tween(".shutter-button", { y: isEntering ? 3 : 0 });
+  } else if (animation === "empty-saved-collection") {
+    tween(".saved-bookmark", { y: isEntering ? -5 : 0 });
+    tween(".saved-sparkles", {
+      scale: isEntering ? 1.12 : 1,
+      transformOrigin: "50% 50%",
+    });
   } else if (animation === "quiet-notifications") {
     tween(".quiet-bell", {
       rotation: isEntering ? 5 : 0,
@@ -441,6 +447,68 @@ export const EmptyContactSheetIcon = ({ width = 220, className = "" }) => (
         strokeLinecap="round"
       />
       <circle cx="120" cy="18" r="4" fill="var(--color-accent)" />
+    </g>
+  </AnimatedSvg>
+);
+
+export const EmptySavedCollectionIcon = ({ width = 220, className = "" }) => (
+  <AnimatedSvg
+    animation="empty-saved-collection"
+    ariaLabel="No saved posts yet"
+    width={width}
+    className={className}
+  >
+    <ellipse cx="120" cy="140" rx="72" ry="8" fill="var(--color-surface-2)" />
+
+    <g
+      className="saved-sparkles"
+      stroke="var(--color-accent)"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+    >
+      <line x1="48" y1="52" x2="55" y2="45" />
+      <line x1="44" y1="64" x2="52" y2="62" />
+      <line x1="190" y1="50" x2="198" y2="42" />
+      <line x1="194" y1="64" x2="202" y2="64" />
+    </g>
+
+    <g transform="translate(66, 30) rotate(-5 54 50)">
+      <rect
+        x="0"
+        y="0"
+        width="108"
+        height="100"
+        fill="var(--color-surface-2)"
+        stroke="var(--color-ink)"
+        strokeWidth="2.5"
+      />
+      <rect
+        x="10"
+        y="10"
+        width="88"
+        height="80"
+        fill="var(--color-bg)"
+        stroke="var(--color-line-strong)"
+        strokeWidth="2"
+      />
+      <circle cx="34" cy="34" r="8" fill="var(--color-accent)" />
+      <path
+        d="M16 78L42 52L57 66L70 54L92 78Z"
+        fill="var(--color-surface-2)"
+        stroke="var(--color-ink)"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+    </g>
+
+    <g className="saved-bookmark" transform="translate(151, 28) rotate(9)">
+      <path
+        d="M0 0H30V48L15 38L0 48Z"
+        fill="var(--color-accent)"
+        stroke="var(--color-ink)"
+        strokeWidth="2.5"
+        strokeLinejoin="round"
+      />
     </g>
   </AnimatedSvg>
 );

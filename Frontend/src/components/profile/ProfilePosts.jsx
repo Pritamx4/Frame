@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { Bookmark, Lock } from "lucide-react";
 import EmptyStateCanvas from "../illustrations/EmptyStateCanvas";
-import { EmptyContactSheetIcon } from "../illustrations/EmptyStateIcons";
+import { EmptyContactSheetIcon, EmptySavedCollectionIcon } from "../illustrations/EmptyStateIcons";
 import Loading from "../ui/Loading";
 import PostCard from "../posts/PostCard";
 
@@ -151,13 +151,7 @@ const ProfilePosts = ({
                   ? { label: "+ CREATE POST", to: "/create" }
                   : undefined
             }
-            icon={
-              isSavedTab ? (
-                <Bookmark size={44} strokeWidth={1.3} aria-hidden="true" />
-              ) : (
-                <EmptyContactSheetIcon />
-              )
-            }
+            icon={isSavedTab ? <EmptySavedCollectionIcon /> : <EmptyContactSheetIcon />}
           />
         </div>
       ) : (
