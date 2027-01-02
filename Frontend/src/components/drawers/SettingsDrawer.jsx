@@ -52,6 +52,9 @@ function SettingsDrawer({ open, onClose, onLogout, drawerRef }) {
         <button type="button" className={itemClass} onClick={() => goTo("/saved")}>
           Saved
         </button>
+        <button type="button" className={itemClass} onClick={() => goTo("/settings/activity")}>
+          Your Activity
+        </button>
 
         <p className={sectionClass}>Preferences</p>
         <button type="button" className={itemClass} onClick={() => goTo("/settings/privacy")}>

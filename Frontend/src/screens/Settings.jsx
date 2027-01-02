@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, Outlet, NavLink, useLocation } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
-import { Bookmark, ChevronLeft, ChevronRight, LogOut } from "lucide-react";
+import { Activity, Bookmark, ChevronLeft, ChevronRight, LogOut } from "lucide-react";
 import { getApiUrl } from "../config/api";
 import Loading from "../components/ui/Loading";
 
@@ -17,7 +17,10 @@ const SettingsGroup = [
   },
   {
     title: "Activity",
-    items: [{ to: "/saved", label: "Saved", icon: Bookmark }],
+    items: [
+      { to: "/saved", label: "Saved", icon: Bookmark },
+      { to: "/settings/activity", label: "Your Activity", icon: Activity },
+    ],
   },
   {
     title: "Preferences",

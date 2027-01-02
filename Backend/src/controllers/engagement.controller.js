@@ -195,112 +195,130 @@ async function toggleSave(req, res) {
 }
 
 /**
- * GET /api/profiles/me/saved
- * Returns the authenticated user's bookmarked posts, newest save first.
- * Filters out deleted posts and private posts the viewer can no longer access.
+ * Returns a paginated collection of posts tied to a user join model (SavedPost or Like),
+ * newest first. Filters out deleted posts and private posts the viewer can no longer access.
  */
-async function getSavedPosts(req, res) {
-  try {
-    const viewerId = req.userId;
-    const { page, limit, skip, error: paginationError } = parsePagination(req.query);
-    if (paginationError) {
-      return res.status(400).json({ message: paginationError });
-    }
+function getUserPostCollection(model, { message, logLabel }) {
+  return async (req, res) => {
+    try {
+      const viewerId = req.userId;
+      const { page, limit, skip, error: paginationError } = parsePagination(req.query);
+      if (paginationError) {
+        return res.status(400).json({ message: paginationError });
+      }
 
-    const [savedDocs, totalSaved] = await Promise.all([
-      savedPostModel
-        .find({ user: viewerId })
-        .sort({ createdAt: -1 })
-        .skip(skip)
-        .limit(limit)
-        .select("post createdAt")
-        .lean(),
-      savedPostModel.countDocuments({ user: viewerId }),
-    ]);
+      const [docs, totalCount] = await Promise.all([
+        model
+          .find({ user: viewerId })
+          .sort({ createdAt: -1 })
+          .skip(skip)
+          .limit(limit)
+          .select("post createdAt")
+          .lean(),
+        model.countDocuments({ user: viewerId }),
+      ]);
 
-    const postIds = savedDocs.map((doc) => doc.post).filter(Boolean);
-    if (postIds.length === 0) {
-      return res.status(200).json({
-        message: "Saved posts fetched successfully.",
-        pagination: buildPagination(page, limit, totalSaved),
-        posts: [],
-      });
-    }
-
-    const posts = await postModel
-      .find({ _id: { $in: postIds } })
-      .populate("author", "username")
-      .select("-__v -imageFileId")
-      .lean();
-
-    const postMap = new Map(posts.map((post) => [post._id.toString(), post]));
-    const orderedPosts = savedDocs.map((doc) => postMap.get(doc.post.toString())).filter(Boolean);
-
-    const authorIds = [
-      ...new Set(orderedPosts.map((post) => post.author?._id?.toString()).filter(Boolean)),
-    ];
-
-    const [profiles, followDocs] = await Promise.all([
-      authorIds.length > 0
-        ? profileModel
-            .find({ user: { $in: authorIds } })
-            .select("user avatar nickname allowDownloads isPrivate")
-            .lean()
-        : Promise.resolve([]),
-      authorIds.length > 0
-        ? followModel
-            .find({
-              follower: viewerId,
-              following: { $in: authorIds },
-              status: "accepted",
-            })
-            .select("following")
-            .lean()
-        : Promise.resolve([]),
-    ]);
-
-    const profileMap = new Map(profiles.map((p) => [p.user.toString(), p]));
-    const followingSet = new Set(followDocs.map((doc) => doc.following.toString()));
-
-    const accessiblePosts = orderedPosts
-      .filter((post) => {
-        const authorId = post.author?._id?.toString();
-        if (!authorId) return false;
-        const profile = profileMap.get(authorId);
-        const isPrivate = profile?.isPrivate ?? false;
-        return canViewUserContent(viewerId, authorId, isPrivate, {
-          isFollower: followingSet.has(authorId),
+      const postIds = docs.map((doc) => doc.post).filter(Boolean);
+      if (postIds.length === 0) {
+        return res.status(200).json({
+          message,
+          pagination: buildPagination(page, limit, totalCount),
+          posts: [],
         });
-      })
-      .map((post) => {
-        const profile = profileMap.get(post.author._id.toString());
-        return {
-          ...post,
-          author: {
-            ...post.author,
-            avatar: profile?.avatar || "",
-            nickname: profile?.nickname || "",
-            allowDownloads: profile?.allowDownloads ?? true,
-            isPrivate: profile?.isPrivate ?? false,
-          },
-        };
+      }
+
+      const posts = await postModel
+        .find({ _id: { $in: postIds } })
+        .populate("author", "username")
+        .select("-__v -imageFileId")
+        .lean();
+
+      const postMap = new Map(posts.map((post) => [post._id.toString(), post]));
+      const orderedPosts = docs.map((doc) => postMap.get(doc.post.toString())).filter(Boolean);
+
+      const authorIds = [
+        ...new Set(orderedPosts.map((post) => post.author?._id?.toString()).filter(Boolean)),
+      ];
+
+      const [profiles, followDocs] = await Promise.all([
+        authorIds.length > 0
+          ? profileModel
+              .find({ user: { $in: authorIds } })
+              .select("user avatar nickname allowDownloads isPrivate")
+              .lean()
+          : Promise.resolve([]),
+        authorIds.length > 0
+          ? followModel
+              .find({
+                follower: viewerId,
+                following: { $in: authorIds },
+                status: "accepted",
+              })
+              .select("following")
+              .lean()
+          : Promise.resolve([]),
+      ]);
+
+      const profileMap = new Map(profiles.map((p) => [p.user.toString(), p]));
+      const followingSet = new Set(followDocs.map((doc) => doc.following.toString()));
+
+      const accessiblePosts = orderedPosts
+        .filter((post) => {
+          const authorId = post.author?._id?.toString();
+          if (!authorId) return false;
+          const profile = profileMap.get(authorId);
+          const isPrivate = profile?.isPrivate ?? false;
+          return canViewUserContent(viewerId, authorId, isPrivate, {
+            isFollower: followingSet.has(authorId),
+          });
+        })
+        .map((post) => {
+          const profile = profileMap.get(post.author._id.toString());
+          return {
+            ...post,
+            author: {
+              ...post.author,
+              avatar: profile?.avatar || "",
+              nickname: profile?.nickname || "",
+              allowDownloads: profile?.allowDownloads ?? true,
+              isPrivate: profile?.isPrivate ?? false,
+            },
+          };
+        });
+
+      const enrichedPosts = await attachEngagementData(accessiblePosts, viewerId);
+
+      return res.status(200).json({
+        message,
+        pagination: buildPagination(page, limit, totalCount),
+        posts: enrichedPosts,
       });
-
-    const enrichedPosts = await attachEngagementData(accessiblePosts, viewerId);
-
-    return res.status(200).json({
-      message: "Saved posts fetched successfully.",
-      pagination: buildPagination(page, limit, totalSaved),
-      posts: enrichedPosts,
-    });
-  } catch (error) {
-    console.error("Get Saved Posts Error:", error);
-    return res.status(500).json({ message: "Internal server error." });
-  }
+    } catch (error) {
+      console.error(`${logLabel} Error:`, error);
+      return res.status(500).json({ message: "Internal server error." });
+    }
+  };
 }
+
+/**
+ * GET /api/profiles/me/saved
+ */
+const getSavedPosts = getUserPostCollection(savedPostModel, {
+  message: "Saved posts fetched successfully.",
+  logLabel: "Get Saved Posts",
+});
+
+/**
+ * GET /api/profiles/me/likes
+ */
+const getLikedPosts = getUserPostCollection(likeModel, {
+  message: "Liked posts fetched successfully.",
+  logLabel: "Get Liked Posts",
+});
 
 export default {
   toggleLike,
   toggleSave,
   getSavedPosts,
+  getLikedPosts,
 };
