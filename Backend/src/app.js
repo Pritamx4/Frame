@@ -8,6 +8,7 @@ import userRoutes from "./routes/user.routes.js";
 import postRoutes from "./routes/post.routes.js";
 import profileRoutes from "./routes/profile.routes.js";
 import notificationRoutes from "./routes/notification.routes.js";
+import shareRoutes from "./routes/share.routes.js";
 import { apiLimiter } from "./middleware/rateLimit.middleware.js";
 
 const app = express();
@@ -90,6 +91,7 @@ app.get("/health", (req, res) => {
 });
 
 // Global rate limit & API routes
+app.use("/share", shareRoutes);
 app.use("/api", apiLimiter);
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);

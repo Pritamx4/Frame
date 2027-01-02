@@ -23,3 +23,12 @@ export const getApiUrl = (path = "") => {
   const cleanPath = path.startsWith("/") ? path : `/${path}`;
   return API_BASE_URL ? `${API_BASE_URL}${cleanPath}` : cleanPath;
 };
+
+// Returns a backend /share URL so crawlers (WhatsApp, X, Discord) render rich OG previews.
+export const getShareUrl = (path = "") => {
+  const cleanPath = String(path).replace(/^\/+/, "");
+  if (API_BASE_URL) {
+    return `${API_BASE_URL}/share/${cleanPath}`;
+  }
+  return `${window.location.origin}/${cleanPath}`;
+};
