@@ -3,6 +3,7 @@ import { useNavigate, Outlet, NavLink, useLocation } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import {
+  Activity,
   Bell,
   Bookmark,
   ChevronLeft,

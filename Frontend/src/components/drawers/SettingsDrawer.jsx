@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import {
+  Activity,
   Bell,
   Bookmark,
   KeyRound,
@@ -67,7 +68,8 @@ function SettingsDrawer({ open, onClose, onLogout, drawerRef }) {
           <span>Saved</span>
         </button>
         <button type="button" className={itemClass} onClick={() => goTo("/settings/activity")}>
-          Your Activity
+          <Activity size={16} className="shrink-0 text-muted" aria-hidden="true" />
+          <span>Your Activity</span>
         </button>
 
         <p className={sectionClass}>Preferences</p>
