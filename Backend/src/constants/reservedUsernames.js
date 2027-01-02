@@ -27,6 +27,7 @@ export const RESERVED_USERNAMES = new Set([
   "profile",
   "profiles",
   "register",
+  "saved",
   "search",
   "security",
   "settings",

@@ -1,11 +1,16 @@
 import { useEffect, useState } from "react";
 import { useNavigate, Outlet, NavLink, useLocation } from "react-router-dom";
 import axios from "axios";
-import { ChevronLeft, ChevronRight, LogOut } from "lucide-react";
+import { Bookmark, ChevronLeft, ChevronRight, LogOut } from "lucide-react";
 import { getApiUrl } from "../config/api";
 import Loading from "../components/ui/Loading";
 
 const SettingsGroup = [
+  {
+    title: "Activity",
+    mobileOnly: true,
+    items: [{ to: "/saved", label: "Saved", icon: Bookmark }],
+  },
   {
     title: "Account",
     items: [
@@ -116,31 +121,42 @@ const Settings = () => {
 
         <nav className="flex flex-col gap-6 md:gap-7">
           {SettingsGroup.map((group) => (
-            <div key={group.title} className="flex flex-col">
+            <div
+              key={group.title}
+              className={`flex flex-col ${group.mobileOnly ? "md:hidden" : ""}`}
+            >
               <p className="px-2 pb-2 text-xs font-semibold uppercase tracking-wider text-subtle md:px-3 md:pb-2 md:text-xs">
                 {group.title}
               </p>
               <div className="flex flex-col divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface md:gap-1 md:divide-y-0 md:overflow-visible md:rounded-none md:border-0 md:bg-transparent">
-                {group.items.map((item) => (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    className={({ isActive }) =>
-                      `flex items-center justify-between px-4 py-4 text-base font-medium transition-colors md:rounded-xl md:px-3.5 md:py-2.5 md:text-[15px] ${
-                        isActive
-                          ? "bg-surface-2 text-ink"
-                          : "text-ink/90 hover:bg-surface-2 hover:text-ink md:text-muted md:hover:bg-surface"
-                      }`
-                    }
-                  >
-                    <span>{item.label}</span>
-                    <ChevronRight
-                      size={18}
-                      className="shrink-0 text-subtle md:hidden"
-                      aria-hidden="true"
-                    />
-                  </NavLink>
-                ))}
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      className={({ isActive }) =>
+                        `flex items-center justify-between px-4 py-4 text-base font-medium transition-colors md:rounded-xl md:px-3.5 md:py-2.5 md:text-[15px] ${
+                          isActive
+                            ? "bg-surface-2 text-ink"
+                            : "text-ink/90 hover:bg-surface-2 hover:text-ink md:text-muted md:hover:bg-surface"
+                        }`
+                      }
+                    >
+                      <span className="flex items-center gap-2.5">
+                        {Icon && (
+                          <Icon size={17} className="shrink-0 text-muted" aria-hidden="true" />
+                        )}
+                        <span>{item.label}</span>
+                      </span>
+                      <ChevronRight
+                        size={18}
+                        className="shrink-0 text-subtle md:hidden"
+                        aria-hidden="true"
+                      />
+                    </NavLink>
+                  );
+                })}
               </div>
             </div>
           ))}

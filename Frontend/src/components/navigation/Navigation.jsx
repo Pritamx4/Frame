@@ -157,8 +157,7 @@ const Navigation = () => {
   const isActive = (path) => location.pathname === path;
   const isExploreActive = location.pathname === "/" || location.pathname === "/feed";
   const isNotificationsActive = location.pathname === "/notifications";
-  const isSavedActive =
-    location.pathname === "/profile" && new URLSearchParams(location.search).get("tab") === "saved";
+  const isSavedActive = location.pathname === "/saved";
   const isProfileActive = location.pathname === "/profile";
   const toggleSidebar = () => setIsCollapsed((collapsed) => !collapsed);
   const displayName = profile?.nickname || user?.username || "Profile";
@@ -243,7 +242,7 @@ const Navigation = () => {
                   }
                 />
                 <DesktopNavItem
-                  to="/profile?tab=saved"
+                  to="/saved"
                   active={isSavedActive}
                   label="Saved"
                   collapsed={isCollapsed}

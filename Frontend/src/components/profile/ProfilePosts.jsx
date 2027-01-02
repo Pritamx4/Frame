@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
 import { Bookmark, Lock } from "lucide-react";
 import EmptyStateCanvas from "../illustrations/EmptyStateCanvas";
-import { EmptyContactSheetIcon, EmptySavedCollectionIcon } from "../illustrations/EmptyStateIcons";
+import SavedEmptyState from "../illustrations/SavedEmptyState";
+import { EmptyContactSheetIcon } from "../illustrations/EmptyStateIcons";
 import Loading from "../ui/Loading";
 import PostCard from "../posts/PostCard";
 
@@ -130,29 +131,22 @@ const ProfilePosts = ({
               : "h-28 md:h-64"
           }`}
         >
-          <EmptyStateCanvas
-            fullBleed
-            className="min-h-75 flex-1 py-10 px-6 sm:min-h-85 md:min-h-0 md:py-6 md:px-5"
-            eyebrow={isSavedTab ? "BOOKMARKS" : undefined}
-            title={
-              isSavedTab ? "No saved shots yet" : isOwnProfile ? "No shots yet" : "Nothing here yet"
-            }
-            description={
-              isSavedTab
-                ? "Bookmark shots you love to keep them here in your private collection."
-                : isOwnProfile
+          {isSavedTab ? (
+            <SavedEmptyState className="min-h-75 flex-1 py-10 px-6 sm:min-h-85 md:min-h-0 md:py-6 md:px-5" />
+          ) : (
+            <EmptyStateCanvas
+              fullBleed
+              className="min-h-75 flex-1 py-10 px-6 sm:min-h-85 md:min-h-0 md:py-6 md:px-5"
+              title={isOwnProfile ? "No shots yet" : "Nothing here yet"}
+              description={
+                isOwnProfile
                   ? "Upload your first frame to start building your feed."
                   : "This creator hasn’t shared any shots yet."
-            }
-            action={
-              isSavedTab
-                ? { label: "EXPLORE FEED", to: "/feed" }
-                : isOwnProfile
-                  ? { label: "+ CREATE POST", to: "/create" }
-                  : undefined
-            }
-            icon={isSavedTab ? <EmptySavedCollectionIcon /> : <EmptyContactSheetIcon />}
-          />
+              }
+              action={isOwnProfile ? { label: "+ CREATE POST", to: "/create" } : undefined}
+              icon={<EmptyContactSheetIcon />}
+            />
+          )}
         </div>
       ) : (
         <div className="columns-3 gap-2 sm:gap-3 md:columns-[200px] lg:columns-[220px]">
