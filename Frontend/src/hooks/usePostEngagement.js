@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import { getApiUrl } from "../config/api";
+import useToast from "./useToast";
 
 /**
  * Manages optimistic like & bookmark state for a single post.
@@ -11,6 +12,7 @@ import { getApiUrl } from "../config/api";
 const usePostEngagement = (post, { onChange } = {}) => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { toast } = useToast();
   const postId = post?._id;
   const [override, setOverride] = useState(null);
   const [likeBusy, setLikeBusy] = useState(false);
@@ -31,11 +33,23 @@ const usePostEngagement = (post, { onChange } = {}) => {
   };
 
   const syncCaches = (targetPostId, patch) => {
-    queryClient.setQueryData(["posts", "feed"], (old) =>
-      Array.isArray(old)
-        ? old.map((item) => (item._id === targetPostId ? { ...item, ...patch } : item))
-        : old
-    );
+    queryClient.setQueryData(["posts", "feed"], (old) => {
+      if (Array.isArray(old)) {
+        return old.map((item) => (item._id === targetPostId ? { ...item, ...patch } : item));
+      }
+      if (old?.pages) {
+        return {
+          ...old,
+          pages: old.pages.map((page) => ({
+            ...page,
+            posts: (page.posts || []).map((item) =>
+              item._id === targetPostId ? { ...item, ...patch } : item
+            ),
+          })),
+        };
+      }
+      return old;
+    });
     queryClient.setQueryData(["posts", "me"], (old) =>
       Array.isArray(old)
         ? old.map((item) => (item._id === targetPostId ? { ...item, ...patch } : item))
@@ -110,7 +124,9 @@ const usePostEngagement = (post, { onChange } = {}) => {
         likesCount: prevCount,
       }));
       onChange?.(postId, { isLiked: prevLiked, likesCount: prevCount });
-      handleAuthError(err);
+      if (!handleAuthError(err)) {
+        toast.error("Couldn't update like. Please try again.");
+      }
     } finally {
       setLikeBusy(false);
     }
@@ -141,6 +157,7 @@ const usePostEngagement = (post, { onChange } = {}) => {
       }));
       syncCaches(postId, { isSaved: serverSaved });
       onChange?.(postId, { isSaved: serverSaved });
+      toast.success(serverSaved ? "Saved to your collection." : "Removed from saved.");
     } catch (err) {
       setOverride((prev) => ({
         ...(prev?.postId === postId ? prev : {}),
@@ -148,7 +165,9 @@ const usePostEngagement = (post, { onChange } = {}) => {
         isSaved: prevSaved,
       }));
       onChange?.(postId, { isSaved: prevSaved });
-      handleAuthError(err);
+      if (!handleAuthError(err)) {
+        toast.error("Couldn't update bookmark. Please try again.");
+      }
     } finally {
       setSaveBusy(false);
     }

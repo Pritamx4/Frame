@@ -7,10 +7,12 @@ import { getApiUrl } from "../config/api";
 import Loading from "../components/ui/Loading";
 import ImageUploadZone from "../components/create-post/ImageUploadZone";
 import EmptyStateCanvas from "../components/illustrations/EmptyStateCanvas";
+import useToast from "../hooks/useToast";
 
 const CreatePost = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { toast } = useToast();
   const location = useLocation();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -110,6 +112,7 @@ const CreatePost = () => {
       await axios.post(getApiUrl("/api/posts"), formData);
       queryClient.invalidateQueries({ queryKey: ["posts"] });
       queryClient.invalidateQueries({ queryKey: ["me"] });
+      toast.success("Shot published!");
       goBack();
     } catch (err) {
       setError(err.response?.data?.message || "Failed to create post. Please try again.");

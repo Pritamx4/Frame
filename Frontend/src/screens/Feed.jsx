@@ -1,8 +1,8 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
-import { Plus } from "lucide-react";
+import { Loader2, Plus } from "lucide-react";
 import { getApiUrl } from "../config/api";
 import BrandIcon from "../components/ui/BrandIcon";
 import Loading from "../components/ui/Loading";
@@ -39,6 +39,8 @@ const getAuthorId = (author) => {
 
 const Feed = () => {
   const queryClient = useQueryClient();
+  const scrollContainerRef = useRef(null);
+  const loadMoreRef = useRef(null);
   const [menuOpenId, setMenuOpenId] = useState(null);
   const [updatePostId, setUpdatePostId] = useState(null);
   const [updatedCaptions, setUpdatedCaptions] = useState("");
@@ -58,25 +60,76 @@ const Feed = () => {
   const currentUser = isLoggedIn ? meData?.user || null : null;
 
   const {
-    data: posts = [],
+    data: feedData,
     isLoading,
     isError,
+    isFetchingNextPage,
+    hasNextPage,
+    fetchNextPage,
     refetch,
-  } = useQuery({
+  } = useInfiniteQuery({
     queryKey: ["posts", "feed"],
-    queryFn: async () => {
-      const response = await axios.get(getApiUrl("/api/posts"));
-      if (Array.isArray(response.data?.posts)) return response.data.posts;
-      if (Array.isArray(response.data)) return response.data;
-      return [];
+    initialPageParam: 1,
+    queryFn: async ({ pageParam }) => {
+      const response = await axios.get(getApiUrl(`/api/posts?page=${pageParam}&limit=20`));
+      const pagePosts = Array.isArray(response.data?.posts)
+        ? response.data.posts
+        : Array.isArray(response.data)
+          ? response.data
+          : [];
+      return {
+        posts: pagePosts,
+        pagination: response.data?.pagination || null,
+      };
     },
+    getNextPageParam: (lastPage) =>
+      lastPage?.pagination?.hasNextPage ? lastPage.pagination.currentPage + 1 : undefined,
   });
 
+  const posts = useMemo(() => {
+    const pages = feedData?.pages || [];
+    const seen = new Set();
+    const list = [];
+    for (const page of pages) {
+      for (const post of page.posts || []) {
+        if (!post?._id || seen.has(post._id)) continue;
+        seen.add(post._id);
+        list.push(post);
+      }
+    }
+    return list;
+  }, [feedData]);
+
   const setPosts = (updater) => {
-    queryClient.setQueryData(["posts", "feed"], (old = []) =>
-      typeof updater === "function" ? updater(old) : updater
-    );
+    queryClient.setQueryData(["posts", "feed"], (old) => {
+      if (!old?.pages) return old;
+      return {
+        ...old,
+        pages: old.pages.map((page) => ({
+          ...page,
+          posts: typeof updater === "function" ? updater(page.posts || []) : updater,
+        })),
+      };
+    });
   };
+
+  useEffect(() => {
+    const sentinel = loadMoreRef.current;
+    const root = scrollContainerRef.current;
+    if (!sentinel || !hasNextPage) return undefined;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting && hasNextPage && !isFetchingNextPage) {
+          fetchNextPage();
+        }
+      },
+      { root, rootMargin: "300px" }
+    );
+
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage, posts.length]);
 
   const { handleDelete, handleUpdate } = usePostActions({
     setPosts,
@@ -142,7 +195,10 @@ const Feed = () => {
           </div>
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto">
+        <div
+          ref={scrollContainerRef}
+          className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto"
+        >
           {/* Loading State */}
           {isLoading && <Loading />}
 
@@ -193,6 +249,34 @@ const Feed = () => {
                     />
                   );
                 })}
+              </div>
+
+              {/* Infinite scroll sentinel & footer */}
+              <div
+                ref={loadMoreRef}
+                className="flex min-h-14 items-center justify-center py-6"
+                aria-live="polite"
+              >
+                {isFetchingNextPage ? (
+                  <span className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+                    <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+                    Loading more shots…
+                  </span>
+                ) : hasNextPage ? (
+                  <button
+                    type="button"
+                    onClick={() => fetchNextPage()}
+                    className="rounded-xl border border-line bg-surface px-4 py-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted transition-colors hover:border-line-2 hover:bg-surface-2 hover:text-ink"
+                  >
+                    Load more
+                  </button>
+                ) : (
+                  !hasSearchQuery && (
+                    <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-subtle">
+                      All caught up · {posts.length} {posts.length === 1 ? "shot" : "shots"}
+                    </span>
+                  )
+                )}
               </div>
             </div>
           )}

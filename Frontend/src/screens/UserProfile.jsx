@@ -9,6 +9,7 @@ import ProfileHero from "../components/profile/ProfileHero";
 import ProfilePosts from "../components/profile/ProfilePosts";
 import FollowListModal from "../components/profile/FollowListModal";
 import usePostActions from "../hooks/usePostActions";
+import useToast from "../hooks/useToast";
 import EmptyStateCanvas from "../components/illustrations/EmptyStateCanvas";
 import SettingsDrawer from "../components/drawers/SettingsDrawer";
 import {
@@ -21,6 +22,7 @@ const UserProfile = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { toast } = useToast();
   const isOwnRoute = !profileUsername;
   const isLoggedIn = localStorage.getItem("isLoggedIn") === "true";
   const normalizedUsername = (profileUsername || "").toLowerCase();
@@ -277,7 +279,7 @@ const UserProfile = () => {
         });
       } else {
         await navigator.clipboard.writeText(profileUrl);
-        alert("Profile link copied!");
+        toast.success("Profile link copied!");
       }
     } catch (error) {
       if (error.name !== "AbortError") {
@@ -319,10 +321,10 @@ const UserProfile = () => {
         currentProfile ? { ...currentProfile, banner: updatedBanner } : currentProfile
       );
       queryClient.invalidateQueries({ queryKey: ["me"] });
-      alert("Banner updated successfully.");
+      toast.success("Banner updated!");
     } catch (error) {
       console.error("Error updating profile banner:", error);
-      alert(error.response?.data?.message || error.message || "Failed to update banner.");
+      toast.error(error.response?.data?.message || error.message || "Failed to update banner.");
     } finally {
       setIsEditingBanner(false);
     }

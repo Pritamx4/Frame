@@ -6,6 +6,7 @@ import PostOwnerMenu from "./PostOwnerMenu";
 import PostLightbox from "./PostLightbox";
 import AuthorAvatar from "../ui/AuthorAvatar";
 import usePostEngagement from "../../hooks/usePostEngagement";
+import { getOptimizedImageUrl } from "../../utils/image";
 
 const PostCard = ({
   post,
@@ -46,6 +47,8 @@ const PostCard = ({
     }
   };
 
+  const thumbnailUrl = getOptimizedImageUrl(post.image, { width: 640, quality: 75 });
+
   if (isProfileCard) {
     const resolvedAuthorName = showAuthorBadge ? getAuthorName?.(post.author) : undefined;
 
@@ -56,7 +59,7 @@ const PostCard = ({
       >
         <div className="relative overflow-hidden rounded-xl bg-surface ring-1 ring-line sm:rounded-2xl">
           <img
-            src={post.image}
+            src={thumbnailUrl}
             alt={post.caption || "User post"}
             className="block h-auto w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
             loading="lazy"
@@ -123,7 +126,7 @@ const PostCard = ({
       className={`group relative mb-2 break-inside-avoid cursor-pointer overflow-hidden border border-line bg-bg sm:mb-3 md:mb-0 md:h-full md:w-full ${spanClassName}`}
     >
       <img
-        src={post.image}
+        src={thumbnailUrl}
         alt={post.caption || "Post"}
         className="block h-auto w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] md:h-full"
         onLoad={handleImageLoad}

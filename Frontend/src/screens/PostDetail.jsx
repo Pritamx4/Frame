@@ -12,10 +12,12 @@ import {
   SignalLostLensIcon,
 } from "../components/illustrations/EmptyStateIcons";
 import usePostEngagement from "../hooks/usePostEngagement";
+import useToast from "../hooks/useToast";
 
 const PostDetail = () => {
   const { postId } = useParams();
   const navigate = useNavigate();
+  const { toast } = useToast();
 
   const [downloading, setDownloading] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -66,6 +68,7 @@ const PostDetail = () => {
       } else {
         await navigator.clipboard.writeText(postUrl);
         setCopied(true);
+        toast.success("Link copied!");
         setTimeout(() => setCopied(false), 1800);
       }
     } catch (err) {
