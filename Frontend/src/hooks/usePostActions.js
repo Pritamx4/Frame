@@ -1,9 +1,11 @@
 import axios from "axios";
 import { useQueryClient } from "@tanstack/react-query";
 import { getApiUrl } from "../config/api";
+import useToast from "./useToast";
 
 const usePostActions = ({ setPosts, caption, setCaption, setUpdatePostId, setMenuOpenId }) => {
   const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   const handleDelete = async (postId) => {
     try {
@@ -12,8 +14,10 @@ const usePostActions = ({ setPosts, caption, setCaption, setUpdatePostId, setMen
       queryClient.invalidateQueries({ queryKey: ["posts"] });
       queryClient.invalidateQueries({ queryKey: ["me"] });
       setMenuOpenId(null);
+      toast.success("Shot deleted.");
     } catch (error) {
       console.error("Error deleting post:", error);
+      toast.error(error.response?.data?.message || "Failed to delete shot.");
     }
   };
 
@@ -28,8 +32,10 @@ const usePostActions = ({ setPosts, caption, setCaption, setUpdatePostId, setMen
       setUpdatePostId(null);
       setCaption("");
       setMenuOpenId(null);
+      toast.success("Caption updated.");
     } catch (error) {
       console.error("Error updating post:", error);
+      toast.error(error.response?.data?.message || "Failed to update caption.");
     }
   };
 

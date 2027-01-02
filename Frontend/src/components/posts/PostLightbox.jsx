@@ -4,8 +4,10 @@ import { Link } from "react-router-dom";
 import { Check, Download, Heart, Bookmark, Share2, X } from "lucide-react";
 import { getShareUrl } from "../../config/api";
 import AuthorAvatar from "../ui/AuthorAvatar";
+import useToast from "../../hooks/useToast";
 
 const PostLightbox = ({ post, isOpen, onClose, authorName, engagement }) => {
+  const { toast } = useToast();
   const [downloading, setDownloading] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -72,6 +74,7 @@ const PostLightbox = ({ post, isOpen, onClose, authorName, engagement }) => {
       } else {
         await navigator.clipboard.writeText(shareUrl);
         setCopied(true);
+        toast.success("Link copied!");
         setTimeout(() => setCopied(false), 1800);
       }
     } catch (error) {
