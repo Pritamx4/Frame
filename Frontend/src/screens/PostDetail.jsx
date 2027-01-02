@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
 import { Bookmark, Check, ChevronLeft, Download, Heart, Lock, Share2 } from "lucide-react";
-import { getApiUrl } from "../config/api";
+import { getApiUrl, getShareUrl } from "../config/api";
 import Loading from "../components/ui/Loading";
 import AuthorAvatar from "../components/ui/AuthorAvatar";
 import EmptyStateCanvas from "../components/illustrations/EmptyStateCanvas";
@@ -54,7 +54,7 @@ const PostDetail = () => {
     }
   };
 
-  const postUrl = `${window.location.origin}/post/${post?._id || postId}`;
+  const postUrl = getShareUrl(`post/${post?._id || postId}`);
 
   const handleShare = async () => {
     try {

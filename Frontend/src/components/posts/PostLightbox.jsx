@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
-import { Bookmark, Check, Download, Heart, Share2, X } from "lucide-react";
+import { Check, Download, Heart, Bookmark, Share2, X } from "lucide-react";
+import { getShareUrl } from "../../config/api";
 import AuthorAvatar from "../ui/AuthorAvatar";
 
 const PostLightbox = ({ post, isOpen, onClose, authorName, engagement }) => {
@@ -58,7 +59,7 @@ const PostLightbox = ({ post, isOpen, onClose, authorName, engagement }) => {
     }
   };
 
-  const shareUrl = `${window.location.origin}/post/${post._id}`;
+  const shareUrl = getShareUrl(`post/${post._id}`);
 
   const handleShare = async (event) => {
     event.stopPropagation();

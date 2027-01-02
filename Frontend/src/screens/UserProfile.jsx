@@ -3,7 +3,7 @@ import { useEffect, useState, useRef } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, SettingsIcon } from "lucide-react";
-import { getApiUrl } from "../config/api";
+import { getApiUrl, getShareUrl } from "../config/api";
 import Loading from "../components/ui/Loading";
 import ProfileHero from "../components/profile/ProfileHero";
 import ProfilePosts from "../components/profile/ProfilePosts";
@@ -266,7 +266,7 @@ const UserProfile = () => {
   };
 
   const handleShare = async () => {
-    const profileUrl = `${window.location.origin}/${user.username}`;
+    const profileUrl = getShareUrl(encodeURIComponent(user.username));
 
     try {
       if (navigator.share) {
