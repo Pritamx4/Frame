@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Bookmark, Lock } from "lucide-react";
+import { Bookmark, Lock, Plus } from "lucide-react";
 import EmptyStateCanvas from "../illustrations/EmptyStateCanvas";
 import SavedEmptyState from "../illustrations/SavedEmptyState";
 import { EmptyContactSheetIcon } from "../illustrations/EmptyStateIcons";
@@ -109,9 +109,10 @@ const ProfilePosts = ({
           <Link
             to="/create"
             state={{ from: "/profile" }}
-            className="hidden h-11 items-center justify-center rounded-2xl bg-red-600 px-6 text-sm font-semibold text-white transition-colors hover:bg-red-500 md:inline-flex"
+            className="hidden h-9 items-center justify-center gap-1.5 rounded-xl bg-ink px-4 font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-bg no-underline transition-all duration-150 hover:bg-ink/85 active:scale-95 md:inline-flex"
           >
-            Create
+            <Plus size={13} strokeWidth={2.5} aria-hidden="true" />
+            <span>Create</span>
           </Link>
         )}
       </div>

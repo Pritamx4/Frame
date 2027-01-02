@@ -6,6 +6,7 @@ import { canViewUserContent, getPrivateUserIds } from "./privacy.controller.js";
 import { isUserFollowing } from "./follow.controller.js";
 import { attachEngagementData, cleanupPostEngagement } from "./engagement.controller.js";
 import { buildPagination, parsePagination } from "../utils/pagination.js";
+import { POST_CATEGORIES } from "../constants/categories.js";
 
 // Attach author avatar & nickname from the profile collection in a single query.
 async function attachAuthorProfiles(posts) {
@@ -42,7 +43,7 @@ async function attachAuthorProfiles(posts) {
 // Create a new post
 async function createPost(req, res) {
   try {
-    const { caption } = req.body || {};
+    const { caption, category } = req.body || {};
 
     if (!req.file) {
       return res.status(400).json({
@@ -64,6 +65,22 @@ async function createPost(req, res) {
       });
     }
 
+    let normalizedCategory = null;
+    if (category !== undefined && category !== null && String(category).trim() !== "") {
+      if (typeof category !== "string") {
+        return res.status(400).json({
+          message: "Category must be a string",
+        });
+      }
+      const candidate = category.trim().toLowerCase();
+      if (!POST_CATEGORIES.includes(candidate)) {
+        return res.status(400).json({
+          message: "Invalid category selected.",
+        });
+      }
+      normalizedCategory = candidate;
+    }
+
     const result = await uploadFile(req.file.buffer);
 
     let post;
@@ -72,6 +89,7 @@ async function createPost(req, res) {
       post = await postModel.create({
         image: result.url,
         caption: trimmedCaption,
+        category: normalizedCategory,
         imageFileId: result.fileId,
         author: req.userId,
       });
@@ -112,6 +130,17 @@ async function getAllPosts(req, res) {
 
     const privateUserIds = await getPrivateUserIds();
     const filter = privateUserIds.length > 0 ? { author: { $nin: privateUserIds } } : {};
+
+    const rawCategory = req.query.category;
+    if (rawCategory !== undefined && String(rawCategory).trim() !== "") {
+      const normalized = String(rawCategory).trim().toLowerCase();
+      if (normalized !== "all") {
+        if (!POST_CATEGORIES.includes(normalized)) {
+          return res.status(400).json({ message: "Invalid category filter." });
+        }
+        filter.category = normalized;
+      }
+    }
 
     const [posts, totalPosts] = await Promise.all([
       postModel

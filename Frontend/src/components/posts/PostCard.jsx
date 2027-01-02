@@ -30,7 +30,15 @@ const PostCard = ({
   const isProfileCard = variant === "profile";
   const [aspectRatio, setAspectRatio] = useState(1);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const [heartPopKey, setHeartPopKey] = useState(0);
   const engagement = usePostEngagement(post, { onChange: onEngagementChange });
+  const handleDoubleLike = (event) => {
+    event.stopPropagation();
+    setHeartPopKey((prev) => prev + 1);
+    if (!engagement.isLiked && !engagement.likeBusy) {
+      engagement.toggleLike(event);
+    }
+  };
   const handleCardClick = () => {
     if (onOpenPreview) {
       onOpenPreview(post._id);
@@ -133,6 +141,7 @@ const PostCard = ({
   return (
     <div
       onClick={handleCardClick}
+      onDoubleClick={handleDoubleLike}
       className={`group relative mb-2 break-inside-avoid cursor-pointer overflow-hidden border border-line bg-bg sm:mb-3 md:mb-0 md:h-full md:w-full ${spanClassName}`}
     >
       <img
@@ -142,6 +151,20 @@ const PostCard = ({
         onLoad={handleImageLoad}
         loading="lazy"
       />
+
+      {heartPopKey > 0 && (
+        <div
+          key={heartPopKey}
+          onAnimationEnd={() => setHeartPopKey(0)}
+          className="animate-heart-pop pointer-events-none absolute inset-0 z-20 flex items-center justify-center"
+        >
+          <Heart
+            size={64}
+            className="fill-rose-500 text-rose-500 drop-shadow-[0_4px_16px_rgba(0,0,0,0.45)]"
+            aria-hidden="true"
+          />
+        </div>
+      )}
 
       {/* Top-left creator link (hover only on desktop, pure photo by default) */}
       <Link

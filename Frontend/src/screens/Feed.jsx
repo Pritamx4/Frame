@@ -2,8 +2,9 @@ import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-quer
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
-import { Loader2, Plus } from "lucide-react";
+import { Loader2, Plus, X } from "lucide-react";
 import { getApiUrl } from "../config/api";
+import { POST_CATEGORIES } from "../constants/categories";
 import BrandIcon from "../components/ui/BrandIcon";
 import MasonrySkeleton from "../components/ui/MasonrySkeleton";
 import PostCard from "../components/posts/PostCard";
@@ -46,9 +47,18 @@ const Feed = () => {
   const [updatePostId, setUpdatePostId] = useState(null);
   const [updatedCaptions, setUpdatedCaptions] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("all");
+  const [guestDismissed, setGuestDismissed] = useState(
+    () => localStorage.getItem("frame_guest_intro_dismissed") === "true"
+  );
   const [activePostId, setActivePostId] = useState(null);
 
   const isLoggedIn = localStorage.getItem("isLoggedIn") === "true";
+
+  const handleDismissGuestIntro = () => {
+    localStorage.setItem("frame_guest_intro_dismissed", "true");
+    setGuestDismissed(true);
+  };
 
   // Reuse cached ["me"] data so action buttons appear only on own posts without extra requests.
   const { data: meData } = useQuery({
@@ -70,10 +80,14 @@ const Feed = () => {
     fetchNextPage,
     refetch,
   } = useInfiniteQuery({
-    queryKey: ["posts", "feed"],
+    queryKey: ["posts", "feed", selectedCategory],
     initialPageParam: 1,
     queryFn: async ({ pageParam }) => {
-      const response = await axios.get(getApiUrl(`/api/posts?page=${pageParam}&limit=20`));
+      const categoryParam =
+        selectedCategory !== "all" ? `&category=${encodeURIComponent(selectedCategory)}` : "";
+      const response = await axios.get(
+        getApiUrl(`/api/posts?page=${pageParam}&limit=20${categoryParam}`)
+      );
       const pagePosts = Array.isArray(response.data?.posts)
         ? response.data.posts
         : Array.isArray(response.data)
@@ -103,7 +117,7 @@ const Feed = () => {
   }, [feedData]);
 
   const setPosts = (updater) => {
-    queryClient.setQueryData(["posts", "feed"], (old) => {
+    queryClient.setQueriesData({ queryKey: ["posts", "feed"] }, (old) => {
       if (!old?.pages) return old;
       return {
         ...old,
@@ -205,6 +219,59 @@ const Feed = () => {
             )}
           </div>
         </div>
+
+        {/* Category filter pills */}
+        <div
+          role="tablist"
+          aria-label="Filter by category"
+          className="no-scrollbar flex shrink-0 items-center gap-1.5 overflow-x-auto border-b border-line-subtle py-2.5"
+        >
+          {[{ value: "all", label: "All" }, ...POST_CATEGORIES].map((cat) => {
+            const active = selectedCategory === cat.value;
+            return (
+              <button
+                key={cat.value}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setSelectedCategory(cat.value)}
+                className={`shrink-0 rounded-full border px-3 py-1 font-mono text-[10px] uppercase tracking-[0.1em] transition-colors ${
+                  active
+                    ? "border-ink bg-ink font-semibold text-bg"
+                    : "border-line bg-surface text-muted hover:border-line-2 hover:text-ink"
+                }`}
+              >
+                {cat.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Dismissible guest intro pitch */}
+        {!isLoggedIn && !guestDismissed && (
+          <div className="mt-3 flex shrink-0 items-center justify-between gap-3 rounded-xl border border-line bg-surface px-3.5 py-2.5">
+            <p className="min-w-0 text-xs text-muted">
+              <span className="font-semibold text-ink">Frame</span> — Ad-free photography archive.
+              No algorithm, just still &amp; raw shots.
+            </p>
+            <div className="flex shrink-0 items-center gap-2">
+              <Link
+                to="/auth?tab=register"
+                className="rounded-lg bg-ink px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-bg no-underline transition-colors hover:bg-ink/85"
+              >
+                Join
+              </Link>
+              <button
+                type="button"
+                onClick={handleDismissGuestIntro}
+                aria-label="Dismiss intro"
+                className="flex h-6 w-6 items-center justify-center rounded-md text-subtle transition-colors hover:bg-surface-2 hover:text-ink"
+              >
+                <X size={13} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        )}
 
         <div
           ref={scrollContainerRef}
@@ -310,19 +377,37 @@ const Feed = () => {
             </div>
           )}
 
-          {/* Default Empty Archive State */}
-          {!isLoading && !isError && !hasSearchQuery && filteredPosts.length === 0 && (
-            <EmptyStateCanvas fullBleed className="min-h-0 flex-1">
-              <Link
-                to={isLoggedIn ? "/create" : "/auth?tab=register"}
-                className="inline-flex text-ink opacity-25 transition-all duration-300 hover:scale-105 hover:opacity-85"
-                title="Initialize Archive"
-                aria-label="Initialize Archive"
-              >
-                <BrandIcon size={128} strokeWidth={1.5} />
-              </Link>
-            </EmptyStateCanvas>
-          )}
+          {/* Default Empty Archive / Empty Category State */}
+          {!isLoading &&
+            !isError &&
+            !hasSearchQuery &&
+            filteredPosts.length === 0 &&
+            (selectedCategory !== "all" ? (
+              <div className="flex h-full min-h-0 w-full flex-1 items-center justify-center overflow-hidden">
+                <EmptyStateCanvas
+                  fullBleed
+                  eyebrow="CATEGORY"
+                  title="No shots in this category yet"
+                  description="Check back soon or browse the full photography archive."
+                  action={{
+                    label: "VIEW ALL SHOTS",
+                    onClick: () => setSelectedCategory("all"),
+                  }}
+                  icon={<UnfocusedSearchIcon />}
+                />
+              </div>
+            ) : (
+              <EmptyStateCanvas fullBleed className="min-h-0 flex-1">
+                <Link
+                  to={isLoggedIn ? "/create" : "/auth?tab=register"}
+                  className="inline-flex text-ink opacity-25 transition-all duration-300 hover:scale-105 hover:opacity-85"
+                  title="Initialize Archive"
+                  aria-label="Initialize Archive"
+                >
+                  <BrandIcon size={128} strokeWidth={1.5} />
+                </Link>
+              </EmptyStateCanvas>
+            ))}
         </div>
       </div>
 
