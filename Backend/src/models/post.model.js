@@ -17,6 +17,10 @@ const postSchema = new mongoose.Schema(
       enum: POST_CATEGORIES,
       default: null,
     },
+    tags: {
+      type: [String],
+      default: [],
+    },
     imageFileId: {
       type: String,
     },
@@ -30,6 +34,7 @@ const postSchema = new mongoose.Schema(
 );
 
 postSchema.index({ category: 1, createdAt: -1 });
+postSchema.index({ tags: 1 });
 
 const postModel = mongoose.model("post", postSchema);
 

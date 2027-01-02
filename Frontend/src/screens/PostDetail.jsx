@@ -445,12 +445,34 @@ const PostDetail = () => {
             className="max-h-[75dvh] w-auto max-w-full rounded-2xl bg-surface object-contain ring-1 ring-line lg:max-h-[80dvh]"
           />
 
-          {(post.caption || post.createdAt) && (
-            <div className="flex max-w-2xl flex-col items-center gap-1.5 text-center">
+          {(post.caption || post.createdAt || post.category || post.tags?.length > 0) && (
+            <div className="flex max-w-2xl flex-col items-center gap-2 text-center">
               {post.caption && (
                 <p className="whitespace-pre-line text-sm leading-relaxed text-ink/90 sm:text-base">
                   {post.caption}
                 </p>
+              )}
+              {(post.category || post.tags?.length > 0) && (
+                <div className="flex flex-wrap items-center justify-center gap-1.5 pt-0.5">
+                  {post.category && (
+                    <Link
+                      to={`/feed?q=${encodeURIComponent(post.category)}`}
+                      className="rounded-full border border-line-2 bg-surface-2 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-ink no-underline transition-colors hover:border-line-strong"
+                    >
+                      {post.category}
+                    </Link>
+                  )}
+                  {Array.isArray(post.tags) &&
+                    post.tags.map((tag) => (
+                      <Link
+                        key={tag}
+                        to={`/feed?q=${encodeURIComponent(tag)}`}
+                        className="rounded-full border border-line bg-surface px-2.5 py-0.5 font-mono text-[10px] text-muted no-underline transition-colors hover:border-line-2 hover:text-ink"
+                      >
+                        #{tag}
+                      </Link>
+                    ))}
+                </div>
               )}
               {post.createdAt && (
                 <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-subtle">

@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import axios from "axios";
 import { Loader2, Plus, X } from "lucide-react";
 import { getApiUrl } from "../config/api";
@@ -41,12 +41,15 @@ const getAuthorId = (author) => {
 
 const Feed = () => {
   const queryClient = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialQuery = searchParams.get("q") || "";
   const scrollContainerRef = useRef(null);
   const loadMoreRef = useRef(null);
   const [menuOpenId, setMenuOpenId] = useState(null);
   const [updatePostId, setUpdatePostId] = useState(null);
   const [updatedCaptions, setUpdatedCaptions] = useState("");
-  const [searchTerm, setSearchTerm] = useState("");
+  const [searchTerm, setSearchTerm] = useState(initialQuery);
+  const [debouncedQuery, setDebouncedQuery] = useState(initialQuery.trim());
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [guestDismissed, setGuestDismissed] = useState(
     () => localStorage.getItem("frame_guest_intro_dismissed") === "true"
@@ -54,6 +57,28 @@ const Feed = () => {
   const [activePostId, setActivePostId] = useState(null);
 
   const isLoggedIn = localStorage.getItem("isLoggedIn") === "true";
+
+  // Debounce server-side search query so older/AI-tagged shots are searchable without spamming API.
+  useEffect(() => {
+    const trimmed = searchTerm.trim();
+    const timer = setTimeout(() => {
+      setDebouncedQuery(trimmed);
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (trimmed) {
+            next.set("q", trimmed);
+          } else {
+            next.delete("q");
+          }
+          return next;
+        },
+        { replace: true }
+      );
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [searchTerm, setSearchParams]);
 
   const handleDismissGuestIntro = () => {
     localStorage.setItem("frame_guest_intro_dismissed", "true");
@@ -80,13 +105,14 @@ const Feed = () => {
     fetchNextPage,
     refetch,
   } = useInfiniteQuery({
-    queryKey: ["posts", "feed", selectedCategory],
+    queryKey: ["posts", "feed", selectedCategory, debouncedQuery],
     initialPageParam: 1,
     queryFn: async ({ pageParam }) => {
       const categoryParam =
         selectedCategory !== "all" ? `&category=${encodeURIComponent(selectedCategory)}` : "";
+      const searchParam = debouncedQuery ? `&q=${encodeURIComponent(debouncedQuery)}` : "";
       const response = await axios.get(
-        getApiUrl(`/api/posts?page=${pageParam}&limit=20${categoryParam}`)
+        getApiUrl(`/api/posts?page=${pageParam}&limit=20${categoryParam}${searchParam}`)
       );
       const pagePosts = Array.isArray(response.data?.posts)
         ? response.data.posts
@@ -159,15 +185,8 @@ const Feed = () => {
     setPosts((prev) => prev.map((item) => (item._id === postId ? { ...item, ...patch } : item)));
   };
 
-  const normalizedSearchTerm = searchTerm.trim().toLowerCase();
-  const filteredPosts = normalizedSearchTerm
-    ? posts.filter((post) => {
-        const caption = String(post.caption || "").toLowerCase();
-        const authorName = String(getAuthorName(post.author || post.user) || "").toLowerCase();
-        return caption.includes(normalizedSearchTerm) || authorName.includes(normalizedSearchTerm);
-      })
-    : posts;
-  const hasSearchQuery = normalizedSearchTerm.length > 0;
+  const hasSearchQuery = debouncedQuery.length > 0;
+  const filteredPosts = posts;
   const activeIndex = activePostId
     ? filteredPosts.findIndex((item) => item._id === activePostId)
     : -1;
@@ -367,10 +386,13 @@ const Feed = () => {
                 fullBleed
                 eyebrow="SEARCH"
                 title="No matches found"
-                description="Try another caption or username."
+                description="Try another keyword, tag, or creator username."
                 action={{
                   label: "CLEAR SEARCH",
-                  onClick: () => setSearchTerm(""),
+                  onClick: () => {
+                    setSearchTerm("");
+                    setDebouncedQuery("");
+                  },
                 }}
                 icon={<UnfocusedSearchIcon />}
               />
